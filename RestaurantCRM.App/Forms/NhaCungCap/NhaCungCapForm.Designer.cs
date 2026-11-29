@@ -107,7 +107,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.btnSua.Name = "btnSua";
             this.btnSua.Size = new System.Drawing.Size(70, 28);
             this.btnSua.TabIndex = 5;
-            this.btnSua.Text = "✎ Sửa";
+            this.btnSua.Text = "Sửa";
             this.btnSua.UseVisualStyleBackColor = true;
             this.btnSua.Click += new System.EventHandler(this.btnSua_Click);
             // 
@@ -120,7 +120,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.btnXoa.Name = "btnXoa";
             this.btnXoa.Size = new System.Drawing.Size(70, 28);
             this.btnXoa.TabIndex = 6;
-            this.btnXoa.Text = "🗑 Xóa";
+            this.btnXoa.Text = "Xóa";
             this.btnXoa.UseVisualStyleBackColor = true;
             this.btnXoa.Click += new System.EventHandler(this.btnXoa_Click);
             // 

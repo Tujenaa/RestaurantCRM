@@ -164,6 +164,12 @@
                                 <span style="background: #fee2e2; padding: 1px 4px; border-radius: 3px; font-weight: 600; margin-left: 4px;">
                                     -@item.PhanTramGiam%
                                 </span>
+                                @if (item.CoTachGia)
+                                {
+                                    <div style="font-size: 10.5px; color: #b45309; margin-top: 2px;">
+                                        Giảm @item.SoSuatGiamHieuLuc/@item.SoLuong phần (@(item.SoLuong - item.SoSuatGiamHieuLuc) phần nguyên giá)
+                                    </div>
+                                }
                             </div>
                         }
                     </div>

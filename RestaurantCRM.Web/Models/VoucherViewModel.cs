@@ -15,7 +15,6 @@ public class VoucherViewModel
     public string? MaMon { get; set; }
     public string? TenMon { get; set; }
     public int? SoLuongToiThieu { get; set; }
-    public bool? ChoPhepCongDon { get; set; }
     public DateOnly? NgayBatDau { get; set; }
     public DateOnly? NgayKetThuc { get; set; }
 
@@ -70,42 +69,14 @@ public class VoucherViewModel
     }
 
     /// <summary>
-    /// Kiểm tra voucher theo giỏ hàng thực tế (có xét phạm vi món / loại món).
+    /// Kiểm tra voucher toàn đơn theo giỏ hàng thực tế.
     /// Trả về null nếu dùng được, ngược lại trả lý do ngắn gọn để hiện cho khách.
     /// </summary>
-    public string? GetIneligibleReason(decimal subtotal, IEnumerable<GioHangItemViewModel>? items)
+    public string? GetIneligibleReason(decimal subtotal, IEnumerable<GioHangItemViewModel>? items = null)
     {
-        var baseAmount = subtotal;
-        if (PhamViApDung == "THEO_MON")
+        if (GiaTriDonToiThieu.HasValue && GiaTriDonToiThieu.Value > 0 && subtotal < (decimal)GiaTriDonToiThieu.Value)
         {
-            baseAmount = items?.Where(x => string.Equals(x.MaMon, MaMon, StringComparison.OrdinalIgnoreCase))
-                               .Sum(x => x.ThanhTien) ?? 0m;
-            if (baseAmount <= 0) return $"Cần có món {TenMon ?? MaMon} trong giỏ";
-        }
-        else if (PhamViApDung == "THEO_LOAI")
-        {
-            var catItems = items?.Where(x => string.Equals(x.MaLoaiMon, MaLoaiMon, StringComparison.OrdinalIgnoreCase)).ToList()
-                           ?? new List<GioHangItemViewModel>();
-            if (!catItems.Any()) return $"Cần có món thuộc nhóm {TenLoaiMon ?? MaLoaiMon} trong giỏ";
-
-            if (GiaTriDonToiThieu.HasValue && GiaTriDonToiThieu.Value > 0)
-            {
-                decimal minPrice = (decimal)GiaTriDonToiThieu.Value;
-                var eligibleCatItems = catItems.Where(x => x.DonGia >= minPrice).ToList();
-                if (!eligibleCatItems.Any())
-                    return $"Cần món thuộc nhóm {TenLoaiMon ?? MaLoaiMon} có giá từ {minPrice:N0}đ";
-                baseAmount = eligibleCatItems.Sum(x => x.ThanhTien);
-            }
-            else
-            {
-                baseAmount = catItems.Sum(x => x.ThanhTien);
-            }
-            return null;
-        }
-
-        if (GiaTriDonToiThieu.HasValue && GiaTriDonToiThieu.Value > 0 && baseAmount < (decimal)GiaTriDonToiThieu.Value)
-        {
-            return $"Cần thêm {(decimal)GiaTriDonToiThieu.Value - baseAmount:N0}đ để dùng";
+            return $"Cần thêm {(decimal)GiaTriDonToiThieu.Value - subtotal:N0}đ để dùng";
         }
         return null;
     }

@@ -55,9 +55,6 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
         private Button _btnSave;
         private Button _btnCancel;
 
-        public TaoVoucherDialog(KhuyenMaiService service, string preselectedCtId = null, bool defaultTheoMon = false)
-            : this(service, preselectedCtId, defaultTheoMon ? "THEO_MON" : "TOAN_DON", null) { }
-
         public TaoVoucherDialog(KhuyenMaiService service, string preselectedCtId, string defaultScope, VoucherDto voucherToEdit = null) {
             _service = service;
             _voucherToEdit = voucherToEdit;
@@ -91,15 +88,16 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
 
                 if (_voucherToEdit.PhanTramGiam.HasValue && _voucherToEdit.PhanTramGiam > 0) {
                     _cboLoaiGiam.SelectedIndex = 0;
-                    _nudGiaTriGiam.Value = (decimal)_voucherToEdit.PhanTramGiam.Value;
+                    _nudGiaTriGiam.Value = ClampNud(_nudGiaTriGiam, (decimal)_voucherToEdit.PhanTramGiam.Value);
+                    if (_voucherToEdit.GiamToiDa.HasValue)
+                        _nudGiamToiDa.Value = ClampNud(_nudGiamToiDa, (decimal)_voucherToEdit.GiamToiDa.Value);
                 } else if (_voucherToEdit.TienGiam.HasValue && _voucherToEdit.TienGiam > 0) {
                     _cboLoaiGiam.SelectedIndex = 1;
-                    _nudGiamToiDa.Value = (decimal)_voucherToEdit.TienGiam.Value;
+                    _nudGiamToiDa.Value = ClampNud(_nudGiamToiDa, (decimal)_voucherToEdit.TienGiam.Value);
                 }
 
-                if (_voucherToEdit.GiamToiDa.HasValue) _nudGiamToiDa.Value = (decimal)_voucherToEdit.GiamToiDa.Value;
-                if (_voucherToEdit.GiaTriDonToiThieu.HasValue) _nudDonToiThieu.Value = (decimal)_voucherToEdit.GiaTriDonToiThieu.Value;
-                if (_voucherToEdit.SoLuongToiThieu.HasValue) _nudSoLuongVoucher.Value = Math.Max(0, _voucherToEdit.SoLuongToiThieu.Value);
+                if (_voucherToEdit.GiaTriDonToiThieu.HasValue) _nudDonToiThieu.Value = ClampNud(_nudDonToiThieu, (decimal)_voucherToEdit.GiaTriDonToiThieu.Value);
+                if (_voucherToEdit.SoLuongToiThieu.HasValue) _nudSoLuongVoucher.Value = ClampNud(_nudSoLuongVoucher, Math.Max(0, _voucherToEdit.SoLuongToiThieu.Value));
             }
 
             ToggleScope();
@@ -559,11 +557,18 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
         }
 
 
+        private static decimal ClampNud(NumericUpDown nud, decimal value) {
+            if (value < nud.Minimum) return nud.Minimum;
+            if (value > nud.Maximum) return nud.Maximum;
+            return value;
+        }
+
         private async void LoadDataAsync(string preselectedCtId) {
             try {
                 _chuongTrinhList = await _service.GetChuongTrinhListAsync();
                 _dishList = await _service.GetAvailableDishesAsync();
                 _loaiMonList = await _service.GetLoaiMonListAsync();
+                if (IsDisposed || Disposing) return;
 
                 // Bind Chương trình (Chỉ lấy các chương trình đang hoạt động hoặc chưa diễn ra)
                 _cboChuongTrinh.Items.Clear();
@@ -761,8 +766,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                         phamVi,
                         maLoaiMon,
                         maMon,
-                        soLuongVoucher,
-                        true);
+                        soLuongVoucher);
                 }
 
                 if (ok) {

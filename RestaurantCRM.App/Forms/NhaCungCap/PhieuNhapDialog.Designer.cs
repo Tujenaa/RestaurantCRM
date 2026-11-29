@@ -92,7 +92,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.lblNhanVienLap.Name = "lblNhanVienLap";
             this.lblNhanVienLap.Size = new System.Drawing.Size(340, 20);
             this.lblNhanVienLap.TabIndex = 20;
-            this.lblNhanVienLap.Text = "👤 Nhân viên: -";
+            this.lblNhanVienLap.Text = "Nhân viên: -";
             this.lblNhanVienLap.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             // 
             // lblNhaCungCap
@@ -188,12 +188,12 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             // 
             // numSoLuong
             // 
-            this.numSoLuong.DecimalPlaces = 2;
+            this.numSoLuong.DecimalPlaces = 0;
             this.numSoLuong.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.numSoLuong.Increment = new decimal(new int[] { 5, 0, 0, 65536 });
+            this.numSoLuong.Increment = new decimal(new int[] { 1, 0, 0, 0 });
             this.numSoLuong.Location = new System.Drawing.Point(324, 42);
             this.numSoLuong.Maximum = new decimal(new int[] { 100000, 0, 0, 0 });
-            this.numSoLuong.Minimum = new decimal(new int[] { 1, 0, 0, 131072 });
+            this.numSoLuong.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             this.numSoLuong.Name = "numSoLuong";
             this.numSoLuong.Size = new System.Drawing.Size(85, 23);
             this.numSoLuong.TabIndex = 4;
@@ -245,7 +245,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.btnXoaChiTiet.Name = "btnXoaChiTiet";
             this.btnXoaChiTiet.Size = new System.Drawing.Size(115, 30);
             this.btnXoaChiTiet.TabIndex = 8;
-            this.btnXoaChiTiet.Text = "🗑 Xóa dòng";
+            this.btnXoaChiTiet.Text = "Xóa dòng";
             this.btnXoaChiTiet.UseVisualStyleBackColor = true;
             this.btnXoaChiTiet.Click += new System.EventHandler(this.btnXoaChiTiet_Click);
             // 
@@ -371,7 +371,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.btnLuuPhieu.Name = "btnLuuPhieu";
             this.btnLuuPhieu.Size = new System.Drawing.Size(180, 36);
             this.btnLuuPhieu.TabIndex = 8;
-            this.btnLuuPhieu.Text = "💾 Hoàn Tất & Nhập Kho";
+            this.btnLuuPhieu.Text = "Hoàn Tất & Nhập Kho";
             this.btnLuuPhieu.UseVisualStyleBackColor = false;
             this.btnLuuPhieu.Click += new System.EventHandler(this.btnLuuPhieu_Click);
             // 

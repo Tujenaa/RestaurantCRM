@@ -67,43 +67,65 @@ namespace RestaurantCRM.AdminApp.Controls
             var r = CardRect;
             if (r.Width <= 10 || r.Height <= 10) return;
 
-            // Tính toán kích thước & căn giữa nội dung theo chiều dọc
-            int capHeight = 16;
-            int valHeight = 32;
-            int gap = 6;
-            int totalContentH = capHeight + gap + valHeight;
-            int topY = r.Y + Math.Max(8, (r.Height - totalContentH) / 2);
-            int valY = topY + capHeight + gap;
+            const TextFormatFlags flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+            const TextFormatFlags measureFlags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
 
-            int barX = r.X + 16;
+            int padX = 16;
+            int leftX = r.X + padX;
             int barW = 4;
-            int textX = barX + barW + 8; // = r.X + 28: thẳng hàng hoàn hảo giữa tiêu đề và số
-            int textW = Math.Max(20, r.Width - (textX - r.X) - 14);
+            int capX = leftX + barW + 8;
+            int capW = Math.Max(20, r.Width - (capX - r.X) - padX);
+            int valW = Math.Max(20, r.Width - padX * 2);
 
-            // Vạch màu nhỏ chỉ báo bên trái tiêu đề
-            using (var path = SkinUtil.Round(new RectangleF(barX, topY + 1, barW, 14), 2))
-            using (var br = new SolidBrush(_accent))
-                g.FillPath(br, path);
+            string capText = (_caption ?? "").ToUpper();
+            string valText = _value ?? "";
 
-            // Tiêu đề KPI (viết hoa, Muted, căn lề thẳng hàng với số bên dưới)
-            using (var f = new Font(ThemeManager.FontFamily, 7.5F, FontStyle.Bold))
-                TextRenderer.DrawText(g, (_caption ?? "").ToUpper(), f,
-                    new Rectangle(textX, topY, textW, capHeight),
-                    ThemeManager.Muted,
-                    TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-
-            // Giá trị KPI (căn thẳng hàng với tiêu đề ở textX, cỡ chữ sắc nét, tự co vừa vặn)
-            float fontSize = 18F;
-            if (!string.IsNullOrEmpty(_value))
+            using (var fCap = new Font(ThemeManager.FontFamily, 8F, FontStyle.Bold))
             {
-                if (_value.Length > 16) fontSize = 13.5F;
-                else if (_value.Length > 12) fontSize = 15F;
+                int capH = Math.Max(14, TextRenderer.MeasureText(g, capText.Length > 0 ? capText : "A", fCap, Size.Empty, measureFlags).Height);
+
+                // Tự co cỡ chữ số để vừa khít chiều ngang khung, không bị cắt hay tràn lề
+                float fontSize = 16.5F;
+                Font fVal = new Font(ThemeManager.FontFamily, fontSize, FontStyle.Bold);
+                try
+                {
+                    if (!string.IsNullOrEmpty(valText))
+                    {
+                        while (fontSize > 11F && TextRenderer.MeasureText(g, valText, fVal, Size.Empty, measureFlags).Width > valW)
+                        {
+                            fVal.Dispose();
+                            fontSize -= 0.75F;
+                            fVal = new Font(ThemeManager.FontFamily, fontSize, FontStyle.Bold);
+                        }
+                    }
+
+                    int valH = Math.Max(22, TextRenderer.MeasureText(g, valText.Length > 0 ? valText : "0", fVal, Size.Empty, measureFlags).Height);
+                    int gap = 4;
+                    int totalContentH = capH + gap + valH;
+                    int topY = r.Y + Math.Max(6, (r.Height - totalContentH) / 2);
+                    int valY = topY + capH + gap;
+
+                    // Vạch màu nhỏ căn giữa theo dòng tiêu đề
+                    int barH = Math.Max(12, capH - 2);
+                    using (var path = SkinUtil.Round(new RectangleF(leftX, topY + (capH - barH) / 2f, barW, barH), 2))
+                    using (var br = new SolidBrush(_accent))
+                        g.FillPath(br, path);
+
+                    // Tiêu đề KPI
+                    TextRenderer.DrawText(g, capText, fCap,
+                        new Rectangle(capX, topY, capW, capH),
+                        ThemeManager.Muted, flags);
+
+                    // Giá trị KPI (căn thẳng mép trái với vạch màu, cách đều lề trên/dưới)
+                    TextRenderer.DrawText(g, valText, fVal,
+                        new Rectangle(leftX, valY, valW, valH),
+                        ThemeManager.Ink, flags);
+                }
+                finally
+                {
+                    fVal.Dispose();
+                }
             }
-            using (var f = new Font(ThemeManager.FontFamily, fontSize, FontStyle.Bold))
-                TextRenderer.DrawText(g, _value ?? "", f,
-                    new Rectangle(textX, valY, textW, valHeight),
-                    ThemeManager.Ink,
-                    TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         }
     }
 }

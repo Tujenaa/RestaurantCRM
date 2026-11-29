@@ -21,8 +21,6 @@ public partial class KmTheoDonHang
 
     public int? SoLuongToiThieu { get; set; } = 1;
 
-    public bool? ChoPhepCongDon { get; set; } = true;
-
     public virtual ICollection<HoaDon> HoaDon { get; set; } = new List<HoaDon>();
 
     public virtual ChuongTrinhKhuyenMai? MaChuongTrinhNavigation { get; set; }

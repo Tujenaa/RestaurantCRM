@@ -9,9 +9,12 @@ namespace RestaurantCRM.API.DTOs
 
         // KPI tổng quan năm
         public double TongThuNam { get; set; }
-        public double TongChiNam { get; set; }
-        public double LoiNhuanNam { get; set; }
-        public double TyLeLoiNhuanNam { get; set; }
+        public double TongChiNam { get; set; }         // Tổng giá vốn + hao hụt (dùng tính lợi nhuận gộp)
+        public double TongGiaVonNam { get; set; }      // Giá vốn hàng bán (COGS) từ các đơn hoàn tất
+        public double TongHaoHutNam { get; set; }      // Hao hụt kiểm kê + hủy đơn đã chế biến
+        public double TongNhapKhoNam { get; set; }     // Tổng tiền phiếu nhập kho trong năm (dòng tiền mua hàng, không trừ vào doanh thu)
+        public double LoiNhuanNam { get; set; }        // Lợi nhuận gộp = TongThuNam - TongChiNam
+        public double TyLeLoiNhuanNam { get; set; }    // Biên lợi nhuận gộp (%)
         public int TongDonNam { get; set; }
         public string NhanVienXuatSac { get; set; } = "Chưa có";
         public double DoanhThuNhanVienXuatSac { get; set; }
@@ -60,7 +63,19 @@ namespace RestaurantCRM.API.DTOs
         public string MaMon { get; set; } = "";
         public string TenMon { get; set; } = "";
         public string DanhMuc { get; set; } = "";
-        public int TongSoLuongBan { get; set; }
+        public int TongSoLuongBan { get; set; }  // Tổng số lượng bán 3 năm
+        public int SoLuongNam { get; set; }      // Số lượng bán riêng năm chọn
+
+        // Số lượng bán theo Quý của năm chọn
+        public int SoLuongQ1 { get; set; }
+        public int SoLuongQ2 { get; set; }
+        public int SoLuongQ3 { get; set; }
+        public int SoLuongQ4 { get; set; }
+
+        // Số lượng bán theo 3 năm gần nhất
+        public int SoLuongNam1 { get; set; }
+        public int SoLuongNam2 { get; set; }
+        public int SoLuongNam3 { get; set; }
 
         // Dữ liệu theo Quý của năm chọn
         public double Quy1 { get; set; }

@@ -16,7 +16,7 @@ namespace RestaurantCRM.AdminApp.Services
 
         public VaiTroService()
         {
-            _http = new HttpClient { BaseAddress = new Uri(ApiConfig.BaseUrl) };
+            _http = ApiHttp.Create();
         }
 
         public async Task<List<VaiTroModel>> GetAllAsync()

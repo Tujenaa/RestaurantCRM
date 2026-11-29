@@ -23,8 +23,6 @@ public partial class KmTheoLoai
 
     public int? SoLuongToiThieu { get; set; } = 1;
 
-    public bool? ChoPhepCongDon { get; set; } = true;
-
     public virtual ICollection<ChiTietHoaDon> ChiTietHoaDon { get; set; } = new List<ChiTietHoaDon>();
 
     public virtual ChuongTrinhKhuyenMai? MaChuongTrinhNavigation { get; set; }

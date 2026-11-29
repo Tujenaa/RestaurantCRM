@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Forms;
+using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Models;
 
 namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
@@ -17,6 +18,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
                 dgvChiTiet.AutoGenerateColumns = false;
                 dgvChiTiet.DataSource = phieuNhap.ChiTietPhieuNhaps;
             }
+            UiStyler.Apply(this);
         }
 
         private void btnDong_Click(object sender, EventArgs e) {

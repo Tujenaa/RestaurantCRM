@@ -48,6 +48,8 @@ public partial class RestaurantCrmContext : DbContext
 
     public virtual DbSet<LichSuTrangThai> LichSuTrangThai { get; set; }
 
+    public virtual DbSet<LichSuKho> LichSuKho { get; set; }
+
     public virtual DbSet<LoaiMon> LoaiMon { get; set; }
 
     public virtual DbSet<MonAn> MonAn { get; set; }
@@ -185,6 +187,7 @@ public partial class RestaurantCrmContext : DbContext
                 .HasMaxLength(20)
                 .IsUnicode(false)
                 .HasColumnName("maKMLoai");
+            entity.Property(e => e.GiaVon).HasColumnName("giaVon");
 
             entity.HasOne(d => d.MaHoaDonNavigation).WithMany(p => p.ChiTietHoaDon)
                 .HasForeignKey(d => d.MaHoaDon)
@@ -542,9 +545,6 @@ public partial class RestaurantCrmContext : DbContext
             entity.Property(e => e.SoLuongToiThieu)
                 .HasDefaultValue(1)
                 .HasColumnName("soLuongToiThieu");
-            entity.Property(e => e.ChoPhepCongDon)
-                .HasDefaultValue(true)
-                .HasColumnName("choPhepCongDon");
 
             entity.HasOne(d => d.MaChuongTrinhNavigation).WithMany(p => p.KmTheoSp)
                 .HasForeignKey(d => d.MaChuongTrinh);
@@ -582,9 +582,6 @@ public partial class RestaurantCrmContext : DbContext
             entity.Property(e => e.SoLuongToiThieu)
                 .HasDefaultValue(1)
                 .HasColumnName("soLuongToiThieu");
-            entity.Property(e => e.ChoPhepCongDon)
-                .HasDefaultValue(true)
-                .HasColumnName("choPhepCongDon");
 
             entity.HasOne(d => d.MaChuongTrinhNavigation).WithMany(p => p.KmTheoLoai)
                 .HasForeignKey(d => d.MaChuongTrinh);
@@ -620,9 +617,6 @@ public partial class RestaurantCrmContext : DbContext
             entity.Property(e => e.SoLuongToiThieu)
                 .HasDefaultValue(1)
                 .HasColumnName("soLuongToiThieu");
-            entity.Property(e => e.ChoPhepCongDon)
-                .HasDefaultValue(true)
-                .HasColumnName("choPhepCongDon");
 
             entity.HasOne(d => d.MaChuongTrinhNavigation).WithMany(p => p.KmTheoDonHang)
                 .HasForeignKey(d => d.MaChuongTrinh);
@@ -655,6 +649,57 @@ public partial class RestaurantCrmContext : DbContext
             entity.HasOne(d => d.MaHoaDonNavigation).WithMany(p => p.LichSuTrangThai)
                 .HasForeignKey(d => d.MaHoaDon)
                 .HasConstraintName("FK__LICH_SU_T__maHoa__6EF57B66");
+        });
+
+        modelBuilder.Entity<LichSuKho>(entity =>
+        {
+            entity.HasKey(e => e.MaLichSu);
+
+            entity.ToTable("LICH_SU_KHO");
+
+            entity.HasIndex(e => e.MaChungTu, "IX_LICH_SU_KHO_maChungTu");
+            entity.HasIndex(e => new { e.MaNguyenLieu, e.ThoiGian }, "IX_LICH_SU_KHO_maNguyenLieu_thoiGian");
+
+            entity.Property(e => e.MaLichSu)
+                .HasMaxLength(20)
+                .IsUnicode(false)
+                .HasColumnName("maLichSu");
+            entity.Property(e => e.MaNguyenLieu)
+                .HasMaxLength(20)
+                .IsUnicode(false)
+                .HasColumnName("maNguyenLieu");
+            entity.Property(e => e.Loai)
+                .HasMaxLength(20)
+                .IsUnicode(false)
+                .HasColumnName("loai");
+            entity.Property(e => e.SoLuong)
+                .HasColumnType("decimal(10, 2)")
+                .HasColumnName("soLuong");
+            entity.Property(e => e.TonSau)
+                .HasColumnType("decimal(10, 2)")
+                .HasColumnName("tonSau");
+            entity.Property(e => e.DonGia).HasColumnName("donGia");
+            entity.Property(e => e.MaChungTu)
+                .HasMaxLength(20)
+                .IsUnicode(false)
+                .HasColumnName("maChungTu");
+            entity.Property(e => e.MaNhanVien)
+                .HasMaxLength(20)
+                .IsUnicode(false)
+                .HasColumnName("maNhanVien");
+            entity.Property(e => e.ThoiGian)
+                .HasColumnType("datetime")
+                .HasColumnName("thoiGian");
+            entity.Property(e => e.GhiChu)
+                .HasMaxLength(255)
+                .HasColumnName("ghiChu");
+
+            entity.HasOne(d => d.MaNguyenLieuNavigation).WithMany(p => p.LichSuKho)
+                .HasForeignKey(d => d.MaNguyenLieu)
+                .OnDelete(DeleteBehavior.ClientSetNull);
+
+            entity.HasOne(d => d.MaNhanVienNavigation).WithMany()
+                .HasForeignKey(d => d.MaNhanVien);
         });
 
         modelBuilder.Entity<LoaiMon>(entity =>
@@ -723,6 +768,11 @@ public partial class RestaurantCrmContext : DbContext
                 .HasColumnName("soLuongTon");
             entity.Property(e => e.GiaNhapGanNhat)
                 .HasColumnName("giaNhapGanNhat");
+            entity.Property(e => e.GiaVonBinhQuan)
+                .HasColumnName("giaVonBinhQuan");
+            entity.Property(e => e.TonToiThieu)
+                .HasColumnType("decimal(10, 2)")
+                .HasColumnName("tonToiThieu");
             entity.Property(e => e.TrangThai)
                 .HasMaxLength(30)
                 .HasColumnName("trangThai");

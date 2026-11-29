@@ -17,6 +17,14 @@ namespace RestaurantCRM.AdminApp.Models {
         [JsonPropertyName("giaNhapGanNhat")]
         public decimal GiaNhapGanNhat { get; set; }
 
+        /// <summary>Giá vốn bình quân (API tính, chỉ đọc).</summary>
+        [JsonPropertyName("giaVonBinhQuan")]
+        public decimal GiaVonBinhQuan { get; set; }
+
+        /// <summary>Tồn tối thiểu. null khi gửi lên = giữ nguyên giá trị cũ.</summary>
+        [JsonPropertyName("tonToiThieu")]
+        public decimal? TonToiThieu { get; set; }
+
         [JsonPropertyName("trangThai")]
         public string TrangThai { get; set; }
 
@@ -27,7 +35,7 @@ namespace RestaurantCRM.AdminApp.Models {
         public bool IsActive => !string.Equals(TrangThai, "Inactive", System.StringComparison.OrdinalIgnoreCase);
 
         [JsonIgnore]
-        public string TrangThaiHienThi => IsActive ? "🟢 Đang nhập" : "⚪ Ngừng nhập";
+        public string TrangThaiHienThi => IsActive ? "Đang nhập" : "Ngừng nhập";
     }
 
     public class DinhLuongItemDto {
@@ -45,6 +53,12 @@ namespace RestaurantCRM.AdminApp.Models {
 
         [JsonPropertyName("soLuongCan")]
         public decimal SoLuongCan { get; set; }
+
+        [JsonPropertyName("soLuongTon")]
+        public decimal SoLuongTon { get; set; }
+
+        [JsonPropertyName("trangThai")]
+        public string TrangThai { get; set; }
 
         [JsonPropertyName("giaNhapGanNhat")]
         public decimal GiaNhapGanNhat { get; set; }

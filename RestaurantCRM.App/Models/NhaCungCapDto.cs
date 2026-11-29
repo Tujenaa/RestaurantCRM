@@ -27,7 +27,7 @@ namespace RestaurantCRM.AdminApp.Models {
                              && !string.Equals(TrangThai, "Inactive", StringComparison.OrdinalIgnoreCase);
 
         [JsonIgnore]
-        public string TrangThaiHienThi => IsActive ? "🟢 Hoạt động" : "⚪ Đã ẩn";
+        public string TrangThaiHienThi => IsActive ? "Hoạt động" : "Đã ẩn";
     }
 
     public class PhieuNhapDto {

@@ -288,13 +288,13 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
         {
             tab.BackColor = Color.White;
 
-            var btnAdd = CreateToolButton("➕ Thêm chương trình", ButtonSkin.Kind.Primary);
+            var btnAdd = CreateToolButton("Thêm chương trình", ButtonSkin.Kind.Primary);
             btnAdd.Click += (s, e) => OpenTaoChuongTrinhDialog();
 
-            var btnEdit = CreateToolButton("✏️ Chỉnh sửa", ButtonSkin.Kind.Secondary);
+            var btnEdit = CreateToolButton("Chỉnh sửa", ButtonSkin.Kind.Secondary);
             btnEdit.Click += (s, e) => EditSelectedChuongTrinh();
 
-            var btnDelete = CreateToolButton("🗑️ Xóa / Dừng", ButtonSkin.Kind.Danger);
+            var btnDelete = CreateToolButton("Xóa / Dừng", ButtonSkin.Kind.Danger);
             btnDelete.Click += async (s, e) => await DeleteSelectedChuongTrinhAsync();
 
             _txtSearchCT = new TextBox();
@@ -303,7 +303,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             _txtSearchCT.TextChanged += (s, e) => RenderChuongTrinhGrid();
             _cboStatusCT.SelectedIndexChanged += (s, e) => RenderChuongTrinhGrid();
 
-            var toolbar = CreateTabToolbar(btnAdd, btnEdit, btnDelete, _txtSearchCT, _cboStatusCT, "🔍 Tìm mã hoặc tên CTKM...");
+            var toolbar = CreateTabToolbar(btnAdd, btnEdit, btnDelete, _txtSearchCT, _cboStatusCT, "Tìm mã hoặc tên CTKM...");
             tab.Controls.Add(toolbar);
 
             _dgvChuongTrinh = CreateStyledGrid();
@@ -332,13 +332,13 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
         {
             tab.BackColor = Color.White;
 
-            var btnAdd = CreateToolButton("➕ Thêm Voucher đơn", ButtonSkin.Kind.Primary);
+            var btnAdd = CreateToolButton("Thêm Voucher đơn", ButtonSkin.Kind.Primary);
             btnAdd.Click += (s, e) => OpenTaoVoucherDialog(scope: "TOAN_DON");
 
-            var btnEdit = CreateToolButton("✏️ Chỉnh sửa", ButtonSkin.Kind.Secondary);
+            var btnEdit = CreateToolButton("Chỉnh sửa", ButtonSkin.Kind.Secondary);
             btnEdit.Click += (s, e) => EditSelectedVoucher(_dgvVoucherDon);
 
-            var btnDelete = CreateToolButton("🗑️ Xóa / Hủy mã", ButtonSkin.Kind.Danger);
+            var btnDelete = CreateToolButton("Xóa / Hủy mã", ButtonSkin.Kind.Danger);
             btnDelete.Click += async (s, e) => await DeleteSelectedVoucherAsync(_dgvVoucherDon);
 
             _txtSearchDon = new TextBox();
@@ -386,13 +386,13 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
         {
             tab.BackColor = Color.White;
 
-            var btnAdd = CreateToolButton("➕ Thêm Voucher loại món", ButtonSkin.Kind.Primary);
+            var btnAdd = CreateToolButton("Thêm Voucher loại món", ButtonSkin.Kind.Primary);
             btnAdd.Click += (s, e) => OpenTaoVoucherDialog(scope: "THEO_LOAI");
 
-            var btnEdit = CreateToolButton("✏️ Chỉnh sửa", ButtonSkin.Kind.Secondary);
+            var btnEdit = CreateToolButton("Chỉnh sửa", ButtonSkin.Kind.Secondary);
             btnEdit.Click += (s, e) => EditSelectedVoucher(_dgvVoucherLoai);
 
-            var btnDelete = CreateToolButton("🗑️ Xóa / Hủy mã", ButtonSkin.Kind.Danger);
+            var btnDelete = CreateToolButton("Xóa / Hủy mã", ButtonSkin.Kind.Danger);
             btnDelete.Click += async (s, e) => await DeleteSelectedVoucherAsync(_dgvVoucherLoai);
 
             _txtSearchLoai = new TextBox();
@@ -442,13 +442,13 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
         {
             tab.BackColor = Color.White;
 
-            var btnAdd = CreateToolButton("➕ Thêm Voucher món", ButtonSkin.Kind.Primary);
+            var btnAdd = CreateToolButton("Thêm Voucher món", ButtonSkin.Kind.Primary);
             btnAdd.Click += (s, e) => OpenTaoVoucherDialog(scope: "THEO_MON");
 
-            var btnEdit = CreateToolButton("✏️ Chỉnh sửa", ButtonSkin.Kind.Secondary);
+            var btnEdit = CreateToolButton("Chỉnh sửa", ButtonSkin.Kind.Secondary);
             btnEdit.Click += (s, e) => EditSelectedVoucher(_dgvVoucherMon);
 
-            var btnDelete = CreateToolButton("🗑️ Xóa / Hủy mã", ButtonSkin.Kind.Danger);
+            var btnDelete = CreateToolButton("Xóa / Hủy mã", ButtonSkin.Kind.Danger);
             btnDelete.Click += async (s, e) => await DeleteSelectedVoucherAsync(_dgvVoucherMon);
 
             _txtSearchMon = new TextBox();
@@ -587,6 +587,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
 
                 _chuongTrinhList = await _service.GetChuongTrinhListAsync();
                 _voucherList = await _service.GetVoucherListAsync();
+                if (IsDisposed || Disposing) return;
 
                 // Render 4 tab
                 RenderChuongTrinhGrid();
@@ -602,11 +603,12 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, "Lỗi khi tải dữ liệu khuyến mãi: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed && !Disposing)
+                    MessageBox.Show(this, "Lỗi khi tải dữ liệu khuyến mãi: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
-                Cursor = Cursors.Default;
+                if (!IsDisposed && !Disposing) Cursor = Cursors.Default;
             }
         }
 

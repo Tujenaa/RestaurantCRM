@@ -165,10 +165,10 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             _scroll.Controls.Add(_cardFilter);
 
             // ── 2. 4 thẻ KPI ────────────────────────────────────────────
-            _kpiThu = new BaoCaoKpiTile("Tổng doanh thu", "0 đ", "0 đơn hoàn tất", "", BcTheme.Brand);
-            _kpiChi = new BaoCaoKpiTile("Tổng chi phí", "0 đ", "Nhập kho & giá vốn", "", BcTheme.AmberText);
-            _kpiLoiNhuan = new BaoCaoKpiTile("Lợi nhuận ròng", "0 đ", "Biên lãi 0.0%", "", BcTheme.Green);
-            _kpiTop = new BaoCaoKpiTile("Nhân viên xuất sắc", "Chưa có", "Món bán chạy: Chưa có", "", BcTheme.Text2);
+            _kpiThu = new BaoCaoKpiTile("Tổng doanh thu", "0 đ", "0 đơn hoàn tất", BcTheme.Brand);
+            _kpiChi = new BaoCaoKpiTile("Giá vốn & hao hụt", "0 đ", "Nhập kho: 0 đ", BcTheme.AmberText);
+            _kpiLoiNhuan = new BaoCaoKpiTile("Lợi nhuận gộp", "0 đ", "Biên lãi gộp 0.0%", BcTheme.Green);
+            _kpiTop = new BaoCaoKpiTile("Nhân viên xuất sắc", "Chưa có", "Món bán chạy: Chưa có", BcTheme.Text2);
             _scroll.Controls.AddRange(new Control[] { _kpiThu, _kpiChi, _kpiLoiNhuan, _kpiTop });
 
             // ── 3. Thanh tab ────────────────────────────────────────────
@@ -211,7 +211,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             };
             _legQuarter = new BcLegend();
             _legQuarter.SetItems(
-                new[] { "Tổng thu", "Tổng chi", "Lợi nhuận" },
+                new[] { "Tổng thu", "Giá vốn", "Lợi nhuận gộp" },
                 new[] { BcTheme.Brand, BcTheme.Amber, BcTheme.Green });
             _chartQuarter = new BcQuarterChart();
             _cardQRight.Controls.AddRange(new Control[] { _legQuarter, _chartQuarter });
@@ -636,12 +636,15 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
 
             // 1. 4 thẻ KPI
             _kpiThu.SetValue(BcTheme.Money(_data.TongThuNam), _data.TongDonNam + " đơn hoàn tất", BcTheme.Text, BcTheme.Brand);
-            _kpiChi.SetValue(BcTheme.Money(_data.TongChiNam), "Nhập kho & giá vốn", BcTheme.Text, BcTheme.AmberText);
+            string chiSub = _data.TongHaoHutNam > 0
+                ? "Hao hụt " + BcTheme.Money(_data.TongHaoHutNam) + " · Nhập " + BcTheme.Money(_data.TongNhapKhoNam)
+                : "Nhập kho: " + BcTheme.Money(_data.TongNhapKhoNam);
+            _kpiChi.SetValue(BcTheme.Money(_data.TongChiNam), chiSub, BcTheme.Text, BcTheme.AmberText);
 
             Color lnColor = _data.LoiNhuanNam >= 0 ? BcTheme.Green : BcTheme.Red;
             string bienLai = _data.TyLeLoiNhuanNam >= 0
-                ? "Biên lãi " + BcTheme.Pct(_data.TyLeLoiNhuanNam)
-                : "Biên lãi " + BcTheme.Minus + BcTheme.Pct(Math.Abs(_data.TyLeLoiNhuanNam));
+                ? "Biên lãi gộp " + BcTheme.Pct(_data.TyLeLoiNhuanNam)
+                : "Biên lãi gộp " + BcTheme.Minus + BcTheme.Pct(Math.Abs(_data.TyLeLoiNhuanNam));
             _kpiLoiNhuan.SetValue(BcTheme.Money(_data.LoiNhuanNam), bienLai, lnColor, lnColor);
 
             string topNv = string.IsNullOrWhiteSpace(_data.NhanVienXuatSac) ? "Chưa có" : BcTheme.Clean(_data.NhanVienXuatSac);
@@ -665,7 +668,9 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
 
             var thuRow = _data.BangTaiChinhQuy?.FirstOrDefault(r => r.ChiTieu != null && r.ChiTieu.IndexOf("thu", StringComparison.OrdinalIgnoreCase) >= 0)
                          ?? (_data.BangTaiChinhQuy != null && _data.BangTaiChinhQuy.Count > 0 ? _data.BangTaiChinhQuy[0] : new DongTaiChinhQuyDto());
-            var chiRow = _data.BangTaiChinhQuy?.FirstOrDefault(r => r.ChiTieu != null && r.ChiTieu.IndexOf("chi", StringComparison.OrdinalIgnoreCase) >= 0)
+            var chiRow = _data.BangTaiChinhQuy?.FirstOrDefault(r => r.ChiTieu != null &&
+                             (r.ChiTieu.IndexOf("giá vốn", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                              r.ChiTieu.IndexOf("chi", StringComparison.OrdinalIgnoreCase) >= 0))
                          ?? (_data.BangTaiChinhQuy != null && _data.BangTaiChinhQuy.Count > 1 ? _data.BangTaiChinhQuy[1] : new DongTaiChinhQuyDto());
 
             double[] thu = { thuRow.Quy1, thuRow.Quy2, thuRow.Quy3, thuRow.Quy4 };
@@ -677,8 +682,8 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             {
                 new BcColumn("Kỳ", false, 1.0f),
                 new BcColumn("Tổng thu", true, 1.3f),
-                new BcColumn("Tổng chi", true, 1.3f),
-                new BcColumn("Lợi nhuận", true, 1.35f),
+                new BcColumn("Giá vốn", true, 1.3f),
+                new BcColumn("Lợi nhuận gộp", true, 1.35f),
                 new BcColumn("Biên LN", true, 0.9f)
             };
 
@@ -956,11 +961,13 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
 
             Func<DongMonAnDoanhThuDto, double> revOf = m =>
                 is3Years ? (m.DoanhThuNam1 + m.DoanhThuNam2 + m.DoanhThuNam3) : m.TongDoanhThu;
+            Func<DongMonAnDoanhThuDto, int> qtyOf = m =>
+                is3Years ? m.TongSoLuongBan : m.SoLuongNam;
 
             // Mặc định sắp xếp doanh thu giảm dần, bắt đầu từ hạng 1
             var orderedAll = _data.BangMonAn
-                .OrderByDescending(m => byQty ? m.TongSoLuongBan : revOf(m))
-                .ThenByDescending(m => m.TongSoLuongBan)
+                .OrderByDescending(m => byQty ? qtyOf(m) : revOf(m))
+                .ThenByDescending(m => qtyOf(m))
                 .ThenBy(m => m.MaMon)
                 .ToList();
 
@@ -977,7 +984,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             double totalRevAll = !is3Years && _data.TongThuNam > 0
                 ? _data.TongThuNam
                 : _data.BangMonAn.Sum(revOf);
-            double totalQtyAll = _data.BangMonAn.Sum(m => (double)m.TongSoLuongBan);
+            double totalQtyAll = _data.BangMonAn.Sum(m => (double)qtyOf(m));
 
             if (!isChart)
             {
@@ -1041,6 +1048,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                     double pct = totalRevAll > 0 ? tot / totalRevAll * 100 : 0;
                     double ratio = maxShare > 0 ? pct / maxShare : 0;
 
+                    int slKy = qtyOf(m);
                     BcCell[] cells = !is3Years
                         ? new[]
                         {
@@ -1048,7 +1056,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                             BcCell.T(m.MaMon),
                             BcCell.T(BcTheme.Clean(m.TenMon), null, true),
                             BcCell.Tag(cat, BcTheme.TagBg, BcTheme.Text2),
-                            BcCell.T(m.TongSoLuongBan.ToString(BcTheme.Num), m.TongSoLuongBan == 0 ? BcTheme.Zero : (Color?)null),
+                            BcCell.T(slKy.ToString(BcTheme.Num), slKy == 0 ? BcTheme.Zero : (Color?)null),
                             BcCell.M(m.Quy1),
                             BcCell.M(m.Quy2),
                             BcCell.M(m.Quy3),
@@ -1062,7 +1070,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                             BcCell.T(m.MaMon),
                             BcCell.T(BcTheme.Clean(m.TenMon), null, true),
                             BcCell.Tag(cat, BcTheme.TagBg, BcTheme.Text2),
-                            BcCell.T(m.TongSoLuongBan.ToString(BcTheme.Num), m.TongSoLuongBan == 0 ? BcTheme.Zero : (Color?)null),
+                            BcCell.T(slKy.ToString(BcTheme.Num), slKy == 0 ? BcTheme.Zero : (Color?)null),
                             BcCell.M(m.DoanhThuNam1),
                             BcCell.M(m.DoanhThuNam2),
                             BcCell.M(m.DoanhThuNam3),
@@ -1099,35 +1107,20 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
 
                 var barItems = top10.Select(m =>
                 {
-                    double[] raw = !is3Years
-                        ? new[] { m.Quy1, m.Quy2, m.Quy3, m.Quy4 }
-                        : new[] { m.DoanhThuNam1, m.DoanhThuNam2, m.DoanhThuNam3 };
-                    double rawSum = raw.Sum();
-                    double tot = byQty ? m.TongSoLuongBan : revOf(m);
-
-                    double[] vals;
-                    if (!byQty)
-                    {
-                        vals = raw;
-                    }
-                    else if (rawSum > 0)
-                    {
-                        // Phân bổ số lượng bán theo tỷ trọng doanh thu từng kỳ
-                        vals = raw.Select(v => Math.Round(tot * v / rawSum)).ToArray();
-                        double diff = tot - vals.Sum();
-                        int maxIdx = Array.IndexOf(raw, raw.Max());
-                        if (maxIdx >= 0) vals[maxIdx] = Math.Max(0, vals[maxIdx] + diff);
-                    }
-                    else
-                    {
-                        vals = new double[raw.Length];
-                        if (vals.Length > 0) vals[vals.Length - 1] = tot;
-                    }
+                    int slKy = qtyOf(m);
+                    double[] vals = !byQty
+                        ? (!is3Years
+                            ? new[] { m.Quy1, m.Quy2, m.Quy3, m.Quy4 }
+                            : new[] { m.DoanhThuNam1, m.DoanhThuNam2, m.DoanhThuNam3 })
+                        : (!is3Years
+                            ? new double[] { m.SoLuongQ1, m.SoLuongQ2, m.SoLuongQ3, m.SoLuongQ4 }
+                            : new double[] { m.SoLuongNam1, m.SoLuongNam2, m.SoLuongNam3 });
+                    double tot = byQty ? slKy : revOf(m);
 
                     return new BcBarItem
                     {
                         Name = BcTheme.Clean(m.TenMon),
-                        Sub = m.MaMon + " · " + BcTheme.Cap(m.DanhMuc) + " · " + m.TongSoLuongBan + " phần",
+                        Sub = m.MaMon + " · " + BcTheme.Cap(m.DanhMuc) + " · " + slKy + " phần",
                         Values = vals,
                         Total = tot,
                         Share = denom > 0 ? tot / denom * 100 : 0,

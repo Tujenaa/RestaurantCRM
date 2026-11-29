@@ -201,6 +201,10 @@ namespace RestaurantCRM.BusinessLogic.Services
             return $"{prefix}{nextNum:D3}";
         }
 
+        private static readonly object _hoaDonCodeLock = new();
+        private static string _lastHoaDonPrefix = string.Empty;
+        private static int _lastHoaDonSeq = 0;
+
         public static async Task<string> GenerateMaHoaDonAsync(IRestaurantService service)
         {
             string prefix = $"HD{DateTime.Now:yyMMdd}-";
@@ -216,10 +220,25 @@ namespace RestaurantCRM.BusinessLogic.Services
                 }
             }
 
-            int nextNum = maxNum + 1;
+            int nextNum;
+            lock (_hoaDonCodeLock)
+            {
+                if (_lastHoaDonPrefix != prefix)
+                {
+                    _lastHoaDonPrefix = prefix;
+                    _lastHoaDonSeq = 0;
+                }
+                nextNum = Math.Max(maxNum, _lastHoaDonSeq) + 1;
+                _lastHoaDonSeq = nextNum;
+            }
+
             while (await service.AnyAsync<HoaDon>(x => x.MaHoaDon == $"{prefix}{nextNum:D3}"))
             {
-                nextNum++;
+                lock (_hoaDonCodeLock)
+                {
+                    nextNum = Math.Max(nextNum, _lastHoaDonSeq) + 1;
+                    _lastHoaDonSeq = nextNum;
+                }
             }
             return $"{prefix}{nextNum:D3}";
         }

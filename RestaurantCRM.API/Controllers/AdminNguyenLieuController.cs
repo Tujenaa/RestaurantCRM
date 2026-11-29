@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
+using RestaurantCRM.API.DTOs;
+using RestaurantCRM.API.Services;
 using RestaurantCRM.BusinessLogic.Models;
 
 namespace RestaurantCRM.API.Controllers
@@ -9,6 +11,8 @@ namespace RestaurantCRM.API.Controllers
     [ApiController]
     public class AdminNguyenLieuController : ControllerBase
     {
+        private static readonly string[] TrangThaiHopLe = { "Active", "Inactive" };
+
         private readonly RestaurantCRM.BusinessLogic.Services.IRestaurantService _service;
 
         public AdminNguyenLieuController(RestaurantCRM.BusinessLogic.Services.IRestaurantService service)
@@ -34,7 +38,7 @@ namespace RestaurantCRM.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<NguyenLieu>> GetNguyenLieu(string id)
         {
-            var nl = await _service.FindAsync<NguyenLieu>(id);
+            var nl = await _service.Query<NguyenLieu>().AsNoTracking().FirstOrDefaultAsync(n => n.MaNguyenLieu == id);
             if (nl == null)
             {
                 return NotFound("Không tìm thấy nguyên vật liệu.");
@@ -42,61 +46,78 @@ namespace RestaurantCRM.API.Controllers
             return nl;
         }
 
-        // POST: api/AdminNguyenLieu - Thêm nguyên vật liệu mới
+        // POST: api/AdminNguyenLieu - Thêm nguyên vật liệu mới. Tồn kho luôn bắt đầu từ 0:
+        // hàng chỉ vào kho qua phiếu nhập (api/AdminPhieuNhap).
         [HttpPost]
-        public async Task<ActionResult<NguyenLieu>> PostNguyenLieu([FromBody] NguyenLieu nl)
+        public async Task<ActionResult<NguyenLieu>> PostNguyenLieu([FromBody] NguyenLieuRequest req)
         {
-            if (string.IsNullOrWhiteSpace(nl.TenNguyenLieu))
+            if (string.IsNullOrWhiteSpace(req.TenNguyenLieu))
             {
                 return BadRequest("Tên nguyên vật liệu không được để trống.");
             }
-            if (string.IsNullOrWhiteSpace(nl.DonViTinh))
+            if (string.IsNullOrWhiteSpace(req.DonViTinh))
             {
                 return BadRequest("Đơn vị tính không được để trống.");
             }
-
-            if (string.IsNullOrWhiteSpace(nl.MaNguyenLieu))
+            if ((req.SoLuongTon ?? 0) != 0)
             {
-                nl.MaNguyenLieu = await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaNguyenLieuAsync(_service);
+                return BadRequest("Nguyên liệu mới luôn có tồn kho 0. Vui lòng lập phiếu nhập để đưa hàng vào kho.");
             }
 
-            if (string.IsNullOrWhiteSpace(nl.TrangThai))
+            double giaNhap = req.GiaNhapGanNhat ?? 0;
+            decimal tonToiThieu = req.TonToiThieu ?? 0;
+
+            if (giaNhap < 0)
+                return BadRequest("Giá nhập không được âm.");
+            if (tonToiThieu < 0 || decimal.Round(tonToiThieu, 2) != tonToiThieu)
+                return BadRequest("Tồn tối thiểu phải >= 0 và tối đa 2 chữ số thập phân.");
+
+            var trangThai = string.IsNullOrWhiteSpace(req.TrangThai) ? "Active" : req.TrangThai.Trim();
+            if (!TrangThaiHopLe.Contains(trangThai))
+                return BadRequest("Trạng thái chỉ nhận 'Active' hoặc 'Inactive'.");
+
+            var maNl = string.IsNullOrWhiteSpace(req.MaNguyenLieu)
+                ? await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaNguyenLieuAsync(_service)
+                : req.MaNguyenLieu.Trim();
+
+            if (await _service.AnyAsync<NguyenLieu>(n => n.MaNguyenLieu == maNl))
             {
-                nl.TrangThai = "Active";
+                return Conflict("Mã nguyên liệu đã tồn tại.");
             }
 
-            if (!nl.SoLuongTon.HasValue)
+            // Giá nhập ở đây chỉ là giá tham khảo để ước tính giá vốn món trước khi có phiếu nhập đầu tiên
+            var nl = new NguyenLieu
             {
-                nl.SoLuongTon = 0;
-            }
-
-            if (!nl.GiaNhapGanNhat.HasValue)
-            {
-                nl.GiaNhapGanNhat = 0;
-            }
-
+                MaNguyenLieu = maNl,
+                TenNguyenLieu = req.TenNguyenLieu.Trim(),
+                DonViTinh = req.DonViTinh.Trim(),
+                SoLuongTon = 0,
+                GiaNhapGanNhat = giaNhap,
+                GiaVonBinhQuan = 0,
+                TonToiThieu = tonToiThieu,
+                TrangThai = trangThai
+            };
             _service.Add(nl);
             try
             {
                 await _service.SaveChangesAsync();
+                return CreatedAtAction(nameof(GetNguyenLieu), new { id = maNl }, nl);
             }
             catch (DbUpdateException)
             {
-                if (_service.Query<NguyenLieu>().Any(e => e.MaNguyenLieu == nl.MaNguyenLieu))
+                if (await _service.AnyAsync<NguyenLieu>(e => e.MaNguyenLieu == maNl))
                 {
                     return Conflict("Mã nguyên liệu đã tồn tại.");
                 }
                 throw;
             }
-
-            return CreatedAtAction(nameof(GetNguyenLieu), new { id = nl.MaNguyenLieu }, nl);
         }
 
-        // PUT: api/AdminNguyenLieu/{id} - Sửa thông tin nguyên liệu
+        // PUT: api/AdminNguyenLieu/{id} - Sửa thông tin nguyên liệu (KHÔNG sửa tồn kho: tồn chỉ đổi qua sổ kho)
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutNguyenLieu(string id, [FromBody] NguyenLieu nl)
+        public async Task<IActionResult> PutNguyenLieu(string id, [FromBody] NguyenLieuRequest req)
         {
-            if (id != nl.MaNguyenLieu)
+            if (!string.IsNullOrWhiteSpace(req.MaNguyenLieu) && id != req.MaNguyenLieu)
             {
                 return BadRequest("Mã nguyên liệu không khớp.");
             }
@@ -107,21 +128,33 @@ namespace RestaurantCRM.API.Controllers
                 return NotFound("Không tìm thấy nguyên vật liệu.");
             }
 
-            if (!string.IsNullOrWhiteSpace(nl.TenNguyenLieu))
+            if (req.GiaNhapGanNhat.HasValue && req.GiaNhapGanNhat.Value < 0)
+                return BadRequest("Giá nhập không được âm.");
+            if (req.TonToiThieu.HasValue && (req.TonToiThieu.Value < 0 || decimal.Round(req.TonToiThieu.Value, 2) != req.TonToiThieu.Value))
+                return BadRequest("Tồn tối thiểu phải >= 0 và tối đa 2 chữ số thập phân.");
+            if (!string.IsNullOrWhiteSpace(req.TrangThai) && !TrangThaiHopLe.Contains(req.TrangThai.Trim()))
+                return BadRequest("Trạng thái chỉ nhận 'Active' hoặc 'Inactive'.");
+
+            // Chỉ gán các cột thông tin; EF chỉ ghi cột đã đổi nên không đụng soLuongTon / giaVonBinhQuan
+            if (!string.IsNullOrWhiteSpace(req.TenNguyenLieu))
             {
-                existing.TenNguyenLieu = nl.TenNguyenLieu.Trim();
+                existing.TenNguyenLieu = req.TenNguyenLieu.Trim();
             }
-            if (!string.IsNullOrWhiteSpace(nl.DonViTinh))
+            if (!string.IsNullOrWhiteSpace(req.DonViTinh))
             {
-                existing.DonViTinh = nl.DonViTinh.Trim();
+                existing.DonViTinh = req.DonViTinh.Trim();
             }
-            if (!string.IsNullOrWhiteSpace(nl.TrangThai))
+            if (!string.IsNullOrWhiteSpace(req.TrangThai))
             {
-                existing.TrangThai = nl.TrangThai;
+                existing.TrangThai = req.TrangThai.Trim();
             }
-            if (nl.GiaNhapGanNhat.HasValue)
+            if (req.GiaNhapGanNhat.HasValue)
             {
-                existing.GiaNhapGanNhat = nl.GiaNhapGanNhat.Value;
+                existing.GiaNhapGanNhat = req.GiaNhapGanNhat.Value;
+            }
+            if (req.TonToiThieu.HasValue)
+            {
+                existing.TonToiThieu = req.TonToiThieu.Value;
             }
 
             await _service.SaveChangesAsync();
@@ -142,20 +175,21 @@ namespace RestaurantCRM.API.Controllers
                 return NotFound("Không tìm thấy nguyên vật liệu.");
             }
 
-            bool hasHistory = nl.DinhLuong.Any() || nl.ChiTietPhieuNhap.Any();
+            bool coSoKho = await _service.AnyAsync<LichSuKho>(l => l.MaNguyenLieu == id);
+            bool hasHistory = nl.DinhLuong.Any() || nl.ChiTietPhieuNhap.Any() || coSoKho;
             if (hasHistory)
             {
                 if (string.Equals(nl.TrangThai, "Inactive", StringComparison.OrdinalIgnoreCase))
                 {
-                    return BadRequest("Nguyên liệu này đã ở trạng thái 'Ngừng sử dụng' và có dữ liệu lịch sử liên quan (nhập kho hoặc công thức). Hệ thống bảo lưu toàn bộ dữ liệu lịch sử và không xóa khỏi cơ sở dữ liệu.");
+                    return BadRequest("Nguyên liệu này đã ở trạng thái 'Ngừng sử dụng' và có dữ liệu lịch sử liên quan (nhập kho, sổ kho hoặc công thức). Hệ thống bảo lưu toàn bộ dữ liệu lịch sử và không xóa khỏi cơ sở dữ liệu.");
                 }
 
-                // Tự động chuyển trạng thái sang Inactive (Ngừng sử dụng)
+                // Tự động chuyển trạng thái sang Inactive (Ngừng sử dụng).
+                // Không gọi _service.Update(nl): lệnh đó ghi đè mọi cột, kể cả tồn kho đọc từ trước (mất cập nhật).
                 nl.TrangThai = "Inactive";
-                _service.Update(nl);
                 await _service.SaveChangesAsync();
 
-                return Ok(new { Message = "Nguyên liệu đã có lịch sử nhập kho hoặc đang nằm trong công thức món ăn. Hệ thống đã tự động chuyển sang trạng thái 'Ngừng sử dụng' để bảo toàn dữ liệu tồn kho." });
+                return Ok(new { Message = "Nguyên liệu đã có lịch sử nhập kho hoặc đang nằm trong công thức món ăn. Hệ thống đã tự động chuyển sang trạng thái 'Ngừng sử dụng' để bảo toàn dữ liệu tồn kho. Các món dùng nguyên liệu này sẽ tạm ngừng phục vụ." });
             }
 
             // Nếu chưa từng phát sinh dữ liệu: Xóa vĩnh viễn

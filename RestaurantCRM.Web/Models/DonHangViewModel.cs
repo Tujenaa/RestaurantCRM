@@ -31,14 +31,6 @@ public class DonHangChiTietViewModel
     public decimal DonGiaSauGiam { get; set; }
     public decimal TienGiamMon { get; set; }
     public decimal ThanhTien { get; set; }
-    public bool DaDanhGia { get; set; } = false;
-
-    // Legacy compatibility property
-    public decimal DonGia
-    {
-        get => DonGiaSauGiam > 0 ? DonGiaSauGiam : DonGiaGoc;
-        set => DonGiaGoc = value;
-    }
 }
 
 public class DonHangDanhSachViewModel
@@ -63,16 +55,8 @@ public class DatHangViewModel
     [StringLength(255)]
     public string DiaChiGiao { get; set; } = "";
 
-    public string DiaChi
-    {
-        get => DiaChiGiao;
-        set => DiaChiGiao = value;
-    }
-
     [Required(ErrorMessage = "Vui lòng chọn tỉnh hoặc thành phố.")]
     public string TinhThanh { get; set; } = "TP. Hồ Chí Minh";
 
     public string PhuongThucThanhToan { get; set; } = "cod"; // cod = Tiền mặt, transfer = Chuyển khoản
-
-    public string? MaVoucher { get; set; }
 }

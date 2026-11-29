@@ -132,7 +132,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.lblDangNhap.Name = "lblDangNhap";
             this.lblDangNhap.Size = new System.Drawing.Size(147, 17);
             this.lblDangNhap.TabIndex = 1;
-            this.lblDangNhap.Text = "🟢 Đang nhập: 0 loại";
+            this.lblDangNhap.Text = "Đang nhập: 0 loại";
             // 
             // lblNgungNhap
             // 
@@ -143,7 +143,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.lblNgungNhap.Name = "lblNgungNhap";
             this.lblNgungNhap.Size = new System.Drawing.Size(155, 17);
             this.lblNgungNhap.TabIndex = 2;
-            this.lblNgungNhap.Text = "⚪ Ngừng nhập: 0 loại";
+            this.lblNgungNhap.Text = "Ngừng nhập: 0 loại";
             // 
             // pnlToolbar
             // 
@@ -198,8 +198,8 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.cboBoLoc.FormattingEnabled = true;
             this.cboBoLoc.Items.AddRange(new object[] {
             "Tất cả trạng thái",
-            "🟢 Đang nhập (Active)",
-            "⚪ Đã ngừng nhập (Inactive)"});
+            "Đang nhập (Active)",
+            "Đã ngừng nhập (Inactive)"});
             this.cboBoLoc.Location = new System.Drawing.Point(368, 12);
             this.cboBoLoc.Name = "cboBoLoc";
             this.cboBoLoc.Size = new System.Drawing.Size(170, 23);
@@ -245,7 +245,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.btnSua.Name = "btnSua";
             this.btnSua.Size = new System.Drawing.Size(95, 27);
             this.btnSua.TabIndex = 6;
-            this.btnSua.Text = "✎ Sửa";
+            this.btnSua.Text = "Sửa";
             this.btnSua.UseVisualStyleBackColor = false;
             this.btnSua.Click += new System.EventHandler(this.btnSua_Click);
             // 
@@ -261,7 +261,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.btnNgungNhap.Name = "btnNgungNhap";
             this.btnNgungNhap.Size = new System.Drawing.Size(135, 27);
             this.btnNgungNhap.TabIndex = 7;
-            this.btnNgungNhap.Text = "🚫 Ngừng nhập";
+            this.btnNgungNhap.Text = "Ngừng nhập";
             this.btnNgungNhap.UseVisualStyleBackColor = false;
             this.btnNgungNhap.Click += new System.EventHandler(this.btnNgungNhap_Click);
             // 

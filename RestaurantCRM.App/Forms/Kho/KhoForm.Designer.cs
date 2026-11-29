@@ -67,7 +67,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.lblTieuDe.Name = "lblTieuDe";
             this.lblTieuDe.Size = new System.Drawing.Size(330, 25);
             this.lblTieuDe.TabIndex = 0;
-            this.lblTieuDe.Text = "📦 Quản Lý Kho Nguyên Vật Liệu";
+            this.lblTieuDe.Text = "Quản Lý Kho Nguyên Vật Liệu";
             // 
             // lblSub
             // 
@@ -115,7 +115,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.lblSapHet.Name = "lblSapHet";
             this.lblSapHet.Size = new System.Drawing.Size(139, 17);
             this.lblSapHet.TabIndex = 2;
-            this.lblSapHet.Text = "Sắp hết (<= 10): 0 loại";
+            this.lblSapHet.Text = "Sắp hết: 0 loại";
             // 
             // lblDuHang
             // 
@@ -175,9 +175,9 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.cboBoLoc.FormattingEnabled = true;
             this.cboBoLoc.Items.AddRange(new object[] {
             "Tất cả mặt hàng",
-            "Sắp hết hàng (<= 10)",
+            "Sắp hết hàng (<= tồn tối thiểu)",
             "Đã hết hàng (= 0)",
-            "Còn đủ hàng (> 10)"});
+            "Còn đủ hàng"});
             this.cboBoLoc.Location = new System.Drawing.Point(315, 127);
             this.cboBoLoc.Name = "cboBoLoc";
             this.cboBoLoc.Size = new System.Drawing.Size(125, 25);
@@ -207,7 +207,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.btnThemNguyenLieu.Name = "btnThemNguyenLieu";
             this.btnThemNguyenLieu.Size = new System.Drawing.Size(126, 27);
             this.btnThemNguyenLieu.TabIndex = 8;
-            this.btnThemNguyenLieu.Text = "🥕 Nguyên liệu";
+            this.btnThemNguyenLieu.Text = "Nguyên liệu";
             this.btnThemNguyenLieu.UseVisualStyleBackColor = false;
             this.btnThemNguyenLieu.Click += new System.EventHandler(this.btnThemNguyenLieu_Click);
             // 
@@ -223,7 +223,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             this.btnLapPhieuNhap.Name = "btnLapPhieuNhap";
             this.btnLapPhieuNhap.Size = new System.Drawing.Size(126, 27);
             this.btnLapPhieuNhap.TabIndex = 9;
-            this.btnLapPhieuNhap.Text = "📥 Nhập hàng";
+            this.btnLapPhieuNhap.Text = "Nhập hàng";
             this.btnLapPhieuNhap.UseVisualStyleBackColor = false;
             this.btnLapPhieuNhap.Click += new System.EventHandler(this.btnLapPhieuNhap_Click);
             // 

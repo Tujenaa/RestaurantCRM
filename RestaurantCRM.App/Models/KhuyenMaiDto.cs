@@ -80,9 +80,6 @@ namespace RestaurantCRM.AdminApp.Models {
         [JsonPropertyName("soLuongToiDa")]
         public int? SoLuongToiDa { get; set; }
 
-        [JsonPropertyName("choPhepCongDon")]
-        public bool? ChoPhepCongDon { get; set; } = true;
-
         [JsonPropertyName("hinhThuc")]
         public string HinhThuc { get; set; }
     }

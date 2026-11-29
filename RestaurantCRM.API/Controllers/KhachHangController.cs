@@ -84,21 +84,7 @@ namespace RestaurantCRM.API.Controllers
                 return BadRequest("Tài khoản đã bị khóa.");
             }
 
-            var tokenHandler = new JwtSecurityTokenHandler();
-            var key = Encoding.ASCII.GetBytes("Chuoi_Bao_Mat_Bi_Mat_Cua_Nha_Hang_CRM_123456");
-            var tokenDescriptor = new SecurityTokenDescriptor
-            {
-                Subject = new ClaimsIdentity(new[]
-                {
-                    new Claim(ClaimTypes.NameIdentifier, khachHang.MaKhachHang),
-                    new Claim(ClaimTypes.Name, khachHang.HoTen ?? ""),
-                    new Claim(ClaimTypes.Role, "KhachHang")
-                }),
-                Expires = DateTime.UtcNow.AddDays(7),
-                SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
-            };
-            var token = tokenHandler.CreateToken(tokenDescriptor);
-            var jwtToken = tokenHandler.WriteToken(token);
+            var jwtToken = JwtHelper.TaoToken(khachHang.MaKhachHang, khachHang.HoTen, VaiTroToken.KhachHang, TimeSpan.FromDays(7));
 
             return Ok(new
             {

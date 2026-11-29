@@ -462,11 +462,7 @@ namespace RestaurantCRM.AdminApp.Forms.Dashboard
         // ─────────────── Tải dữ liệu ───────────────
         private System.Net.Http.HttpClient NewHttp()
         {
-            return new System.Net.Http.HttpClient
-            {
-                BaseAddress = new Uri(ApiConfig.BaseUrl.TrimEnd('/') + "/"),
-                Timeout = TimeSpan.FromSeconds(15)
-            };
+            return RestaurantCRM.AdminApp.Services.ApiHttp.Create(TimeSpan.FromSeconds(15));
         }
 
         private void OnUi(Action a)
@@ -582,34 +578,35 @@ namespace RestaurantCRM.AdminApp.Forms.Dashboard
 
                     OnUi(() =>
                     {
+                        if (c1 == null || c1.IsDisposed || c2 == null || c2.IsDisposed || c3 == null || c3.IsDisposed || c4 == null || c4.IsDisposed) return;
                         if (_role == "Hệ thống" || _role == "Admin")
                         {
-                            c1?.SetValue(metrics.SoMonAn.ToString("N0"));
-                            c2?.SetValue(metrics.SoNhaCungCap.ToString("N0"));
-                            c3?.SetValue(metrics.SoPhieuNhapThangNay.ToString("N0"));
-                            c4?.SetValue(metrics.SoTaiKhoan.ToString("N0"));
+                            c1.SetValue(metrics.SoMonAn.ToString("N0"));
+                            c2.SetValue(metrics.SoNhaCungCap.ToString("N0"));
+                            c3.SetValue(metrics.SoPhieuNhapThangNay.ToString("N0"));
+                            c4.SetValue(metrics.SoTaiKhoan.ToString("N0"));
                         }
                         else if (_role == "Vận Hành" || _role == "Bán hàng")
                         {
-                            c1?.SetValue(metrics.DoanhThuHomNay.ToString("N0") + " đ");
-                            c2?.SetValue(metrics.DonChoXuLy.ToString("N0"));
-                            c3?.SetValue(metrics.DonDangGiao.ToString("N0"));
-                            c4?.SetValue(metrics.DonHoanThanhHomNay.ToString("N0"));
+                            c1.SetValue(metrics.DoanhThuHomNay.ToString("N0") + " đ");
+                            c2.SetValue(metrics.DonChoXuLy.ToString("N0"));
+                            c3.SetValue(metrics.DonDangGiao.ToString("N0"));
+                            c4.SetValue(metrics.DonHoanThanhHomNay.ToString("N0"));
                         }
                         else
                         {
-                            c1?.SetValue(metrics.TongKhachHang.ToString("N0"));
-                            c2?.SetValue(metrics.DiemDanhGiaTb.ToString("0.0") + " / 5");
-                            c3?.SetValue(metrics.TongDanhGia.ToString("N0"),
+                            c1.SetValue(metrics.TongKhachHang.ToString("N0"));
+                            c2.SetValue(metrics.DiemDanhGiaTb.ToString("0.0") + " / 5");
+                            c3.SetValue(metrics.TongDanhGia.ToString("N0"),
                                 metrics.SoDanhGiaSuaSauPhanHoi.ToString("N0") + " khách sửa sau phản hồi");
-                            c4?.SetValue(metrics.KhaoSatDangMo.ToString("N0"));
+                            c4.SetValue(metrics.KhaoSatDangMo.ToString("N0"));
                         }
                     });
                 }
             }
             catch
             {
-                OnUi(() => { foreach (var c in new[] { c1, c2, c3, c4 }) c?.SetValue("—", "Chưa kết nối API"); });
+                OnUi(() => { foreach (var c in new[] { c1, c2, c3, c4 }) if (c != null && !c.IsDisposed) c.SetValue("—", "Chưa kết nối API"); });
             }
         }
     }

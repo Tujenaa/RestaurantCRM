@@ -100,7 +100,7 @@ public class GioHangController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Them(ThemGioHangViewModel model, [FromHeader(Name = "Referer")] string referer)
+    public async Task<IActionResult> Them(ThemGioHangViewModel model, [FromHeader(Name = "Referer")] string? referer)
     {
         var isAjax = Request.Headers["X-Requested-With"] == "XMLHttpRequest";
         if (!ModelState.IsValid)
@@ -114,15 +114,20 @@ public class GioHangController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        _gioHangService.Add(HttpContext.Session, model.MaMon, model.SoLuong);
-        TempData["ThongBao"] = "Đã thêm món vào giỏ hàng.";
+        var (added, message) = await _gioHangService.AddAsync(HttpContext.Session, model.MaMon, model.SoLuong);
+        TempData["ThongBao"] = message;
+        if (!added)
+        {
+            TempData["IsError"] = true;
+        }
         
         if (isAjax)
         {
             TempData.Remove("ThongBao");
+            TempData.Remove("IsError");
             var cart = _gioHangService.Get(HttpContext.Session);
             var cartCount = cart.Items.Sum(x => x.SoLuong);
-            return Json(new { success = true, message = "Đã thêm món vào giỏ hàng.", cartCount = cartCount });
+            return Json(new { success = added, message = message, cartCount = cartCount });
         }
 
         if (!string.IsNullOrEmpty(referer))
@@ -189,11 +194,16 @@ public class GioHangController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult CapNhat(CapNhatSoLuongViewModel model)
+    public async Task<IActionResult> CapNhat(CapNhatSoLuongViewModel model)
     {
         if (ModelState.IsValid)
         {
-            _gioHangService.SetQuantity(HttpContext.Session, model.MaMon, model.SoLuong);
+            var (ok, message) = await _gioHangService.SetQuantityAsync(HttpContext.Session, model.MaMon, model.SoLuong);
+            if (!ok && !string.IsNullOrWhiteSpace(message))
+            {
+                TempData["ThongBao"] = message;
+                TempData["IsError"] = true;
+            }
         }
         return RedirectToAction(nameof(Index));
     }
@@ -265,7 +275,7 @@ public class GioHangController : Controller
         }
 
         string orderCustomerId = customerId.Trim();
-        var voucherCode = cart.MaVoucher;
+        var voucherCode = cart.GiamGia > 0 ? cart.MaVoucher : null;
 
         var orderedItems = cart.ItemsDaChon;
         var result = await _donHangService.CreateOrderAsync(model, orderCustomerId, voucherCode, orderedItems);

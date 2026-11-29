@@ -51,7 +51,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             SetupGridColumns();
 
             var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
-            var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            var httpClient = ApiHttp.Create();
             _pnService = new PhieuNhapService(httpClient);
 
             _cboNhaCungCap.Items.Add("Tất cả NCC");

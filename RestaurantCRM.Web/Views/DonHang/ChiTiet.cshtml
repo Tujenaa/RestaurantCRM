@@ -35,7 +35,7 @@
                         <h4 style="margin: 0 0 4px; font-size: 15px;">@item.TenMon</h4>
                         <small class="muted">Mã: @item.MaMon · Số lượng: <strong>@item.SoLuong</strong></small>
                         @{
-                            var donGiaGoc = item.DonGiaGoc > 0 ? item.DonGiaGoc : (item.DonGiaSauGiam > 0 ? item.DonGiaSauGiam : item.DonGia);
+                            var donGiaGoc = item.DonGiaGoc > 0 ? item.DonGiaGoc : item.DonGiaSauGiam;
                             var chietKhauMon = item.TienGiamMon > 0 
                                 ? item.TienGiamMon 
                                 : Math.Max(0, (donGiaGoc - item.DonGiaSauGiam) * item.SoLuong);
@@ -165,7 +165,7 @@
 
         <h3>Chi phí thanh toán</h3>
         @{
-            var tongTienGoc = Model.ChiTiet.Sum(c => (c.DonGiaGoc > 0 ? c.DonGiaGoc : (c.DonGiaSauGiam > 0 ? c.DonGiaSauGiam : c.DonGia)) * c.SoLuong);
+            var tongTienGoc = Model.ChiTiet.Sum(c => (c.DonGiaGoc > 0 ? c.DonGiaGoc : c.DonGiaSauGiam) * c.SoLuong);
             var tongChietKhauMon = Model.ChiTiet.Sum(c => c.TienGiamMon > 0 ? c.TienGiamMon : Math.Max(0, ((c.DonGiaGoc > 0 ? c.DonGiaGoc : c.DonGiaSauGiam) - c.DonGiaSauGiam) * c.SoLuong));
         }
         @if (tongChietKhauMon > 0)

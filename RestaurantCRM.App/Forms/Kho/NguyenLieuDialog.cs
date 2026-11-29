@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Models;
 using RestaurantCRM.AdminApp.Services;
 
@@ -12,8 +13,15 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
 
         public NguyenLieuDto CreatedOrUpdatedNguyenLieu { get; private set; }
 
+        // Tồn tối thiểu: tạo bằng code (không sửa Designer), chèn ngay dưới ô tồn kho
+        private readonly Label _lblTonToiThieu = new Label { Text = "Tồn tối thiểu:", AutoSize = true };
+        private readonly NumericUpDown _numTonToiThieu = new NumericUpDown {
+            DecimalPlaces = 2, Maximum = 1000000, Increment = 1, TextAlign = HorizontalAlignment.Right
+        };
+
         public NguyenLieuDialog(NguyenLieuService service, string prefilledName = "") {
             InitializeComponent();
+            ThemOTonToiThieu();
             _service = service;
             _isEditMode = false;
             if (!string.IsNullOrWhiteSpace(prefilledName)) {
@@ -23,9 +31,28 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
 
         public NguyenLieuDialog(NguyenLieuService service, NguyenLieuDto item) {
             InitializeComponent();
+            ThemOTonToiThieu();
             _service = service;
             _editingItem = item;
             _isEditMode = item != null;
+        }
+
+        private void ThemOTonToiThieu() {
+            const int dong = 37;   // khoảng cách 1 hàng trong form
+            _lblTonToiThieu.Font = lblTonKho.Font;
+            _lblTonToiThieu.ForeColor = lblTonKho.ForeColor;
+            _lblTonToiThieu.Location = new Point(lblTonKho.Left, lblTrangThai.Top);
+            _numTonToiThieu.Font = numTonKho.Font;
+            _numTonToiThieu.Location = new Point(numTonKho.Left, cboTrangThai.Top);
+            _numTonToiThieu.Size = numTonKho.Size;
+            new ToolTip().SetToolTip(_numTonToiThieu, "Còn hàng nhưng tồn <= mức này thì kho cảnh báo \"Sắp hết\". Để 0 nếu không cần cảnh báo.");
+
+            foreach (Control c in new Control[] { lblTrangThai, cboTrangThai, btnLuu, btnHuy }) {
+                c.Top += dong;
+            }
+            Controls.Add(_lblTonToiThieu);
+            Controls.Add(_numTonToiThieu);
+            ClientSize = new Size(ClientSize.Width, ClientSize.Height + dong);
         }
 
         private void NguyenLieuDialog_Load(object sender, EventArgs e) {
@@ -37,7 +64,9 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
                 cboDVT.Text = _editingItem.DonViTinh ?? "";
                 numGiaNhap.Value = Math.Min(numGiaNhap.Maximum, Math.Max(0, _editingItem.GiaNhapGanNhat));
                 numTonKho.Value = Math.Min(numTonKho.Maximum, Math.Max(0, _editingItem.SoLuongTon));
-                numTonKho.Enabled = false; // Tồn kho chỉ nên điều chỉnh qua phiếu nhập hoặc kiểm kê
+                numTonKho.Enabled = false; // Tồn kho chỉ đổi qua sổ kho: phiếu nhập, bán hàng, kiểm kê
+                lblTonKho.Text = "Tồn kho hiện tại:";
+                _numTonToiThieu.Value = Math.Min(_numTonToiThieu.Maximum, Math.Max(0, _editingItem.TonToiThieu ?? 0));
 
                 if (string.Equals(_editingItem.TrangThai, "Inactive", StringComparison.OrdinalIgnoreCase)) {
                     cboTrangThai.SelectedIndex = 1;
@@ -48,6 +77,11 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
                 lblTieuDe.Text = "Thêm Nguyên Vật Liệu Mới";
                 this.Text = "Thêm Nguyên Liệu Mới";
                 txtMaNL.Text = "(Tự động sinh: NLxx)";
+                // Nguyên liệu mới luôn có tồn 0: hàng chỉ vào kho qua phiếu nhập
+                lblTonKho.Text = "Tồn kho:";
+                numTonKho.Value = 0;
+                numTonKho.Enabled = false;
+                new ToolTip().SetToolTip(numTonKho, "Nguyên liệu mới có tồn 0. Sau khi lưu, lập phiếu nhập để đưa hàng vào kho.");
                 cboTrangThai.SelectedIndex = 0;
                 if (cboDVT.Items.Count > 0 && string.IsNullOrEmpty(cboDVT.Text)) {
                     cboDVT.SelectedIndex = 0; // "kg"
@@ -79,7 +113,6 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             try {
                 string trangThai = (cboTrangThai.SelectedIndex == 1) ? "Inactive" : "Active";
                 decimal giaNhap = numGiaNhap.Value;
-                decimal tonKho = numTonKho.Value;
 
                 if (_isEditMode && _editingItem != null) {
                     var updateDto = new NguyenLieuDto {
@@ -87,7 +120,8 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
                         TenNguyenLieu = tenNL,
                         DonViTinh = dvt,
                         GiaNhapGanNhat = giaNhap,
-                        SoLuongTon = _editingItem.SoLuongTon,
+                        SoLuongTon = _editingItem.SoLuongTon,   // API bỏ qua khi sửa
+                        TonToiThieu = _numTonToiThieu.Value,
                         TrangThai = trangThai
                     };
 
@@ -104,15 +138,16 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
                     var newDto = new NguyenLieuDto {
                         TenNguyenLieu = tenNL,
                         DonViTinh = dvt,
-                        GiaNhapGanNhat = giaNhap,
-                        SoLuongTon = tonKho,
+                        GiaNhapGanNhat = giaNhap,   // giá tham khảo, giá thật lấy từ phiếu nhập
+                        SoLuongTon = 0,
+                        TonToiThieu = _numTonToiThieu.Value,
                         TrangThai = trangThai
                     };
 
                     var result = await _service.CreateAsync(newDto);
                     if (result.Success) {
                         CreatedOrUpdatedNguyenLieu = result.CreatedItem ?? newDto;
-                        MessageBox.Show($"Thêm nguyên vật liệu '{tenNL}' thành công!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show($"Thêm nguyên vật liệu '{tenNL}' thành công!\n\nTồn kho hiện là 0. Lập phiếu nhập để đưa hàng vào kho.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         DialogResult = DialogResult.OK;
                         Close();
                     } else {

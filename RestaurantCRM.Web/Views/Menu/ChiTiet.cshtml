@@ -36,10 +36,6 @@
 
                     <!-- Floating Badges -->
                     <div class="media-badges">
-                        @if (!string.IsNullOrWhiteSpace(dish.Tag))
-                        {
-                            <span class="badge badge-tag">@dish.Tag</span>
-                        }
                         <span class="badge @dish.TrangThaiBadgeClass">
                             <span class="badge-dot"></span>@dish.TrangThaiHienThi
                         </span>

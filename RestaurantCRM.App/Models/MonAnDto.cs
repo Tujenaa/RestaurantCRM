@@ -24,7 +24,7 @@ namespace RestaurantCRM.AdminApp.Models {
         [JsonIgnore]
         public bool TrangThai {
             get => TrangThaiRaw != "Discontinued" && TrangThaiRaw != "Inactive";
-            set => TrangThaiRaw = value ? (SoSuatKhaDung > 0 ? "InStock" : "OutOfStock") : "Discontinued";
+            set => TrangThaiRaw = value ? (SoLuongTon > 0 ? "InStock" : "OutOfStock") : "Discontinued";
         }
 
         [JsonPropertyName("trangThai")]
@@ -33,12 +33,8 @@ namespace RestaurantCRM.AdminApp.Models {
         [JsonPropertyName("duongDanAnh")]
         public string HinhAnhUrl { get; set; }
         
-        // Tương thích ngược với UI cũ: SoLuongTon đại diện cho số suất khả dụng
         [JsonPropertyName("soLuong")]
         public int SoLuongTon { get; set; }
-
-        [JsonPropertyName("soSuatKhaDung")]
-        public int SoSuatKhaDung { get; set; }
 
         [JsonPropertyName("giaVonUocTinh")]
         public decimal GiaVonUocTinh { get; set; }

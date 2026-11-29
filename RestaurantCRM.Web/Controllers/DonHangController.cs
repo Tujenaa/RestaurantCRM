@@ -136,7 +136,7 @@ public class DonHangController : Controller
 
             foreach (var item in order.ChiTiet)
             {
-                _gioHangService.Add(HttpContext.Session, item.MaMon, item.SoLuong);
+                await _gioHangService.AddAsync(HttpContext.Session, item.MaMon, item.SoLuong);
             }
             TempData["ThongBao"] = $"Đã tải lại đúng các món từ đơn #{id} vào giỏ hàng.";
         }

@@ -350,7 +350,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhaoSat
             if (!Notify.Confirm(this, "Bạn có chắc chắn muốn xóa khảo sát \"" + k.TieuDe + "\" cùng toàn bộ câu hỏi và tùy chọn?", "Xác nhận xóa khảo sát (Bước 1/2)", false)) return;
 
             // Bước 2 (Double confirmation)
-            string msgHard2 = "⚠️ XÁC NHẬN LẦN CUỐI:\n"
+            string msgHard2 = "XÁC NHẬN LẦN CUỐI:\n"
                 + "Thao tác này sẽ XÓA VĨNH VIỄN khảo sát \"" + k.TieuDe + "\" khỏi cơ sở dữ liệu và KHÔNG THỂ HOÀN TÁC!\n\n"
                 + "Bạn có CHẮC CHẮN muốn xóa vĩnh viễn không?";
             if (!Notify.Confirm(this, msgHard2, "Cảnh báo xóa vĩnh viễn (Bước 2/2)", true)) return;

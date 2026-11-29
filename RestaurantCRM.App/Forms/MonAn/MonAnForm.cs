@@ -38,14 +38,13 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
         public MonAnForm()
         {
             InitializeComponent();
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
-            var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            var httpClient = ApiHttp.Create();
             _monAnService = new MonAnService(httpClient);
             _loaiMonService = new LoaiMonService(httpClient);
 
             _btnXoaMon = new Button
             {
-                Text = "🗑️ Xóa Món",
+                Text = "Xóa Món",
                 AutoSize = true,
                 Cursor = Cursors.Hand,
                 Height = 36,
@@ -119,19 +118,19 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
             pnlKpis.Controls.Clear();
 
             // Card 1: Tổng thực đơn
-            var card1 = CreateKpiCard("🍽️", "TỔNG THỰC ĐƠN", "0 món", "Món ăn trong hệ thống", ThemeManager.Ink, out lblKpiTongMon);
+            var card1 = CreateKpiCard("", "TỔNG THỰC ĐƠN", "0 món", "Món ăn trong hệ thống", ThemeManager.Ink, out lblKpiTongMon);
             pnlKpis.Controls.Add(card1, 0, 0);
 
             // Card 2: Đang kinh doanh
-            var card2 = CreateKpiCard("🟢", "ĐANG KINH DOANH", "0 món", "Sẵn sàng phục vụ khách", Color.FromArgb(5, 150, 105), out lblKpiKinhDoanh);
+            var card2 = CreateKpiCard("", "ĐANG KINH DOANH", "0 món", "Sẵn sàng phục vụ khách", Color.FromArgb(5, 150, 105), out lblKpiKinhDoanh);
             pnlKpis.Controls.Add(card2, 1, 0);
 
             // Card 3: Hết hàng
-            var card3 = CreateKpiCard("⚠️", "HẾT NGUYÊN LIỆU", "0 món", "Khả dụng = 0 suất", Color.FromArgb(217, 119, 6), out lblKpiHetHang);
+            var card3 = CreateKpiCard("", "HẾT NGUYÊN LIỆU", "0 món", "Khả dụng = 0 suất", Color.FromArgb(217, 119, 6), out lblKpiHetHang);
             pnlKpis.Controls.Add(card3, 2, 0);
 
             // Card 4: Ngừng kinh doanh
-            var card4 = CreateKpiCard("🛑", "NGỪNG KINH DOANH", "0 món", "Đã tạm dừng trên menu", Color.FromArgb(220, 38, 38), out lblKpiNgungKD);
+            var card4 = CreateKpiCard("", "NGỪNG KINH DOANH", "0 món", "Đã tạm dừng trên menu", Color.FromArgb(220, 38, 38), out lblKpiNgungKD);
             pnlKpis.Controls.Add(card4, 3, 0);
         }
 
@@ -166,20 +165,6 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
             });
             _cboMucGia.SelectedIndex = 0;
             _cboMucGia.SelectedIndexChanged += (s, e) => FilterData();
-
-            pnlFilter.Paint += (s, e) => {
-                using (var pen = new Pen(Color.FromArgb(226, 232, 240), 1))
-                {
-                    e.Graphics.DrawRectangle(pen, 0, 0, pnlFilter.Width - 1, pnlFilter.Height - 1);
-                }
-            };
-
-            pnlGridCard.Paint += (s, e) => {
-                using (var pen = new Pen(Color.FromArgb(226, 232, 240), 1))
-                {
-                    e.Graphics.DrawRectangle(pen, 0, 0, pnlGridCard.Width - 1, pnlGridCard.Height - 1);
-                }
-            };
         }
 
         private void SetupGridDesign()
@@ -427,7 +412,6 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
                 if (dgvMonAn.Columns["TrangThai"] != null) dgvMonAn.Columns["TrangThai"].Visible = false;
                 if (dgvMonAn.Columns["HinhAnhUrl"] != null) dgvMonAn.Columns["HinhAnhUrl"].Visible = false;
                 if (dgvMonAn.Columns["TenLoaiMon"] != null) dgvMonAn.Columns["TenLoaiMon"].Visible = false;
-                if (dgvMonAn.Columns["SoSuatKhaDung"] != null) dgvMonAn.Columns["SoSuatKhaDung"].Visible = false;
                 if (dgvMonAn.Columns["DinhLuong"] != null) dgvMonAn.Columns["DinhLuong"].Visible = false;
             }
 
@@ -582,14 +566,14 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
                     bool isNgungKinhDoanh = monAn.TrangThaiRaw == "Discontinued" || monAn.TrangThaiRaw == "Inactive";
                     if (isNgungKinhDoanh)
                     {
-                        btnNgungKinhDoanh.Text = "♻ Kinh Doanh Lại";
+                        btnNgungKinhDoanh.Text = "Kinh Doanh Lại";
                         btnNgungKinhDoanh.BackColor = Color.FromArgb(240, 253, 244);
                         btnNgungKinhDoanh.FlatAppearance.BorderColor = Color.FromArgb(187, 247, 208);
                         btnNgungKinhDoanh.ForeColor = Color.FromArgb(22, 163, 74);
                     }
                     else
                     {
-                        btnNgungKinhDoanh.Text = "🛑 Ngừng Kinh Doanh";
+                        btnNgungKinhDoanh.Text = "Ngừng Kinh Doanh";
                         btnNgungKinhDoanh.BackColor = Color.FromArgb(254, 242, 242);
                         btnNgungKinhDoanh.FlatAppearance.BorderColor = Color.FromArgb(254, 202, 202);
                         btnNgungKinhDoanh.ForeColor = Color.FromArgb(220, 38, 38);
@@ -604,7 +588,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
             btnSua.Enabled = false;
             btnNgungKinhDoanh.Enabled = false;
             if (_btnXoaMon != null) _btnXoaMon.Enabled = false;
-            btnNgungKinhDoanh.Text = "🛑 Ngừng Kinh Doanh";
+            btnNgungKinhDoanh.Text = "Ngừng Kinh Doanh";
             btnNgungKinhDoanh.BackColor = Color.FromArgb(241, 245, 249);
             btnNgungKinhDoanh.FlatAppearance.BorderColor = Color.FromArgb(226, 232, 240);
             btnNgungKinhDoanh.ForeColor = Color.FromArgb(148, 163, 184);
@@ -731,7 +715,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
                 return;
 
             // Xác nhận bước 2 (Double confirmation)
-            string msg2 = $"⚠️ XÁC NHẬN LẦN CUỐI:\n"
+            string msg2 = $"XÁC NHẬN LẦN CUỐI:\n"
                 + $"Nếu món ăn \"{monAn.TenMonAn}\" chưa từng phát sinh dữ liệu, món sẽ bị XÓA VĨNH VIỄN khỏi hệ thống và không thể hoàn tác!\n\n"
                 + "Bạn có chắc chắn muốn tiếp tục thực hiện không?";
             if (MessageBox.Show(msg2, "Cảnh báo xóa vĩnh viễn (Bước 2/2)", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)

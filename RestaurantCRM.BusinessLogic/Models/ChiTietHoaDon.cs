@@ -27,6 +27,9 @@ public partial class ChiTietHoaDon
 
     public double? ThanhTien { get; set; }
 
+    /// <summary>Giá vốn 1 phần tại thời điểm bán (theo giá vốn bình quân nguyên liệu lúc xuất kho).</summary>
+    public double? GiaVon { get; set; }
+
     public virtual HoaDon? MaHoaDonNavigation { get; set; }
 
     public virtual KmTheoSp? MaKmspNavigation { get; set; }

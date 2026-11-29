@@ -200,8 +200,8 @@ namespace RestaurantCRM.AdminApp.Helpers
                 try { Controls.FieldSkin.ApplyAll(f); } catch { }
                 if (dialog) { try { StyleDialogTitles(f, f); } catch { } }
             };
-            if (f.IsHandleCreated) f.BeginInvoke(fields);
-            else f.Load += (s, e) => f.BeginInvoke(fields);
+            if (f.IsHandleCreated) fields();
+            else f.Load += (s, e) => fields();
         }
 
         /// <summary>Tiêu đề hộp thoại: chữ đậm màu mực, bỏ emoji, đổi CHỮ HOA thành dạng câu.</summary>

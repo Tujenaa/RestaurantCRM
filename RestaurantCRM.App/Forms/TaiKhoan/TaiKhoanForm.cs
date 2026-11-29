@@ -211,7 +211,7 @@ namespace RestaurantCRM.AdminApp.Forms.TaiKhoan
                 }
                 else
                 {
-                    var btnResetPass = new Button { Text = "🔑 Đặt lại / Đổi mật khẩu cho tài khoản này", Location = new Point(24, y), Size = new Size(320, 30), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold), ForeColor = ThemeManager.Primary, Cursor = Cursors.Hand };
+                    var btnResetPass = new Button { Text = "Đặt lại / Đổi mật khẩu cho tài khoản này", Location = new Point(24, y), Size = new Size(320, 30), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold), ForeColor = ThemeManager.Primary, Cursor = Cursors.Hand };
                     btnResetPass.Click += async (s, e) =>
                     {
                         await ShowChangePasswordDialog(model?.MaNhanVien, model?.HoTen);
@@ -256,7 +256,7 @@ namespace RestaurantCRM.AdminApp.Forms.TaiKhoan
 
                 // Footer
                 var pnlFooter = new Panel { Dock = DockStyle.Bottom, Height = 56, BackColor = Color.FromArgb(248, 250, 252), Padding = new Padding(20, 10, 20, 10) };
-                var btnSave = new Button { Text = "💾 Lưu tài khoản", DialogResult = DialogResult.None, BackColor = ThemeManager.Primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold), Size = new Size(150, 36), Location = new Point(260, 10), Cursor = Cursors.Hand };
+                var btnSave = new Button { Text = "Lưu tài khoản", DialogResult = DialogResult.None, BackColor = ThemeManager.Primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold), Size = new Size(150, 36), Location = new Point(260, 10), Cursor = Cursors.Hand };
                 var btnCancel = new Button { Text = "Hủy bỏ", DialogResult = DialogResult.Cancel, Size = new Size(90, 36), Location = new Point(420, 10), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
                 pnlFooter.Controls.Add(btnSave);
                 pnlFooter.Controls.Add(btnCancel);

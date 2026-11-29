@@ -14,7 +14,6 @@ public class MonAnViewModel
     public decimal DonGiaSauGiam { get; set; }
     public int SoLuong { get; set; } = 0;
     public string TrangThai { get; set; } = "InStock"; // InStock, OutOfStock, Active, Discontinued
-    public string Tag { get; set; } = "";
     public double DiemDanhGiaTrungBinh { get; set; } = 0;
     public int SoLuongDanhGia { get; set; } = 0;
 

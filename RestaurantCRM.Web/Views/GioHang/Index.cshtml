@@ -113,6 +113,12 @@ else
                                         (Tiết kiệm: -@item.TongChietKhau.ToString("N0")đ)
                                     </span>
                                 </div>
+                                @if (item.CoTachGia)
+                                {
+                                    <div style="font-size: 11.5px; color: #b45309; background: #fef3c7; border: 1px solid #fde68a; border-radius: 5px; padding: 2px 7px; display: inline-block; width: fit-content;">
+                                        Ưu đãi áp dụng cho @item.SoSuatGiamHieuLuc/@item.SoLuong phần (@(item.SoLuong - item.SoSuatGiamHieuLuc) phần tính nguyên giá do hết quỹ ưu đãi)
+                                    </div>
+                                }
                             </div>
                         }
                         else
@@ -178,7 +184,7 @@ else
                 <div style="text-align: right;">
                     @if (Model.GioHang.GiamGia > 0 || Model.GioHang.TongChietKhauMon > 0)
                     {
-                        var originalTotal = Model.GioHang.TongTienGoc + Model.GioHang.PhiGiaoHang;
+                        var originalTotal = Model.GioHang.TongTienGoc;
                         <div style="text-decoration: line-through; color: var(--muted); font-size: 14px; margin-bottom: 2px;">
                             @originalTotal.ToString("N0")đ
                         </div>

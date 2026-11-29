@@ -130,7 +130,8 @@
         
         if (response.ok) {
            const result = await response.json().catch(() => null);
-           toast((result && result.message) ? result.message : 'Đã thêm món vào giỏ hàng.');
+           const ok = !result || result.success !== false;
+           toast((result && result.message) ? result.message : (ok ? 'Đã thêm món vào giỏ hàng.' : 'Không thể thêm món vào giỏ hàng.'), !ok);
            if (result && result.cartCount !== undefined) {
                const count = Number(result.cartCount) || 0;
                document.querySelectorAll('.cart-count, #headerCartCount').forEach(el => {
@@ -143,11 +144,11 @@
                const cartBtn = document.querySelector('.cart-btn');
                if (cartBtn) cartBtn.setAttribute('aria-label', `Giỏ hàng (${count} món)`);
            }
-           if (form.classList.contains('quickview-form') && typeof window.closeQuickView === 'function') {
+           if (ok && form.classList.contains('quickview-form') && typeof window.closeQuickView === 'function') {
                window.closeQuickView();
            }
         } else {
-           toast('Có lỗi xảy ra, không thể thêm vào giỏ.');
+           toast('Có lỗi xảy ra, không thể thêm vào giỏ.', true);
         }
       } catch (e) {
         toast('Không kết nối được máy chủ, vui lòng thử lại.', true);

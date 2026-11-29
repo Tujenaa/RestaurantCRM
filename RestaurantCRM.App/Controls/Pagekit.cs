@@ -148,7 +148,7 @@ namespace RestaurantCRM.AdminApp.Controls
             {
                 int n = spec.KpiLabels.Length;
                 bool fixedSlots = spec.KpiSlots > n;
-                var tl = new TableLayoutPanel { Dock = DockStyle.Top, Height = 84, ColumnCount = fixedSlots ? n + 1 : n, RowCount = 1, BackColor = ThemeManager.Bg, Margin = new Padding(0), Padding = new Padding(0) };
+                var tl = new TableLayoutPanel { Dock = DockStyle.Top, Height = 96, ColumnCount = fixedSlots ? n + 1 : n, RowCount = 1, BackColor = ThemeManager.Bg, Margin = new Padding(0), Padding = new Padding(0) };
                 tl.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
                 for (int i = 0; i < n; i++)
                 {
@@ -173,7 +173,7 @@ namespace RestaurantCRM.AdminApp.Controls
             }
             else if (spec.KpiHost != null)
             {
-                var host = new Panel { Dock = DockStyle.Top, Height = 84, BackColor = ThemeManager.Bg };
+                var host = new Panel { Dock = DockStyle.Top, Height = 96, BackColor = ThemeManager.Bg };
                 spec.KpiHost.Dock = DockStyle.Fill;
                 spec.KpiHost.Margin = new Padding(0);
                 spec.KpiHost.Padding = new Padding(0);

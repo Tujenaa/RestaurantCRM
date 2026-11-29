@@ -223,7 +223,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
             this.lblThongTinRangBuoc.Name = "lblThongTinRangBuoc";
             this.lblThongTinRangBuoc.Size = new System.Drawing.Size(289, 48);
             this.lblThongTinRangBuoc.TabIndex = 4;
-            this.lblThongTinRangBuoc.Text = "⚠️ Ràng buộc dữ liệu: Không thể xóa loại món nếu đang có món ăn thuộc loại này.";
+            this.lblThongTinRangBuoc.Text = "Ràng buộc dữ liệu: Không thể xóa loại món nếu đang có món ăn thuộc loại này.";
             // 
             // btnThem
             // 
@@ -247,7 +247,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
             this.btnSua.Name = "btnSua";
             this.btnSua.Size = new System.Drawing.Size(139, 34);
             this.btnSua.TabIndex = 6;
-            this.btnSua.Text = "✎ Lưu Sửa";
+            this.btnSua.Text = "Lưu Sửa";
             this.btnSua.UseVisualStyleBackColor = true;
             this.btnSua.Click += new System.EventHandler(this.btnSua_Click);
             // 
@@ -259,7 +259,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
             this.btnXoa.Name = "btnXoa";
             this.btnXoa.Size = new System.Drawing.Size(135, 34);
             this.btnXoa.TabIndex = 7;
-            this.btnXoa.Text = "🗑 Xóa loại món";
+            this.btnXoa.Text = "Xóa loại món";
             this.btnXoa.UseVisualStyleBackColor = true;
             this.btnXoa.Click += new System.EventHandler(this.btnXoa_Click);
             // 
@@ -270,7 +270,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
             this.btnNhapLai.Name = "btnNhapLai";
             this.btnNhapLai.Size = new System.Drawing.Size(139, 34);
             this.btnNhapLai.TabIndex = 8;
-            this.btnNhapLai.Text = "🔄 Nhập lại";
+            this.btnNhapLai.Text = "Nhập lại";
             this.btnNhapLai.UseVisualStyleBackColor = true;
             this.btnNhapLai.Click += new System.EventHandler(this.btnNhapLai_Click);
             // 

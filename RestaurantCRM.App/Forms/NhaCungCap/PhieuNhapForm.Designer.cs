@@ -121,7 +121,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.btnXemChiTiet.Name = "btnXemChiTiet";
             this.btnXemChiTiet.Size = new System.Drawing.Size(100, 28);
             this.btnXemChiTiet.TabIndex = 6;
-            this.btnXemChiTiet.Text = "👁 Xem Chi Tiết";
+            this.btnXemChiTiet.Text = "Xem Chi Tiết";
             this.btnXemChiTiet.UseVisualStyleBackColor = true;
             this.btnXemChiTiet.Click += new System.EventHandler(this.btnXemChiTiet_Click);
             // 

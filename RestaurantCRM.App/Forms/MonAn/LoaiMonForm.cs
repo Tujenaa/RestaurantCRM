@@ -31,8 +31,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
         {
             InitializeComponent();
             _scopes.Changed += (s, e) => FilterData();
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
-            var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            var httpClient = ApiHttp.Create();
             _loaiMonService = new LoaiMonService(httpClient);
             _monAnService = new MonAnService(httpClient);
 
@@ -355,7 +354,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
 
             // Xác nhận bước 2 (Double confirmation)
             var confirm2 = MessageBox.Show(
-                $"⚠️ XÁC NHẬN LẦN CUỐI:\nThao tác này sẽ XÓA VĨNH VIỄN loại món \"{_selectedLoaiMon.TenLoaiMon}\" khỏi cơ sở dữ liệu và KHÔNG THỂ HOÀN TÁC!\n\nBạn có CHẮC CHẮN muốn xóa vĩnh viễn không?",
+                $"XÁC NHẬN LẦN CUỐI:\nThao tác này sẽ XÓA VĨNH VIỄN loại món \"{_selectedLoaiMon.TenLoaiMon}\" khỏi cơ sở dữ liệu và KHÔNG THỂ HOÀN TÁC!\n\nBạn có CHẮC CHẮN muốn xóa vĩnh viễn không?",
                 "Cảnh báo xóa vĩnh viễn (Bước 2/2)",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);

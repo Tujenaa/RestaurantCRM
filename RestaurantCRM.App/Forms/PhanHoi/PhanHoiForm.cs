@@ -58,7 +58,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanHoi
         private readonly Label _kAn = new Label { Text = "Cần chú ý: —" };
         private readonly Button _btnLamMoi = new Button { Text = "Làm mới" };
         // Đổi trạng thái xử lý 2 chiều: "✓ Đã xử lý" <-> "↺ Chưa xử lý"
-        private readonly Button _btnDaXem = new Button { Text = "✓ Đánh dấu đã xử lý" };
+        private readonly Button _btnDaXem = new Button { Text = "Đánh dấu đã xử lý" };
         private readonly Button _btnAnHien = new Button { Text = "Ẩn phản hồi" };
 
         // Khung chi tiết bên phải
@@ -73,7 +73,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanHoi
             Height = 36,
             TextAlign = ContentAlignment.MiddleCenter,
             UseMnemonic = false,
-            Text = "✓  Đã xử lý"
+            Text = "Đã xử lý"
         };
         private const int DoDaiTraLoiToiDa = 1000;   // khớp giới hạn của API
         private readonly TextBox _txtReply = new TextBox { Multiline = true, BorderStyle = BorderStyle.None, MaxLength = DoDaiTraLoiToiDa, ScrollBars = ScrollBars.None };
@@ -575,12 +575,12 @@ namespace RestaurantCRM.AdminApp.Forms.PhanHoi
             if (_daChon.Count > 0)
             {
                 int n = DaChonChuaXuLy().Count;
-                _btnDaXem.Text = "✓ Đánh dấu đã xử lý (" + n + ")";
+                _btnDaXem.Text = "Đánh dấu đã xử lý (" + n + ")";
                 _btnDaXem.Enabled = n > 0;
             }
             else
             {
-                _btnDaXem.Text = d != null && d.LaDaXuLy ? "↺ Chuyển về chưa xử lý" : "✓ Đánh dấu đã xử lý";
+                _btnDaXem.Text = d != null && d.LaDaXuLy ? "Chuyển về chưa xử lý" : "Đánh dấu đã xử lý";
                 _btnDaXem.Enabled = d != null;
             }
             PageKit.FitButton(_btnDaXem, 120);
@@ -680,8 +680,8 @@ namespace RestaurantCRM.AdminApp.Forms.PhanHoi
             _closedNote.Visible = dong;
             if (dong)
                 _closedNote.Text = d.DaTraLoi
-                    ? "✓  Đã trả lời"
-                    : "✓  Đã xử lý";
+                    ? "Đã trả lời"
+                    : "Đã xử lý";
             if (has) _empty.SendToBack(); else _empty.BringToFront();
 
             _btnAnHien.Enabled = has;
@@ -727,7 +727,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanHoi
                 {
                     _thread.Controls.Add(new Label
                     {
-                        Text = "⚠ Khách đã chỉnh sửa sau khi nhà hàng trả lời. Hãy xem lại câu trả lời.",
+                        Text = "Khách đã chỉnh sửa sau khi nhà hàng trả lời. Hãy xem lại câu trả lời.",
                         AutoSize = false,
                         Height = 34,
                         UseMnemonic = false,

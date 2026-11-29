@@ -17,6 +17,12 @@ namespace RestaurantCRM.AdminApp.Models
         [JsonPropertyName("tongChiNam")]
         public double TongChiNam { get; set; }
 
+        [JsonPropertyName("tongHaoHutNam")]
+        public double TongHaoHutNam { get; set; }
+
+        [JsonPropertyName("tongNhapKhoNam")]
+        public double TongNhapKhoNam { get; set; }
+
         [JsonPropertyName("loiNhuanNam")]
         public double LoiNhuanNam { get; set; }
 
@@ -29,14 +35,8 @@ namespace RestaurantCRM.AdminApp.Models
         [JsonPropertyName("nhanVienXuatSac")]
         public string NhanVienXuatSac { get; set; }
 
-        [JsonPropertyName("doanhThuNhanVienXuatSac")]
-        public double DoanhThuNhanVienXuatSac { get; set; }
-
         [JsonPropertyName("monBanChayNhat")]
         public string MonBanChayNhat { get; set; }
-
-        [JsonPropertyName("doanhThuMonBanChayNhat")]
-        public double DoanhThuMonBanChayNhat { get; set; }
 
         [JsonPropertyName("bangTaiChinhQuy")]
         public List<DongTaiChinhQuyDto> BangTaiChinhQuy { get; set; } = new List<DongTaiChinhQuyDto>();
@@ -67,19 +67,10 @@ namespace RestaurantCRM.AdminApp.Models
 
         [JsonPropertyName("quy4")]
         public double Quy4 { get; set; }
-
-        [JsonPropertyName("tongNam")]
-        public double TongNam { get; set; }
-
-        [JsonPropertyName("dinhDang")]
-        public string DinhDang { get; set; } // "Tien" hoặc "PhanTram"
     }
 
     public class DongNhanVienQuyDto
     {
-        [JsonPropertyName("stt")]
-        public int Stt { get; set; }
-
         [JsonPropertyName("maNhanVien")]
         public string MaNhanVien { get; set; }
 
@@ -103,16 +94,10 @@ namespace RestaurantCRM.AdminApp.Models
 
         [JsonPropertyName("tongNam")]
         public double TongNam { get; set; }
-
-        [JsonPropertyName("tyLeDongGop")]
-        public double TyLeDongGop { get; set; }
     }
 
     public class DongMonAnDoanhThuDto
     {
-        [JsonPropertyName("stt")]
-        public int Stt { get; set; }
-
         [JsonPropertyName("maMon")]
         public string MaMon { get; set; }
 
@@ -124,6 +109,30 @@ namespace RestaurantCRM.AdminApp.Models
 
         [JsonPropertyName("tongSoLuongBan")]
         public int TongSoLuongBan { get; set; }
+
+        [JsonPropertyName("soLuongNam")]
+        public int SoLuongNam { get; set; }
+
+        [JsonPropertyName("soLuongQ1")]
+        public int SoLuongQ1 { get; set; }
+
+        [JsonPropertyName("soLuongQ2")]
+        public int SoLuongQ2 { get; set; }
+
+        [JsonPropertyName("soLuongQ3")]
+        public int SoLuongQ3 { get; set; }
+
+        [JsonPropertyName("soLuongQ4")]
+        public int SoLuongQ4 { get; set; }
+
+        [JsonPropertyName("soLuongNam1")]
+        public int SoLuongNam1 { get; set; }
+
+        [JsonPropertyName("soLuongNam2")]
+        public int SoLuongNam2 { get; set; }
+
+        [JsonPropertyName("soLuongNam3")]
+        public int SoLuongNam3 { get; set; }
 
         [JsonPropertyName("quy1")]
         public double Quy1 { get; set; }
@@ -148,8 +157,5 @@ namespace RestaurantCRM.AdminApp.Models
 
         [JsonPropertyName("tongDoanhThu")]
         public double TongDoanhThu { get; set; }
-
-        [JsonPropertyName("tyLeDongGop")]
-        public double TyLeDongGop { get; set; }
     }
 }

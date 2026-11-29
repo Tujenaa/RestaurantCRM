@@ -19,7 +19,7 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             string sdt,
             string ghiChu,
             string staffName,
-            List<TaoDonHangForm.CartItem> items,
+            List<CartItem> items,
             decimal subTotal,
             VoucherDto appliedVoucher,
             decimal voucherDiscount,
@@ -42,7 +42,7 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             // 1. Header Dialog
             var lblTitle = new Label
             {
-                Text = "🧾 Chi Tiết Đơn Hàng Chuẩn Bị Tạo",
+                Text = "Chi Tiết Đơn Hàng Chuẩn Bị Tạo",
                 Location = new Point(0, 0),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 12.5F, FontStyle.Bold),
@@ -167,15 +167,39 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
                 DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleRight, Font = new Font("Segoe UI", 9F, FontStyle.Bold), ForeColor = ThemeManager.Primary }
             });
 
-            var displayList = items.Select(x => new
+            var displayList = new List<object>();
+            foreach (var x in items)
             {
-                Name = x.Name,
-                BasePriceText = $"{x.BasePrice:N0} đ",
-                DiscountText = (x.BasePrice > x.Price) ? $"-{(x.BasePrice - x.Price):N0} đ" : "—",
-                PriceText = $"{x.Price:N0} đ",
-                Quantity = x.Quantity,
-                SubTotalText = $"{x.Price * x.Quantity:N0} đ"
-            }).ToList();
+                int discQty = x.EffectiveDiscountedQty;
+                int regQty = x.RegularQty;
+
+                if (discQty > 0)
+                {
+                    displayList.Add(new
+                    {
+                        Name = regQty > 0 ? $"{x.Name} (ưu đãi)" : x.Name,
+                        BasePriceText = $"{x.BasePrice:N0} đ",
+                        DiscountText = $"-{(x.BasePrice - x.Price):N0} đ",
+                        PriceText = $"{x.Price:N0} đ",
+                        Quantity = discQty,
+                        SubTotalText = $"{x.Price * discQty:N0} đ"
+                    });
+                }
+
+                if (regQty > 0)
+                {
+                    decimal regPrice = x.BasePrice > 0 ? x.BasePrice : x.Price;
+                    displayList.Add(new
+                    {
+                        Name = discQty > 0 ? $"{x.Name} (nguyên giá)" : x.Name,
+                        BasePriceText = $"{regPrice:N0} đ",
+                        DiscountText = "—",
+                        PriceText = $"{regPrice:N0} đ",
+                        Quantity = regQty,
+                        SubTotalText = $"{regPrice * regQty:N0} đ"
+                    });
+                }
+            }
             dgv.DataSource = displayList;
             root.Controls.Add(dgv);
 
@@ -217,7 +241,7 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
                 sumY += 24;
             };
 
-            decimal dishDiscounts = items.Sum(x => Math.Max(0, (x.BasePrice - x.Price) * x.Quantity));
+            decimal dishDiscounts = items.Sum(x => x.LineDiscount);
             decimal originalTotal = items.Sum(x => (x.BasePrice > 0 ? x.BasePrice : x.Price) * x.Quantity);
 
             int totalQty = items.Sum(x => x.Quantity);
@@ -249,7 +273,7 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             // 5. Thanh nút bấm
             var btnConfirm = new Button
             {
-                Text = "✓  Tạo đơn hàng",
+                Text = "Tạo đơn hàng",
                 Location = new Point(274, 590),
                 Size = new Size(250, 44),
                 BackColor = ThemeManager.Primary,

@@ -19,8 +19,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         private Color _valueColor = BcTheme.Text;
         private Color _subColor;
 
-        /// <param name="icon">Giữ lại để tương thích chữ ký cũ – không còn được vẽ.</param>
-        public BaoCaoKpiTile(string title, string value, string sub, string icon, Color accent)
+        public BaoCaoKpiTile(string title, string value, string sub, Color accent)
         {
             _title = title ?? "";
             _value = value ?? "";

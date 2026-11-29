@@ -19,6 +19,13 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
     /// </summary>
     public class MenuPanelBuilder
     {
+        private sealed class DishCardState
+        {
+            public string MaMon;
+            public MonAnDto Mon;
+            public bool CanAddMore;
+        }
+
         private readonly Color _accent = ThemeManager.Primary;
         private readonly Font _baseFont;
 
@@ -274,7 +281,8 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             string selPrice = SelectedPriceFilter;
             bool onlyStock = OnlyInStock;
 
-            var filtered = allMonAn.Where(mon =>
+            var monAnList = allMonAn.ToList();
+            var filtered = monAnList.Where(mon =>
             {
                 bool matchName = MatchesSearchQuery(mon, q);
                 bool matchCat = selCat == "Tất cả loại món" || mon.TenLoaiMon == selCat;
@@ -298,7 +306,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             foreach (var mon in filtered)
             {
-                var card = CreateDishCard(mon, cartService, calcService, vouchers);
+                var card = CreateDishCard(mon, monAnList, cartService, calcService, vouchers);
                 _productsPanel.Controls.Add(card);
             }
 
@@ -330,12 +338,13 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             foreach (var card in currentCards)
             {
-                string maMon = card.Tag as string;
-                if (string.IsNullOrEmpty(maMon)) continue;
+                var state = card.Tag as DishCardState;
+                if (state == null || string.IsNullOrEmpty(state.MaMon)) continue;
 
-                var mon = monAnList.FirstOrDefault(m => m.MaMonAn == maMon);
+                var mon = monAnList.FirstOrDefault(m => m.MaMonAn == state.MaMon);
                 if (mon == null)
                 {
+                    state.CanAddMore = false;
                     card.Visible = false;
                     continue;
                 }
@@ -348,15 +357,20 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
                 if (!shouldShow)
                 {
+                    state.Mon = mon;
+                    state.CanAddMore = false;
                     card.Visible = false;
                     continue;
                 }
                 card.Visible = true;
 
                 int inCartQty = cartService.GetQuantityInCart(mon.MaMonAn);
-                int virtualRemaining = Math.Max(0, mon.SoLuongTon - inCartQty);
+                int virtualRemaining = cartService.GetRemainingServings(mon, monAnList);
                 bool canAddMore = virtualRemaining > 0;
                 bool rawInStock = mon.SoLuongTon > 0;
+
+                state.Mon = mon;
+                state.CanAddMore = canAddMore;
 
                 var (effPrice, promoText, _, _) = calcService.GetDishPriceInfo(mon, vouchers);
                 bool hasPromo = promoText != null;
@@ -368,6 +382,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
                 var lblTen = card.Controls["lblTen"] as Label;
                 if (lblTen != null)
                 {
+                    lblTen.Text = mon.TenMonAn;
                     lblTen.Size = new Size(hasPromo ? 132 : 190, 34);
                     lblTen.ForeColor = rawInStock ? ThemeManager.Ink : ThemeManager.Muted;
                     lblTen.Cursor = canAddMore ? Cursors.Hand : Cursors.Default;
@@ -431,22 +446,30 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
         private Control CreateDishCard(
             MonAnDto mon,
+            IEnumerable<MonAnDto> allMonAn,
             CartService cartService,
             OrderCalculationService calcService,
             IEnumerable<VoucherDto> vouchers = null)
         {
             int inCartQty = cartService.GetQuantityInCart(mon.MaMonAn);
-            int virtualRemaining = Math.Max(0, mon.SoLuongTon - inCartQty);
+            int virtualRemaining = cartService.GetRemainingServings(mon, allMonAn);
             bool canAddMore = virtualRemaining > 0;
             bool rawInStock = mon.SoLuongTon > 0;
 
             var (effPrice, promoText, _, _) = calcService.GetDishPriceInfo(mon, vouchers);
             bool hasPromo = promoText != null;
 
+            var state = new DishCardState
+            {
+                MaMon = mon.MaMonAn,
+                Mon = mon,
+                CanAddMore = canAddMore
+            };
+
             var card = new RoundedPanel
             {
                 Name = "card_" + mon.MaMonAn,
-                Tag = mon.MaMonAn,
+                Tag = state,
                 Size = new Size(206, 116),
                 Margin = new Padding(6),
                 Radius = 10,
@@ -520,13 +543,19 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             };
             btnAdd.FlatAppearance.BorderSize = 0;
 
+            btnAdd.Click += (s, e) =>
+            {
+                if (state.CanAddMore && state.Mon != null)
+                    DishSelected?.Invoke(state.Mon);
+            };
+
             if (canAddMore)
             {
                 btnAdd.Text = "+ Thêm";
                 btnAdd.BackColor = _accent;
                 btnAdd.ForeColor = Color.White;
                 btnAdd.Cursor = Cursors.Hand;
-                btnAdd.Click += (s, e) => DishSelected?.Invoke(mon);
+                btnAdd.Enabled = true;
             }
             else
             {
@@ -551,7 +580,8 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             Action handleCardClick = () =>
             {
-                if (canAddMore) DishSelected?.Invoke(mon);
+                if (state.CanAddMore && state.Mon != null)
+                    DishSelected?.Invoke(state.Mon);
             };
             card.Click += (s, e) => handleCardClick();
             lblTen.Click += (s, e) => handleCardClick();
@@ -577,7 +607,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             }
             else if (virtualRemaining == 0)
             {
-                lblStock.Text = inCartQty > 0 ? $"● Hết suất (Đã lấy {inCartQty})" : "● Hết món";
+                lblStock.Text = inCartQty > 0 ? $"● Hết suất (Đã lấy {inCartQty})" : "● Hết NL (giỏ đã dùng)";
                 lblStock.ForeColor = ThemeManager.Red;
                 lblStock.BackColor = ThemeManager.RedSoft;
             }

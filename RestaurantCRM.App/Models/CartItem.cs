@@ -17,6 +17,16 @@ namespace RestaurantCRM.AdminApp.Models
         public string MaLoaiMon;        // Mã loại món để áp dụng voucher danh mục
         public decimal GiaVon;          // Giá vốn nguyên liệu định lượng (BOM)
         public string AppliedVoucherCode; // Mã voucher món/loại món đang áp dụng trực tiếp (VD: "009")
-        public decimal DishDiscount;      // Số tiền giảm từ voucher trên 1 đơn vị món
+        public int DiscountedQuantity;    // Số suất thực tế được giảm giá theo quỹ suất ưu đãi (Per-unit)
+
+        public int EffectiveDiscountedQty => Price < BasePrice
+            ? Math.Max(0, Math.Min(DiscountedQuantity, Quantity))
+            : 0;
+
+        public int RegularQty => Math.Max(0, Quantity - EffectiveDiscountedQty);
+
+        public decimal LineDiscount => Math.Max(0m, BasePrice - Price) * EffectiveDiscountedQty;
+
+        public decimal LineTotal => (Price * EffectiveDiscountedQty) + ((BasePrice > 0 ? BasePrice : Price) * RegularQty);
     }
 }

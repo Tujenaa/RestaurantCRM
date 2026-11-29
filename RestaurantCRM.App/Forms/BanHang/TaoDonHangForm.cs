@@ -15,9 +15,6 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
 {
     public class TaoDonHangForm : Form
     {
-        // Kế thừa Model CartItem độc lập để bảo toàn 100% tương thích mã nguồn và Dialog
-        public sealed class CartItem : RestaurantCRM.AdminApp.Models.CartItem { }
-
         // Services
         private readonly MonAnService _monAnService;
         private readonly LoaiMonService _loaiMonService;
@@ -159,6 +156,11 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
                 var list = await _monAnService.GetAllAsync() ?? new List<MonAnDto>();
                 if (IsDisposed) return;
                 _allMonAn = list.Where(m => m.TrangThaiRaw != "Discontinued" && m.TrangThaiRaw != "Inactive").ToList();
+                foreach (var m in _allMonAn)
+                {
+                    if (string.Equals(m.TrangThaiRaw, "OutOfStock", StringComparison.OrdinalIgnoreCase))
+                        m.SoLuongTon = 0;
+                }
 
                 try
                 {
@@ -184,6 +186,9 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
 
         private void RenderCart()
         {
+            // Phân bổ lại quỹ suất ưu đãi (Per-unit) mỗi khi giỏ hàng thay đổi
+            _cartService.SyncPromotions(_allMonAn, _allVouchers, _calcService);
+
             decimal subTotal = _cartService.SubTotal;
 
             if (_autoApplyBestDeal)
@@ -202,8 +207,8 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
 
         private void OnDishSelected(MonAnDto mon)
         {
-            var (effPrice, promoText, disc, vCode) = _calcService.GetDishPriceInfo(mon, _allVouchers);
-            var (success, msg, isWarning) = _cartService.AddItem(mon, effPrice, promoText, vCode, disc);
+            var (effPrice, promoText, _, vCode) = _calcService.GetDishPriceInfo(mon, _allVouchers);
+            var (success, msg, isWarning) = _cartService.AddItem(mon, effPrice, promoText, vCode, _allMonAn);
             if (!success)
             {
                 MessageBox.Show(this, msg, isWarning ? "Thông báo tồn kho" : "Lỗi", MessageBoxButtons.OK, isWarning ? MessageBoxIcon.Warning : MessageBoxIcon.Error);
@@ -234,7 +239,7 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             else
             {
                 int delta = newQty - item.Quantity;
-                var (success, msg) = _cartService.UpdateQuantity(item, delta);
+                var (success, msg) = _cartService.UpdateQuantity(item, delta, _allMonAn);
                 if (!success)
                 {
                     MessageBox.Show(this, msg, "Vượt quá tồn kho", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -369,6 +374,11 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
                 if (list == null || !list.Any() || IsDisposed) return;
 
                 var available = list.Where(m => m.TrangThaiRaw != "Discontinued" && m.TrangThaiRaw != "Inactive").ToList();
+                foreach (var m in available)
+                {
+                    if (string.Equals(m.TrangThaiRaw, "OutOfStock", StringComparison.OrdinalIgnoreCase))
+                        m.SoLuongTon = 0;
+                }
                 bool stockChanged = HasMonAnStockChanged(_allMonAn, available);
 
                 List<VoucherDto> latestVouchers = _allVouchers;
@@ -460,6 +470,22 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
                 {
                     return true;
                 }
+
+                int aBom = a.DinhLuong?.Count ?? 0;
+                int bBom = b.DinhLuong?.Count ?? 0;
+                if (aBom != bBom) return true;
+                for (int j = 0; j < aBom; j++)
+                {
+                    var da = a.DinhLuong[j];
+                    var db = b.DinhLuong[j];
+                    if (da.MaNguyenLieu != db.MaNguyenLieu ||
+                        da.SoLuongCan != db.SoLuongCan ||
+                        da.SoLuongTon != db.SoLuongTon ||
+                        da.TrangThai != db.TrangThai)
+                    {
+                        return true;
+                    }
+                }
             }
             return false;
         }
@@ -483,25 +509,95 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
                 }
             }
 
+            // Kiểm tra tổng nguyên liệu dùng chung và tính khả dụng trên Server trước khi mở hộp thoại xác nhận
+            var checkItems = _cartService.Items.Select(x => new CreateOrderItemDto
+            {
+                MaMon = x.MaMon,
+                SoLuong = x.Quantity
+            }).ToList();
+
+            _cartBuilder.SetPayButtonEnabled(false);
+            try
+            {
+                var (isValidCart, cartError) = await _hoaDonService.KiemTraGioHangAsync(checkItems);
+                if (!isValidCart)
+                {
+                    MessageBox.Show(this, cartError, "Không đủ tồn kho / Món không khả dụng", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    await RefreshStockContinuouslyAsync();
+                    return;
+                }
+            }
+            finally
+            {
+                _cartBuilder.SetPayButtonEnabled(true);
+            }
+
             string staffId = UserSession.CurrentUserId ?? UserSession.CurrentUsername;
             string staffName = UserSession.CurrentDisplayName ?? UserSession.CurrentUsername ?? "Nhân viên";
 
-            var (subTotal, voucherDiscount, finalTotal) = _calcService.CalculateTotals(_cartService.Items, _appliedVoucher);
+            // Các dòng gửi lên server: dùng chung cho bước tính tiền và bước tạo đơn để 2 bên tính trên cùng dữ liệu
+            string voucherCode = _appliedVoucher?.MaVoucher ?? _appliedVoucher?.MaKmvoucher;
+            var orderItems = _cartService.Items.Select(x => new CreateOrderItemDto
+            {
+                MaMon = x.MaMon,
+                SoLuong = x.Quantity,
+                MaVoucherMon = x.EffectiveDiscountedQty > 0 ? x.AppliedVoucherCode : null
+            }).ToList();
+
+            // Số tiền báo khách lấy từ server (không dùng số App tự tính), để thu đúng bằng số được ghi vào hóa đơn
+            CartPreviewResponseDto preview;
+            _cartBuilder.SetPayButtonEnabled(false);
+            try
+            {
+                string previewError;
+                (preview, previewError) = await _hoaDonService.TinhTienGioHangAsync(orderItems, voucherCode);
+                if (preview == null)
+                {
+                    MessageBox.Show(this, previewError, "Không thể tính tiền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+            }
+            finally
+            {
+                _cartBuilder.SetPayButtonEnabled(true);
+            }
+
+            if (!preview.VoucherHopLe)
+            {
+                MessageBox.Show(this,
+                    $"{preview.ThongBaoVoucher}\n\nVui lòng bỏ hoặc chọn lại voucher rồi xác nhận lại.",
+                    "Voucher không còn áp dụng được", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            decimal subTotal = (decimal)preview.TongTienHang;
+            decimal voucherDiscount = (decimal)preview.TienGiamVoucher;
+            decimal finalTotal = (decimal)preview.TongThanhToan;
 
             string tenKhach = string.IsNullOrWhiteSpace(_cartBuilder.CustomerName) ? "Khách mua mang đi" : _cartBuilder.CustomerName;
             string sdt = _cartBuilder.CustomerPhone;
             string ghiChu = string.IsNullOrWhiteSpace(_cartBuilder.Note) ? "Bán mang đi tại quầy" : _cartBuilder.Note;
             string paymentMethod = _cartBuilder.PaymentMethod;
 
-            var cartSnapshot = _cartService.Items.Select(x => new TaoDonHangForm.CartItem
+            // Đơn giá / số suất được giảm từng dòng theo server (ChiTiet trả về đúng thứ tự các dòng đã gửi)
+            var cartItems = _cartService.Items.ToList();
+            bool khopDong = preview.ChiTiet.Count == cartItems.Count;
+            var cartSnapshot = cartItems.Select((x, i) =>
             {
-                MaMon = x.MaMon,
-                Name = x.Name,
-                BasePrice = x.BasePrice,
-                Price = x.Price,
-                Quantity = x.Quantity,
-                MaxStock = x.MaxStock,
-                PromoInfo = x.PromoInfo
+                var sv = khopDong && string.Equals(preview.ChiTiet[i].MaMon, x.MaMon, StringComparison.OrdinalIgnoreCase)
+                    ? preview.ChiTiet[i]
+                    : null;
+                return new CartItem
+                {
+                    MaMon = x.MaMon,
+                    Name = x.Name,
+                    BasePrice = sv != null ? (decimal)sv.DonGiaGoc : x.BasePrice,
+                    Price = sv != null ? (decimal)sv.DonGiaSauGiam : x.Price,
+                    Quantity = x.Quantity,
+                    DiscountedQuantity = sv != null ? sv.SoLuongDuocGiam : x.DiscountedQuantity,
+                    MaxStock = x.MaxStock,
+                    PromoInfo = x.PromoInfo
+                };
             }).ToList();
 
             using (var previewDlg = new XacNhanDonHangDialog(
@@ -529,30 +625,33 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
                 DiaChiGiao = ghiChu,
                 PhuongThucThanhToan = paymentMethod,
                 MaNhanVien = staffId,
-                MaKmvoucher = _appliedVoucher?.MaVoucher ?? _appliedVoucher?.MaKmvoucher,
-                Items = _cartService.Items.Select(x => new CreateOrderItemDto
-                {
-                    MaMon = x.MaMon,
-                    SoLuong = x.Quantity,
-                    MaVoucherMon = x.AppliedVoucherCode
-                }).ToList()
+                MaKmvoucher = voucherCode,
+                TongThanhToanDuKien = preview.TongThanhToan,
+                Items = orderItems
             };
 
             _cartBuilder.SetPayButtonEnabled(false);
             try
             {
-                var (success, message, maHoaDon) = await _hoaDonService.CreateOrderAsync(req);
+                var (success, message, orderRes) = await _hoaDonService.CreateOrderAsync(req);
                 if (success)
                 {
-                    string voucherMsg = _appliedVoucher != null ? $"Ưu đãi voucher ({_appliedVoucher.MaVoucher}): -{voucherDiscount:N0} đ\n" : "";
+                    string maHoaDon = orderRes?.MaHoaDon;
+                    decimal actualSubTotal = orderRes?.TongTienHang.HasValue == true ? (decimal)orderRes.TongTienHang.Value : subTotal;
+                    decimal actualVoucherDiscount = orderRes?.TienGiamVoucher.HasValue == true ? (decimal)orderRes.TienGiamVoucher.Value : voucherDiscount;
+                    decimal actualFinalTotal = orderRes?.TongThanhToan.HasValue == true ? (decimal)orderRes.TongThanhToan.Value : finalTotal;
+
+                    string voucherMsg = _appliedVoucher != null && actualVoucherDiscount > 0
+                        ? $"Ưu đãi voucher ({_appliedVoucher.MaVoucher}): -{actualVoucherDiscount:N0} đ\n"
+                        : "";
                     var confirm = MessageBox.Show(this,
-                        $"🎉 Tạo hóa đơn mang đi thành công!\n\n" +
+                        $"Tạo hóa đơn mang đi thành công!\n\n" +
                         $"Mã hóa đơn: #{maHoaDon}\n" +
                         $"Nhân viên lập đơn: {staffName}\n" +
                         $"Phương thức thanh toán: {paymentMethod}\n" +
-                        $"Tiền món: {subTotal:N0} đ\n" +
+                        $"Tiền món: {actualSubTotal:N0} đ\n" +
                         voucherMsg +
-                        $"Tổng thanh toán: {finalTotal:N0} đ\n\n" +
+                        $"Tổng thanh toán: {actualFinalTotal:N0} đ\n\n" +
                         $"Bạn có muốn mở xem chi tiết hóa đơn vừa tạo không?",
                         "Tạo đơn thành công", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
 

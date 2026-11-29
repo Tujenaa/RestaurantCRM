@@ -41,7 +41,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             dgvNhaCungCap.SelectionChanged += dgvNhaCungCap_SelectionChanged;
 
             var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
-            var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            var httpClient = ApiHttp.Create();
             _nccService = new NhaCungCapService(httpClient);
 
             btnAnHien.Click += btnAnHien_Click;
@@ -214,7 +214,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             if (confirm1 != DialogResult.Yes) return;
 
             // Xác nhận bước 2 (Double confirmation)
-            string msgHard2 = $"⚠️ XÁC NHẬN LẦN CUỐI:\n"
+            string msgHard2 = $"XÁC NHẬN LẦN CUỐI:\n"
                 + $"Nếu nhà cung cấp \"{selected.TenNhaCungCap}\" chưa từng phát sinh phiếu nhập hàng, hệ thống sẽ XÓA VĨNH VIỄN khỏi cơ sở dữ liệu và KHÔNG THỂ HOÀN TÁC!\n\n"
                 + "Bạn có CHẮC CHẮN muốn xóa vĩnh viễn không?";
             if (MessageBox.Show(msgHard2, "Cảnh báo xóa vĩnh viễn (Bước 2/2)", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
@@ -262,7 +262,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             btnAnHien.Enabled = has;
             if (has)
             {
-                btnAnHien.Text = selected.IsActive ? "👁 Ẩn NCC" : "👁 Hiện NCC";
+                btnAnHien.Text = selected.IsActive ? "Ẩn NCC" : "Hiện NCC";
             }
             else
             {

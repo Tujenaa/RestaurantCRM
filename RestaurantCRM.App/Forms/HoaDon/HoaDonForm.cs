@@ -254,15 +254,9 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
         {
             int tongDon = _allHoaDon.Count;
             int choXuLy = _allHoaDon.Count(x => IsPending(x.TrangThai));
-            int dangGiao = _allHoaDon.Count(x => IsDelivering(x.TrangThai));
-            int hoanThanh = _allHoaDon.Count(x => IsCompleted(x.TrangThai));
-            int daHuy = _allHoaDon.Count(x => IsCancelled(x.TrangThai));
 
             lblTongDon.Text = $"Tổng số: {tongDon} đơn";
             lblChoXuLy.Text = $"Chờ xử lý: {choXuLy} đơn";
-            lblDangGiao.Text = $"Đang giao: {dangGiao} đơn";
-            lblHoanThanh.Text = $"Hoàn thành: {hoanThanh} đơn";
-            lblDaHuy.Text = $"Đã hủy: {daHuy} đơn";
         }
 
         private bool IsPending(string st)

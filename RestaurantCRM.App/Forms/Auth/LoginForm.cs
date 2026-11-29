@@ -344,6 +344,7 @@ namespace RestaurantCRM.AdminApp.Forms.Auth
             DisplayName = result.UserInfo.HoTen;
             Roles = roles;
 
+            UserSession.Token = result.Token;
             UserSession.CurrentUserId = result.UserInfo.Id;
             UserSession.CurrentUsername = result.UserInfo.Username;
             UserSession.CurrentDisplayName = result.UserInfo.HoTen;
@@ -356,7 +357,7 @@ namespace RestaurantCRM.AdminApp.Forms.Auth
 
         private void ShowError(string message)
         {
-            _error.Text = "⚠  " + message;
+            _error.Text = message;
             _error.Visible = true;
         }
     }

@@ -339,6 +339,13 @@
     <Compile Include="Forms\Kho\NguyenLieuForm.Designer.cs">
       <DependentUpon>NguyenLieuForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="Forms\Kho\KiemKeDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\Kho\TheKhoDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Models\SoKhoDto.cs" />
     <Compile Include="Models\NhaCungCapDto.cs" />
     <Compile Include="Models\TonKhoDto.cs" />
     <Compile Include="Services\KhoService.cs" />

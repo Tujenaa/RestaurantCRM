@@ -11,7 +11,7 @@ namespace RestaurantCRM.AdminApp.Services {
         private readonly HttpClient _httpClient;
 
         public NguyenLieuService(HttpClient httpClient = null) {
-            _httpClient = httpClient ?? new HttpClient { BaseAddress = new Uri(ApiConfig.BaseUrl.TrimEnd('/') + "/") };
+            _httpClient = httpClient ?? ApiHttp.Create();
         }
 
         public async Task<List<NguyenLieuDto>> GetAllAsync(string trangThai = null) {

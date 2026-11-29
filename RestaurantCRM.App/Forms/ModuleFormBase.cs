@@ -342,16 +342,10 @@ namespace RestaurantCRM.AdminApp.Forms
                     using (var br = new SolidBrush(_danger ? ThemeManager.RedSoft : ThemeManager.PrimarySoft))
                         g.FillPath(br, path);
                 Color c = _hover ? (_danger ? ThemeManager.Red : ThemeManager.Primary) : ThemeManager.Ink2;
-                using (var fi = ThemeManager.Icon(9F))
                 using (var f = new Font("Segoe UI", 9F, FontStyle.Bold))
                 {
-                    var ts = TextRenderer.MeasureText(g, Text, f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-                    int total = 16 + 8 + ts.Width;
-                    int x = (Width - total) / 2;
-                    TextRenderer.DrawText(g, _glyph, fi, new Rectangle(x, 0, 16, Height), c,
+                    TextRenderer.DrawText(g, Text, f, new Rectangle(0, 0, Width, Height), c,
                         TextFormatFlags.VerticalCenter | TextFormatFlags.HorizontalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
-                    TextRenderer.DrawText(g, Text, f, new Rectangle(x + 24, 0, ts.Width + 2, Height), c,
-                        TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
                 }
             }
         }

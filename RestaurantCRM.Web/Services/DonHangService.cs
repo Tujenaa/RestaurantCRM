@@ -34,7 +34,11 @@ public class DonHangService
         }
 
         string customerId = maKhachHang.Trim();
-        string address = $"{customer.DiaChiGiao}, {customer.TinhThanh}".Trim().Trim(',');
+        string diaChi = (customer.DiaChiGiao ?? string.Empty).Trim().Trim(',');
+        string tinhThanh = (customer.TinhThanh ?? string.Empty).Trim().Trim(',');
+        string address = string.IsNullOrWhiteSpace(tinhThanh) || diaChi.Contains(tinhThanh, StringComparison.OrdinalIgnoreCase)
+            ? diaChi
+            : $"{diaChi}, {tinhThanh}".Trim().Trim(',');
 
         var payload = new
         {
@@ -243,7 +247,8 @@ public class DonHangService
         try
         {
             var client = _httpClientFactory.CreateClient("ApiClient");
-            var response = await client.PutAsync($"/api/HoaDon/{Uri.EscapeDataString(orderId)}/HuyDon?maKhachHang={Uri.EscapeDataString(customerId)}", null);
+            // API xác định khách qua JWT (ApiTokenHandler), không nhận mã khách qua URL
+            var response = await client.PutAsync($"/api/HoaDon/{Uri.EscapeDataString(orderId)}/HuyDon", null);
 
             if (response.IsSuccessStatusCode)
             {

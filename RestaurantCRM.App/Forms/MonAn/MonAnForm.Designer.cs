@@ -87,7 +87,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
             this.lblTieuDe.Name = "lblTieuDe";
             this.lblTieuDe.Size = new System.Drawing.Size(370, 30);
             this.lblTieuDe.TabIndex = 0;
-            this.lblTieuDe.Text = "🍽️ Quản Lý Món Ăn và Thực Đơn";
+            this.lblTieuDe.Text = "Quản Lý Món Ăn và Thực Đơn";
             // 
             // lblPhuDe
             // 
@@ -113,7 +113,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
             this.btnLoaiMon.Name = "btnLoaiMon";
             this.btnLoaiMon.Size = new System.Drawing.Size(160, 36);
             this.btnLoaiMon.TabIndex = 2;
-            this.btnLoaiMon.Text = "⚙ Quản Lý Loại Món";
+            this.btnLoaiMon.Text = "Quản Lý Loại Món";
             this.btnLoaiMon.UseVisualStyleBackColor = false;
             this.btnLoaiMon.Click += new System.EventHandler(this.btnLoaiMon_Click);
             // 
@@ -130,7 +130,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
             this.btnLamMoi.Name = "btnLamMoi";
             this.btnLamMoi.Size = new System.Drawing.Size(118, 36);
             this.btnLamMoi.TabIndex = 3;
-            this.btnLamMoi.Text = "🔄 Làm Mới";
+            this.btnLamMoi.Text = "Làm Mới";
             this.btnLamMoi.UseVisualStyleBackColor = false;
             this.btnLamMoi.Click += new System.EventHandler(this.btnLamMoi_Click);
             // 
@@ -343,7 +343,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
             this.btnSua.Name = "btnSua";
             this.btnSua.Size = new System.Drawing.Size(130, 38);
             this.btnSua.TabIndex = 1;
-            this.btnSua.Text = "✏ Chỉnh Sửa";
+            this.btnSua.Text = "Chỉnh Sửa";
             this.btnSua.UseVisualStyleBackColor = false;
             this.btnSua.Click += new System.EventHandler(this.btnSua_Click);
             // 
@@ -359,7 +359,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
             this.btnNgungKinhDoanh.Name = "btnNgungKinhDoanh";
             this.btnNgungKinhDoanh.Size = new System.Drawing.Size(180, 38);
             this.btnNgungKinhDoanh.TabIndex = 2;
-            this.btnNgungKinhDoanh.Text = "🛑 Ngừng Kinh Doanh";
+            this.btnNgungKinhDoanh.Text = "Ngừng Kinh Doanh";
             this.btnNgungKinhDoanh.UseVisualStyleBackColor = false;
             this.btnNgungKinhDoanh.Click += new System.EventHandler(this.btnNgungKinhDoanh_Click);
             // 

@@ -11,7 +11,7 @@ namespace RestaurantCRM.AdminApp.Services {
         private readonly HttpClient _httpClient;
 
         public HoaDonService(HttpClient httpClient = null) {
-            _httpClient = httpClient ?? new HttpClient { BaseAddress = new Uri(ApiConfig.BaseUrl.TrimEnd('/') + "/") };
+            _httpClient = httpClient ?? ApiHttp.Create();
         }
 
         public async Task<List<HoaDonDto>> GetAllAsync() {
@@ -38,12 +38,13 @@ namespace RestaurantCRM.AdminApp.Services {
             }
         }
 
-        public async Task<(bool Success, string Message)> UpdateTrangThaiAsync(string id, string trangThaiMoi, string ghiChu = null, string maNhanVien = null) {
+        public async Task<(bool Success, string Message)> UpdateTrangThaiAsync(string id, string trangThaiMoi, string ghiChu = null, string maNhanVien = null, bool? hoanKho = null) {
             try {
                 var payload = new UpdateOrderStatusRequestDto {
                     TrangThaiMoi = trangThaiMoi,
                     GhiChu = ghiChu,
-                    MaNhanVien = maNhanVien
+                    MaNhanVien = maNhanVien,
+                    HoanKho = hoanKho
                 };
 
                 var response = await _httpClient.PutAsJsonAsync($"api/AdminHoaDon/{id}/TrangThai", payload);
@@ -58,12 +59,48 @@ namespace RestaurantCRM.AdminApp.Services {
             }
         }
 
-        public async Task<(bool Success, string Message, string MaHoaDon)> CreateOrderAsync(CreateOrderRequestDto request) {
+        public async Task<(bool IsValid, string Message)> KiemTraGioHangAsync(List<CreateOrderItemDto> items) {
+            try {
+                var payload = new { items = items };
+                var response = await _httpClient.PostAsJsonAsync("api/HoaDon/KiemTraGioHang", payload);
+                if (response.IsSuccessStatusCode) {
+                    var result = await response.Content.ReadFromJsonAsync<CartCheckResponseDto>();
+                    if (result != null && !result.HopLe) {
+                        return (false, string.IsNullOrWhiteSpace(result.ThongBao)
+                            ? "Một số món ăn không đủ nguyên liệu hoặc đã ngừng phục vụ."
+                            : result.ThongBao);
+                    }
+                    return (true, null);
+                }
+                return (false, "Không thể kiểm tra tồn kho lúc này, vui lòng thử lại sau.");
+            } catch (Exception ex) {
+                return (false, "Không thể kiểm tra tồn kho lúc này: " + ex.Message);
+            }
+        }
+
+        /// <summary>Server tính tiền giỏ hàng (ưu đãi món, voucher toàn đơn, chốt giá vốn). Data = null khi lỗi.</summary>
+        public async Task<(CartPreviewResponseDto Data, string Error)> TinhTienGioHangAsync(List<CreateOrderItemDto> items, string maKmvoucher) {
+            try {
+                var payload = new { items = items, maKmvoucher = maKmvoucher };
+                var response = await _httpClient.PostAsJsonAsync("api/HoaDon/TinhTienGioHang", payload);
+                if (!response.IsSuccessStatusCode) {
+                    var err = await response.Content.ReadAsStringAsync();
+                    return (null, string.IsNullOrWhiteSpace(err) ? "Không thể tính tiền đơn hàng lúc này, vui lòng thử lại." : err.Trim('"', '\r', '\n'));
+                }
+                var result = await response.Content.ReadFromJsonAsync<CartPreviewResponseDto>();
+                if (result == null) return (null, "Không đọc được kết quả tính tiền từ máy chủ.");
+                return (result, null);
+            } catch (Exception ex) {
+                return (null, "Không thể tính tiền đơn hàng lúc này: " + ex.Message);
+            }
+        }
+
+        public async Task<(bool Success, string Message, CreateOrderResponseDto Data)> CreateOrderAsync(CreateOrderRequestDto request) {
             try {
                 var response = await _httpClient.PostAsJsonAsync("api/HoaDon", request);
                 if (response.IsSuccessStatusCode) {
                     var result = await response.Content.ReadFromJsonAsync<CreateOrderResponseDto>();
-                    return (true, "Tạo đơn hàng thành công!", result?.MaHoaDon);
+                    return (true, "Tạo đơn hàng thành công!", result);
                 }
 
                 var err = await response.Content.ReadAsStringAsync();

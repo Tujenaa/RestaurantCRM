@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -36,6 +36,22 @@ namespace RestaurantCRM.AdminApp.Controls
             b.Invalidate();
         }
 
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Button, object> _noIcon =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<Button, object>();
+
+        /// <summary>Nút chỉ hiện chữ: không tự thêm icon theo nội dung (vd "Lưu ..." không kèm icon đĩa).</summary>
+        public static void HideIcon(Button b)
+        {
+            object dummy;
+            if (!_noIcon.TryGetValue(b, out dummy)) _noIcon.Add(b, null);
+            b.Invalidate();
+        }
+
+        private static string IconOf(Button b)
+        {
+            return null;
+        }
+
         public static bool CanSkin(Button b)
         {
             if (b == null || b.Image != null || b.BackgroundImage != null) return false;
@@ -68,7 +84,7 @@ namespace RestaurantCRM.AdminApp.Controls
             string raw = (b.Text ?? "").Replace("&&", "&");
             string text = SkinUtil.CleanText(raw);
             if (text.Length == 0) text = raw.Trim();
-            withIcon = SkinUtil.GlyphFor(b.Text) != null && b.Height >= 28;
+            withIcon = IconOf(b) != null && b.Height >= 28;
             var flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
             int tw = TextRenderer.MeasureText(text, b.Font, Size.Empty, flags).Width;
             return tw + (withIcon ? 24 : 0) + 36;   // 18px lề mỗi bên
@@ -154,7 +170,7 @@ namespace RestaurantCRM.AdminApp.Controls
             // Nút chỉ có ký hiệu ("+", "−", "✕"...): giữ nguyên ký hiệu, không thêm icon
             bool symbolOnly = text.Length == 0;
             if (symbolOnly) text = rawText.Trim();
-            string glyph = (!symbolOnly && b.Height >= 28 && b.Width >= 70) ? SkinUtil.GlyphFor(b.Text) : null;
+            string glyph = (!symbolOnly && b.Height >= 28 && b.Width >= 70) ? IconOf(b) : null;
             var font = b.Font;
             if (font.Name == "Microsoft Sans Serif") font = new Font(ThemeManager.FontFamily, 9F, FontStyle.Bold);
             var flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;

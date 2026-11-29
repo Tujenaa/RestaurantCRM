@@ -86,12 +86,21 @@ CREATE TABLE MON_AN (
 );
 
 -- 3. Nguyên liệu & Định lượng (BOM cho quán lẩu)
+-- soLuongTon chỉ được thay đổi qua sổ kho (LICH_SU_KHO): tồn hiện tại = SUM(LICH_SU_KHO.soLuong) của nguyên liệu.
+-- giaNhapGanNhat: giá của lần nhập cuối (chỉ để hiển thị).
+-- giaVonBinhQuan: giá vốn bình quân gia quyền sau mỗi lần nhập, dùng để tính giá vốn món và chốt chặn bán lỗ.
+-- tonToiThieu: dưới mức này (và còn > 0) thì cảnh báo "Sắp hết".
 CREATE TABLE NGUYEN_LIEU (
     maNguyenLieu VARCHAR(20) PRIMARY KEY,
     tenNguyenLieu NVARCHAR(150) NOT NULL,
     donViTinh NVARCHAR(30) NOT NULL,
-    soLuongTon DECIMAL(10, 2) DEFAULT 0,
+    soLuongTon DECIMAL(10, 2) DEFAULT 0
+        CONSTRAINT CK_NGUYEN_LIEU_soLuongTon CHECK (soLuongTon >= 0),
     giaNhapGanNhat FLOAT DEFAULT 0,
+    giaVonBinhQuan FLOAT NOT NULL CONSTRAINT DF_NGUYEN_LIEU_giaVonBinhQuan DEFAULT 0
+        CONSTRAINT CK_NGUYEN_LIEU_giaVonBinhQuan CHECK (giaVonBinhQuan >= 0),
+    tonToiThieu DECIMAL(10, 2) NOT NULL CONSTRAINT DF_NGUYEN_LIEU_tonToiThieu DEFAULT 0
+        CONSTRAINT CK_NGUYEN_LIEU_tonToiThieu CHECK (tonToiThieu >= 0),
     trangThai NVARCHAR(30) CONSTRAINT CK_NGUYEN_LIEU_trangThai CHECK (trangThai IN ('Active', 'Inactive'))
 );
 
@@ -99,7 +108,7 @@ CREATE TABLE DINH_LUONG (
     maDinhLuong VARCHAR(20) PRIMARY KEY,
     maMon VARCHAR(20) FOREIGN KEY REFERENCES MON_AN(maMon) ON DELETE CASCADE,
     maNguyenLieu VARCHAR(20) FOREIGN KEY REFERENCES NGUYEN_LIEU(maNguyenLieu),
-    soLuongCan DECIMAL(10, 2) NOT NULL
+    soLuongCan DECIMAL(10, 2) NOT NULL CONSTRAINT CK_DINH_LUONG_soLuongCan CHECK (soLuongCan > 0)
 );
 
 -- 4. Nhà cung cấp & nhập hàng
@@ -112,10 +121,11 @@ CREATE TABLE NHA_CUNG_CAP (
     trangThai NVARCHAR(50) DEFAULT 'Active'
 );
 
+-- Phiếu nhập chỉ cộng kho, không sửa / hủy được. Nhập sai thì điều chỉnh bằng kiểm kê (KIEM_KE).
 CREATE TABLE PHIEU_NHAP_HANG (
     maPhieuNhap VARCHAR(20) PRIMARY KEY,
     maNhaCungCap VARCHAR(20) FOREIGN KEY REFERENCES NHA_CUNG_CAP(maNhaCungCap),
-    maNhanVien VARCHAR(20) FOREIGN KEY REFERENCES NHAN_VIEN(maNhanVien),
+    maNhanVien VARCHAR(20) NOT NULL FOREIGN KEY REFERENCES NHAN_VIEN(maNhanVien),
     ngayNhap DATETIME,
     tongTien FLOAT,
     ghiChu NVARCHAR(255)
@@ -125,10 +135,45 @@ CREATE TABLE CHI_TIET_PHIEU_NHAP (
     maChiTiet VARCHAR(20) PRIMARY KEY,
     maPhieuNhap VARCHAR(20) FOREIGN KEY REFERENCES PHIEU_NHAP_HANG(maPhieuNhap),
     maNguyenLieu VARCHAR(20) FOREIGN KEY REFERENCES NGUYEN_LIEU(maNguyenLieu),
-    soLuong DECIMAL(10, 2) NOT NULL,
-    donGiaNhap FLOAT,
+    -- Nhập kho luôn là số nguyên (kg, thùng, lon...); tồn kho và định lượng bán ra vẫn được lẻ
+    soLuong DECIMAL(10, 2) NOT NULL CONSTRAINT CK_CHI_TIET_PHIEU_NHAP_soLuong CHECK (soLuong > 0 AND soLuong = ROUND(soLuong, 0)),
+    donGiaNhap FLOAT CONSTRAINT CK_CHI_TIET_PHIEU_NHAP_donGiaNhap CHECK (donGiaNhap >= 0),
     thanhTien FLOAT
 );
+
+-- Sổ kho: mọi thay đổi tồn kho đều có đúng 1 dòng ở đây (không sửa / xóa dòng đã ghi).
+--   Hàng chỉ VÀO kho qua phiếu nhập, chỉ RA kho qua bán hàng; kiểm kê để sửa khi lệch thực tế.
+--   soLuong > 0: vào kho, soLuong < 0: ra kho; tonSau = tồn của nguyên liệu ngay sau biến động.
+--   loai:
+--     NHAP            nhập theo phiếu nhập, maChungTu = maPhieuNhap (+, số nguyên)
+--     XUAT_BAN        xuất cho hóa đơn, maChungTu = maHoaDon, 1 dòng / nguyên liệu / hóa đơn (-)
+--     HOAN_HUY        hoàn kho khi hủy hóa đơn, cộng lại đúng số đã XUAT_BAN (+)
+--     KIEM_KE         điều chỉnh theo kiểm kê thực tế (+ hoặc -): nhập sai, hao hụt, hư hỏng
+--   donGia: NHAP = giá nhập; các loại còn lại = giá vốn bình quân tại thời điểm ghi.
+CREATE TABLE LICH_SU_KHO (
+    maLichSu VARCHAR(20) PRIMARY KEY,
+    maNguyenLieu VARCHAR(20) NOT NULL FOREIGN KEY REFERENCES NGUYEN_LIEU(maNguyenLieu),
+    loai VARCHAR(20) NOT NULL CONSTRAINT CK_LICH_SU_KHO_loai CHECK (loai IN
+        ('NHAP', 'XUAT_BAN', 'HOAN_HUY', 'KIEM_KE')),
+    soLuong DECIMAL(10, 2) NOT NULL CONSTRAINT CK_LICH_SU_KHO_soLuong CHECK (soLuong <> 0),
+    tonSau DECIMAL(10, 2) NOT NULL CONSTRAINT CK_LICH_SU_KHO_tonSau CHECK (tonSau >= 0),
+    donGia FLOAT NULL,
+    maChungTu VARCHAR(20) NULL,
+    maNhanVien VARCHAR(20) NULL FOREIGN KEY REFERENCES NHAN_VIEN(maNhanVien),
+    thoiGian DATETIME NOT NULL CONSTRAINT DF_LICH_SU_KHO_thoiGian DEFAULT GETDATE(),
+    ghiChu NVARCHAR(255) NULL,
+    -- Chiều của số lượng phải đúng với loại biến động
+    CONSTRAINT CK_LICH_SU_KHO_chieu CHECK (
+        (loai IN ('NHAP', 'HOAN_HUY') AND soLuong > 0) OR
+        (loai = 'XUAT_BAN' AND soLuong < 0) OR
+        (loai = 'KIEM_KE')
+    ),
+    -- Hàng nhập kho luôn là số nguyên; bán ra / hoàn / kiểm kê được lẻ
+    CONSTRAINT CK_LICH_SU_KHO_nhapNguyen CHECK (loai <> 'NHAP' OR soLuong = ROUND(soLuong, 0))
+);
+
+CREATE INDEX IX_LICH_SU_KHO_maChungTu ON LICH_SU_KHO(maChungTu);
+CREATE INDEX IX_LICH_SU_KHO_maNguyenLieu_thoiGian ON LICH_SU_KHO(maNguyenLieu, thoiGian);
 
 -- 5. Khuyến mãi (3 bảng riêng biệt: Theo Đơn Hàng, Theo Loại Món, Theo Món/Sản Phẩm)
 -- Mỗi dòng chỉ dùng MỘT trong hai: phanTramGiam hoặc tienGiam
@@ -150,7 +195,6 @@ CREATE TABLE KM_THEO_DON_HANG (
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
     soLuongToiThieu INT NULL DEFAULT 1,
-    choPhepCongDon BIT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_DON_HANG_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
@@ -168,7 +212,6 @@ CREATE TABLE KM_THEO_LOAI (
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
     soLuongToiThieu INT NULL DEFAULT 1,
-    choPhepCongDon BIT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_LOAI_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
@@ -185,7 +228,6 @@ CREATE TABLE KM_THEO_SP (
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
     soLuongToiThieu INT NULL DEFAULT 1,
-    choPhepCongDon BIT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_SP_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
@@ -219,11 +261,12 @@ CREATE TABLE CHI_TIET_HOA_DON (
     maKMSP VARCHAR(20) NULL FOREIGN KEY REFERENCES KM_THEO_SP(maKMSP),
     maKMLoai VARCHAR(20) NULL FOREIGN KEY REFERENCES KM_THEO_LOAI(maKMLoai),
     tenMon NVARCHAR(150),
-    soLuong INT,
+    soLuong INT CONSTRAINT CK_CHI_TIET_HOA_DON_soLuong CHECK (soLuong > 0),
     donGiaGoc FLOAT,
     tienGiamMon FLOAT,
     donGiaSauGiam FLOAT,
-    thanhTien FLOAT
+    thanhTien FLOAT,
+    giaVon FLOAT NULL   -- giá vốn 1 phần tại thời điểm bán (theo giá vốn bình quân nguyên liệu lúc xuất kho)
 );
 
 CREATE TABLE THANH_TOAN (
