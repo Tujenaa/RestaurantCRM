@@ -3,7 +3,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Label lblTieuDe;
         private System.Windows.Forms.Label lblSub;
-        private System.Windows.Forms.Label lblTimKiem;
         private System.Windows.Forms.TextBox txtTimKiem;
         private System.Windows.Forms.Button btnLamMoi;
         private System.Windows.Forms.Button btnTaoPhieuNhap;
@@ -11,11 +10,9 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
         private System.Windows.Forms.DataGridView dgvPhieuNhap;
         private System.Windows.Forms.DataGridViewTextBoxColumn colMaPhieu;
         private System.Windows.Forms.DataGridViewTextBoxColumn colNhaCungCap;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colMaNhanVien;
         private System.Windows.Forms.DataGridViewTextBoxColumn colNhanVien;
         private System.Windows.Forms.DataGridViewTextBoxColumn colNgayNhap;
         private System.Windows.Forms.DataGridViewTextBoxColumn colTongTien;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colGhiChu;
 
         protected override void Dispose(bool disposing) {
             if (disposing && (components != null)) {
@@ -29,7 +26,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
             this.lblTieuDe = new System.Windows.Forms.Label();
             this.lblSub = new System.Windows.Forms.Label();
-            this.lblTimKiem = new System.Windows.Forms.Label();
             this.txtTimKiem = new System.Windows.Forms.TextBox();
             this.btnLamMoi = new System.Windows.Forms.Button();
             this.btnTaoPhieuNhap = new System.Windows.Forms.Button();
@@ -37,11 +33,9 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.dgvPhieuNhap = new System.Windows.Forms.DataGridView();
             this.colMaPhieu = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colNhaCungCap = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colMaNhanVien = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colNhanVien = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colNgayNhap = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colTongTien = new System.Windows.Forms.DataGridViewTextBoxColumn();
-            this.colGhiChu = new System.Windows.Forms.DataGridViewTextBoxColumn();
             ((System.ComponentModel.ISupportInitialize)(this.dgvPhieuNhap)).BeginInit();
             this.SuspendLayout();
             // 
@@ -66,16 +60,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.lblSub.Size = new System.Drawing.Size(395, 15);
             this.lblSub.TabIndex = 1;
             this.lblSub.Text = "Theo dõi lịch sử nhập hàng từ nhà cung cấp và cộng tự động vào tồn kho.";
-            // 
-            // lblTimKiem
-            // 
-            this.lblTimKiem.AutoSize = true;
-            this.lblTimKiem.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.lblTimKiem.Location = new System.Drawing.Point(16, 75);
-            this.lblTimKiem.Name = "lblTimKiem";
-            this.lblTimKiem.Size = new System.Drawing.Size(63, 17);
-            this.lblTimKiem.TabIndex = 2;
-            this.lblTimKiem.Text = "Tìm kiếm:";
             // 
             // txtTimKiem
             // 
@@ -121,7 +105,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.btnXemChiTiet.Name = "btnXemChiTiet";
             this.btnXemChiTiet.Size = new System.Drawing.Size(100, 28);
             this.btnXemChiTiet.TabIndex = 6;
-            this.btnXemChiTiet.Text = "👁 Xem Chi Tiết";
+            this.btnXemChiTiet.Text = "Xem Chi Tiết";
             this.btnXemChiTiet.UseVisualStyleBackColor = true;
             this.btnXemChiTiet.Click += new System.EventHandler(this.btnXemChiTiet_Click);
             // 
@@ -141,11 +125,9 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.dgvPhieuNhap.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colMaPhieu,
             this.colNhaCungCap,
-            this.colMaNhanVien,
             this.colNhanVien,
             this.colNgayNhap,
-            this.colTongTien,
-            this.colGhiChu});
+            this.colTongTien});
             this.dgvPhieuNhap.Location = new System.Drawing.Point(18, 110);
             this.dgvPhieuNhap.MultiSelect = false;
             this.dgvPhieuNhap.Name = "dgvPhieuNhap";
@@ -173,15 +155,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.colNhaCungCap.MinimumWidth = 170;
             this.colNhaCungCap.Name = "colNhaCungCap";
             this.colNhaCungCap.ReadOnly = true;
-            // 
-            // colMaNhanVien
-            // 
-            this.colMaNhanVien.DataPropertyName = "MaNhanVien";
-            this.colMaNhanVien.HeaderText = "Mã NV";
-            this.colMaNhanVien.Width = 100;
-            this.colMaNhanVien.MinimumWidth = 80;
-            this.colMaNhanVien.Name = "colMaNhanVien";
-            this.colMaNhanVien.ReadOnly = true;
             // 
             // colNhanVien
             // 
@@ -216,15 +189,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.colTongTien.Name = "colTongTien";
             this.colTongTien.ReadOnly = true;
             // 
-            // colGhiChu
-            // 
-            this.colGhiChu.DataPropertyName = "GhiChu";
-            this.colGhiChu.HeaderText = "Ghi Chú";
-            this.colGhiChu.Width = 280;
-            this.colGhiChu.MinimumWidth = 180;
-            this.colGhiChu.Name = "colGhiChu";
-            this.colGhiChu.ReadOnly = true;
-            // 
             // PhieuNhapForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -236,7 +200,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.Controls.Add(this.btnTaoPhieuNhap);
             this.Controls.Add(this.btnLamMoi);
             this.Controls.Add(this.txtTimKiem);
-            this.Controls.Add(this.lblTimKiem);
             this.Controls.Add(this.lblSub);
             this.Controls.Add(this.lblTieuDe);
             this.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));

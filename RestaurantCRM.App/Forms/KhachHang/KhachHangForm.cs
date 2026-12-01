@@ -476,7 +476,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhachHang
             if (!Notify.Confirm(this, msgHard1, "Xác nhận xóa khách hàng (Bước 1/2)", false)) return;
 
             // Xác nhận lại lần 2 (Double confirmation)
-            string msgHard2 = "⚠️ XÁC NHẬN LẦN CUỐI:\n"
+            string msgHard2 = "XÁC NHẬN LẦN CUỐI:\n"
                 + "Thao tác này sẽ XÓA VĨNH VIỄN khách hàng \"" + k.HoTen + "\" khỏi cơ sở dữ liệu và KHÔNG THỂ HOÀN TÁC!\n\n"
                 + "Bạn có CHẮC CHẮN 100% muốn xóa vĩnh viễn không?";
             if (!Notify.Confirm(this, msgHard2, "Cảnh báo xóa vĩnh viễn (Bước 2/2)", true)) return;

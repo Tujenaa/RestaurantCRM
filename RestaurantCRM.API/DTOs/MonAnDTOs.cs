@@ -41,7 +41,13 @@ namespace RestaurantCRM.API.DTOs
         public string TenNguyenLieu { get; set; } = null!;
         public string DonViTinh { get; set; } = null!;
         public decimal SoLuongCan { get; set; }
+        public decimal SoLuongTon { get; set; }
+        public string TrangThai { get; set; } = "Active";
         public double GiaNhapGanNhat { get; set; }
-        public double ThanhTienGiaVon => (double)SoLuongCan * GiaNhapGanNhat;
+
+        /// <summary>Giá vốn bình quân 1 đơn vị nguyên liệu (chưa nhập lần nào thì = giá nhập gần nhất).</summary>
+        public double GiaVonBinhQuan { get; set; }
+
+        public double ThanhTienGiaVon => (double)SoLuongCan * GiaVonBinhQuan;
     }
 }

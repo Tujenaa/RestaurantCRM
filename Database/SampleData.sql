@@ -29,6 +29,15 @@ GO
 --  * tongTienHang = SUM(thanhTien); tongThanhToan = tongTienHang - tienGiamVoucher.
 --  * ngayHoanTat chỉ có giá trị khi trangThai = 'Completed'; lịch sử trạng thái kết thúc đúng trạng thái hiện tại.
 --  * Tồn kho: 5 món hết hàng vì thiếu nguyên liệu (MA001, MA004, MA006, MA009, MA020) có trangThai = 'OutOfStock'.
+--  * SỔ KHO (LICH_SU_KHO, mục 10 cuối file) được SINH TỰ ĐỘNG từ phiếu nhập và hóa đơn:
+--      - soLuongTon ghi ở mục 4 là tồn CUỐI KỲ mong muốn; mục 10 dựng sổ kho sao cho khớp đúng số này.
+--      - PN000 01/01/2026: phiếu nhập đầu kỳ (sinh tự động, số nguyên), đủ để tồn không bao giờ âm
+--        (đơn đầu tiên có trước phiếu nhập PN001). Hàng chỉ vào kho qua phiếu nhập.
+--      - NHAP: mỗi dòng chi tiết phiếu nhập.  XUAT_BAN: mỗi hóa đơn x nguyên liệu (theo định lượng).
+--      - HOAN_HUY: đơn bị hủy khi chưa sang Preparing / Delivering. Hủy sau chế biến thì không hoàn (hao hụt).
+--      - KIEM_KE cuối kỳ: chênh lệch giữa tồn tính theo sổ và tồn thực tế (hao hụt / dư).
+--      - giaVonBinhQuan, LICH_SU_KHO.donGia (giá xuất) và CHI_TIET_HOA_DON.giaVon tính theo bình quân gia quyền.
+--      - Cuối file có đối soát: tồn kho phải bằng SUM(LICH_SU_KHO.soLuong), sai là báo lỗi.
 --  * ĐÁNH GIÁ (quy tắc chấm món tùy chọn):
 --      - Mỗi hóa đơn Completed có tối đa 1 đánh giá, của đúng khách đặt đơn; DANH_GIA.maMon = NULL.
 --      - DANH_GIA.soSao là sao chung khách chấm cho cả đơn.
@@ -71,6 +80,7 @@ SET NOCOUNT ON;
 GO
 
 -- 0. Xóa dữ liệu cũ (theo thứ tự khóa ngoại)
+DELETE FROM LICH_SU_KHO;
 DELETE FROM CAU_TRA_LOI; DELETE FROM PHIEU_TRA_LOI; DELETE FROM DOI_TUONG_KHAO_SAT; DELETE FROM TUY_CHON_CAU_HOI;
 DELETE FROM CAU_HOI_KHAO_SAT; DELETE FROM KHAO_SAT; DELETE FROM TRA_LOI_DANH_GIA; DELETE FROM CHI_TIET_DANH_GIA;
 DELETE FROM DANH_GIA; DELETE FROM LICH_SU_TRANG_THAI; DELETE FROM THANH_TOAN; DELETE FROM CHI_TIET_HOA_DON;
@@ -223,31 +233,33 @@ INSERT INTO MON_AN (maMon, maLoaiMon, tenMon, moTa, duongDanAnh, donGia, trangTh
 GO
 
 -- 4. Nguyên liệu, định lượng, nhà cung cấp, nhập kho
-INSERT INTO NGUYEN_LIEU (maNguyenLieu, tenNguyenLieu, donViTinh, soLuongTon, giaNhapGanNhat, trangThai) VALUES
-('NL01',N'Ba chỉ bò',N'kg',42,210000,N'Active'),
-('NL02',N'Tôm sú',N'kg',28,185000,N'Active'),
-('NL03',N'Nấm kim châm',N'gói',55,12000,N'Active'),
-('NL04',N'Rau cải',N'kg',38,28000,N'Active'),
-('NL05',N'Mì trứng',N'gói',70,9000,N'Active'),
-('NL06',N'Đậu hũ',N'kg',25,24000,N'Active'),
-('NL07',N'Nước cốt lẩu Thái',N'lít',20,65000,N'Active'),
-('NL08',N'Ớt khô',N'kg',8,95000,N'Active'),
-('NL09',N'Sả',N'kg',18,30000,N'Active'),
-('NL10',N'Lá chanh',N'kg',0.01,75000,N'Active'),
-('NL11',N'Mực ống',N'kg',24,160000,N'Active'),
-('NL12',N'Sò điệp',N'kg',0,280000,N'Active'),
-('NL13',N'Gạo',N'kg',60,18000,N'Active'),
-('NL14',N'Trứng gà',N'quả',120,3200,N'Active'),
-('NL15',N'Khoai tây',N'kg',35,26000,N'Active'),
-('NL16',N'Trà đào',N'lít',18,52000,N'Active'),
-('NL17',N'Kem dừa',N'hộp',0,38000,N'Active'),
-('NL18',N'Bò Wagyu',N'kg',0.1,680000,N'Active'),
-('NL19',N'Nước dùng xương',N'lít',40,22000,N'Active'),
-('NL20',N'Kim chi',N'kg',0,55000,N'Active'),
-('NL21',N'Nạc vai bò',N'kg',20,190000,N'Active'),
-('NL22',N'Nước suối',N'chai',150,4000,N'Active'),
-('NL23',N'Nước ngọt',N'lon',120,9000,N'Active'),
-('NL24',N'Bánh tráng',N'cái',400,600,N'Active');
+-- soLuongTon ở đây là tồn CUỐI KỲ mong muốn; mục 10 dựng sổ kho cho khớp (giaNhapGanNhat, giaVonBinhQuan cũng tính lại ở mục 10).
+-- Cảnh báo theo tonToiThieu: NL10 Lá chanh, NL18 Bò Wagyu "Sắp hết"; NL12, NL17, NL20 "Hết hàng".
+INSERT INTO NGUYEN_LIEU (maNguyenLieu, tenNguyenLieu, donViTinh, soLuongTon, giaNhapGanNhat, tonToiThieu, trangThai) VALUES
+('NL01',N'Ba chỉ bò',N'kg',42,210000,5,N'Active'),
+('NL02',N'Tôm sú',N'kg',28,185000,3,N'Active'),
+('NL03',N'Nấm kim châm',N'gói',55,12000,10,N'Active'),
+('NL04',N'Rau cải',N'kg',38,28000,5,N'Active'),
+('NL05',N'Mì trứng',N'gói',70,9000,20,N'Active'),
+('NL06',N'Đậu hũ',N'kg',25,24000,3,N'Active'),
+('NL07',N'Nước cốt lẩu Thái',N'lít',20,65000,3,N'Active'),
+('NL08',N'Ớt khô',N'kg',8,95000,1,N'Active'),
+('NL09',N'Sả',N'kg',18,30000,2,N'Active'),
+('NL10',N'Lá chanh',N'kg',0.01,75000,0.5,N'Active'),
+('NL11',N'Mực ống',N'kg',24,160000,3,N'Active'),
+('NL12',N'Sò điệp',N'kg',0,280000,1,N'Active'),
+('NL13',N'Gạo',N'kg',60,18000,10,N'Active'),
+('NL14',N'Trứng gà',N'quả',120,3200,30,N'Active'),
+('NL15',N'Khoai tây',N'kg',35,26000,5,N'Active'),
+('NL16',N'Trà đào',N'lít',18,52000,3,N'Active'),
+('NL17',N'Kem dừa',N'hộp',0,38000,5,N'Active'),
+('NL18',N'Bò Wagyu',N'kg',0.1,680000,0.5,N'Active'),
+('NL19',N'Nước dùng xương',N'lít',40,22000,10,N'Active'),
+('NL20',N'Kim chi',N'kg',0,55000,1,N'Active'),
+('NL21',N'Nạc vai bò',N'kg',20,190000,4,N'Active'),
+('NL22',N'Nước suối',N'chai',150,4000,24,N'Active'),
+('NL23',N'Nước ngọt',N'lon',120,9000,24,N'Active'),
+('NL24',N'Bánh tráng',N'cái',400,600,50,N'Active');
 GO
 INSERT INTO DINH_LUONG (maDinhLuong, maMon, maNguyenLieu, soLuongCan) VALUES
 ('DL001','MA001','NL07',0.5),
@@ -386,26 +398,26 @@ INSERT INTO CHUONG_TRINH_KHUYEN_MAI (maChuongTrinh, tenChuongTrinh, ngayBatDau, 
 ('CTKM04',N'Ưu đãi mùa tựu trường','2026-07-01','2026-09-30'),
 ('CTKM05',N'Tri ân khách hàng','2026-10-01','2026-12-31');
 GO
-INSERT INTO KM_THEO_DON_HANG (maKMDonHang, maChuongTrinh, maVoucher, giaTriDonToiThieu, phanTramGiam, tienGiam, giamToiDa, soLuongToiThieu, choPhepCongDon) VALUES
-('KMDH01','CTKM01','XUAN5',200000,5,NULL,30000,1,1),
-('KMDH02','CTKM02','LAU8',300000,8,NULL,40000,1,1),
-('KMDH03','CTKM03','HE10',400000,10,NULL,50000,1,1),
-('KMDH04','CTKM04','BACK12',500000,12,NULL,60000,1,1),
-('KMDH05','CTKM05','THANK15',600000,15,NULL,80000,1,1);
+INSERT INTO KM_THEO_DON_HANG (maKMDonHang, maChuongTrinh, maVoucher, giaTriDonToiThieu, phanTramGiam, tienGiam, giamToiDa, soLuongToiThieu) VALUES
+('KMDH01','CTKM01','XUAN5',200000,5,NULL,30000,100),
+('KMDH02','CTKM02','LAU8',300000,8,NULL,40000,100),
+('KMDH03','CTKM03','HE10',400000,10,NULL,50000,100),
+('KMDH04','CTKM04','BACK12',500000,12,NULL,60000,100),
+('KMDH05','CTKM05','THANK15',600000,15,NULL,80000,100);
 GO
-INSERT INTO KM_THEO_LOAI (maKMLoai, maChuongTrinh, maLoaiMon, maVoucher, giaTriDonToiThieu, phanTramGiam, tienGiam, giamToiDa, soLuongToiThieu, choPhepCongDon) VALUES
-('KML001','CTKM01','LM001','LAU5',NULL,5,NULL,30000,1,0),
-('KML002','CTKM02','LM002','THIT10',NULL,10,NULL,50000,1,0),
-('KML003','CTKM03','LM003','RAU8',NULL,8,NULL,25000,1,0),
-('KML004','CTKM04','LM004','NUOC10',NULL,10,NULL,20000,1,0),
-('KML005','CTKM05','LM005','COMBO12',NULL,12,NULL,70000,1,0);
+INSERT INTO KM_THEO_LOAI (maKMLoai, maChuongTrinh, maLoaiMon, maVoucher, giaTriDonToiThieu, phanTramGiam, tienGiam, giamToiDa, soLuongToiThieu) VALUES
+('KML001','CTKM01','LM001','LAU5',NULL,5,NULL,30000,100),
+('KML002','CTKM02','LM002','THIT10',NULL,10,NULL,50000,100),
+('KML003','CTKM03','LM003','RAU8',NULL,8,NULL,25000,100),
+('KML004','CTKM04','LM004','NUOC10',NULL,10,NULL,20000,100),
+('KML005','CTKM05','LM005','COMBO12',NULL,12,NULL,70000,100);
 GO
-INSERT INTO KM_THEO_SP (maKMSP, maChuongTrinh, maMon, maVoucher, phanTramGiam, tienGiam, giamToiDa, soLuongToiThieu, choPhepCongDon) VALUES
-('KMSP01','CTKM01','MA001','THAI5',5,NULL,20000,1,0),
-('KMSP02','CTKM02','MA005','BO10',10,NULL,25000,1,0),
-('KMSP03','CTKM03','MA008','TOM8',8,NULL,20000,1,0),
-('KMSP04','CTKM04','MA017','TRA10',10,NULL,10000,1,0),
-('KMSP05','CTKM05','MA021','COMBO15',15,NULL,70000,1,0);
+INSERT INTO KM_THEO_SP (maKMSP, maChuongTrinh, maMon, maVoucher, phanTramGiam, tienGiam, giamToiDa, soLuongToiThieu) VALUES
+('KMSP01','CTKM01','MA001','THAI5',5,NULL,20000,100),
+('KMSP02','CTKM02','MA005','BO10',10,NULL,25000,100),
+('KMSP03','CTKM03','MA008','TOM8',8,NULL,20000,100),
+('KMSP04','CTKM04','MA017','TRA10',10,NULL,10000,100),
+('KMSP05','CTKM05','MA021','COMBO15',15,NULL,70000,100);
 GO
 
 -- 6. Hóa đơn, chi tiết, thanh toán, lịch sử trạng thái (HD092: khách vãng lai)
@@ -2535,6 +2547,237 @@ INSERT INTO CAU_TRA_LOI (maCauTraLoi, maPhieuTraLoi, maCauHoi, maTuyChon, noiDun
 ('CTL344','PTL070','CH031','TC091',NULL),
 ('CTL345','PTL070','CH033','TC099',NULL),
 ('CTL346','PTL070','CH034','TC102',NULL);
+GO
+
+-- ============================================================================
+-- 10. Sổ kho (LICH_SU_KHO): SINH TỰ ĐỘNG từ phiếu nhập + hóa đơn ở trên.
+--     Kết quả: tồn kho cuối = đúng soLuongTon ghi ở mục 4, và = SUM(LICH_SU_KHO.soLuong).
+--     Toàn bộ mục này là 1 batch (không có GO ở giữa) vì dùng biến và bảng tạm.
+-- ============================================================================
+
+-- Tồn cuối kỳ mong muốn (đang nằm trong NGUYEN_LIEU.soLuongTon từ mục 4)
+IF OBJECT_ID('tempdb..#MucTieu') IS NOT NULL DROP TABLE #MucTieu;
+SELECT maNguyenLieu, CAST(ISNULL(soLuongTon, 0) AS DECIMAL(10, 2)) AS tonCuoi, ISNULL(giaNhapGanNhat, 0) AS giaMacDinh
+INTO #MucTieu
+FROM NGUYEN_LIEU;
+
+IF OBJECT_ID('tempdb..#BienDong') IS NOT NULL DROP TABLE #BienDong;
+CREATE TABLE #BienDong (
+    stt INT IDENTITY(1, 1) PRIMARY KEY,
+    maNguyenLieu VARCHAR(20) NOT NULL,
+    loai VARCHAR(20) NOT NULL,
+    uuTien INT NOT NULL,              -- cùng thời điểm: 1 nhập đầu kỳ → 2 nhập → 3 xuất bán → 4 hoàn hủy → 9 kiểm kê
+    soLuong DECIMAL(10, 2) NOT NULL,
+    donGia FLOAT NULL,
+    maChungTu VARCHAR(20) NULL,
+    maNhanVien VARCHAR(20) NULL,
+    thoiGian DATETIME NOT NULL,
+    ghiChu NVARCHAR(255) NULL
+);
+
+-- 10.1 Nhập kho: mỗi dòng chi tiết phiếu nhập
+INSERT INTO #BienDong (maNguyenLieu, loai, uuTien, soLuong, donGia, maChungTu, maNhanVien, thoiGian, ghiChu)
+SELECT ct.maNguyenLieu, 'NHAP', 2, ct.soLuong, ct.donGiaNhap, pn.maPhieuNhap, pn.maNhanVien, pn.ngayNhap,
+       N'Nhập kho theo phiếu ' + pn.maPhieuNhap
+FROM CHI_TIET_PHIEU_NHAP ct
+JOIN PHIEU_NHAP_HANG pn ON pn.maPhieuNhap = ct.maPhieuNhap;
+
+-- 10.2 Xuất bán: 1 dòng / nguyên liệu / hóa đơn, theo định lượng (mọi hóa đơn, kể cả đơn sau này bị hủy)
+INSERT INTO #BienDong (maNguyenLieu, loai, uuTien, soLuong, donGia, maChungTu, maNhanVien, thoiGian, ghiChu)
+SELECT dl.maNguyenLieu, 'XUAT_BAN', 3, -SUM(ct.soLuong * dl.soLuongCan), NULL, hd.maHoaDon, hd.maNhanVien, hd.ngayDat,
+       N'Xuất bán hóa đơn ' + hd.maHoaDon
+FROM CHI_TIET_HOA_DON ct
+JOIN HOA_DON hd ON hd.maHoaDon = ct.maHoaDon
+JOIN DINH_LUONG dl ON dl.maMon = ct.maMon
+GROUP BY dl.maNguyenLieu, hd.maHoaDon, hd.maNhanVien, hd.ngayDat;
+
+-- 10.3 Hoàn kho: đơn đã hủy mà CHƯA từng sang Preparing / Delivering → cộng lại đúng số đã xuất.
+--      Đơn hủy sau khi đã chế biến: không hoàn (nguyên liệu đã dùng = hao hụt).
+INSERT INTO #BienDong (maNguyenLieu, loai, uuTien, soLuong, donGia, maChungTu, maNhanVien, thoiGian, ghiChu)
+SELECT b.maNguyenLieu, 'HOAN_HUY', 4, -b.soLuong, NULL, b.maChungTu, hd.maNhanVien,
+       ISNULL(huy.thoiGian, hd.ngayDat), N'Hoàn kho do hủy hóa đơn ' + hd.maHoaDon
+FROM #BienDong b
+JOIN HOA_DON hd ON hd.maHoaDon = b.maChungTu
+OUTER APPLY (
+    SELECT MAX(ls.thoiGian) AS thoiGian
+    FROM LICH_SU_TRANG_THAI ls
+    WHERE ls.maHoaDon = hd.maHoaDon AND ls.trangThai = 'Cancelled'
+) huy
+WHERE b.loai = 'XUAT_BAN'
+  AND hd.trangThai = 'Cancelled'
+  AND NOT EXISTS (SELECT 1 FROM LICH_SU_TRANG_THAI x
+                  WHERE x.maHoaDon = hd.maHoaDon AND x.trangThai IN ('Preparing', 'Delivering'));
+
+-- 10.4 Phiếu nhập đầu kỳ PN000 (01/01/2026): hàng có sẵn khi bắt đầu dùng hệ thống.
+--      Hàng chỉ vào kho qua phiếu nhập, nên tồn ban đầu cũng là 1 phiếu nhập thật (có chi tiết, sổ kho NHAP).
+--      SL mỗi nguyên liệu = MAX(0, phần thiếu lớn nhất trong năm, phần còn thiếu để đạt tồn cuối kỳ),
+--      làm tròn LÊN số nguyên (nhập kho luôn chẵn). Nhờ vậy tồn không bao giờ âm,
+--      và kiểm kê cuối kỳ (10.5) chỉ còn là hao hụt (số âm).
+IF OBJECT_ID('tempdb..#DauKy') IS NOT NULL DROP TABLE #DauKy;
+CREATE TABLE #DauKy (maNguyenLieu VARCHAR(20) PRIMARY KEY, soLuong DECIMAL(10, 2) NOT NULL, donGia FLOAT NOT NULL);
+
+;WITH LuyKe AS (
+    SELECT maNguyenLieu,
+           SUM(soLuong) OVER (PARTITION BY maNguyenLieu ORDER BY thoiGian, uuTien, stt ROWS UNBOUNDED PRECEDING) AS ton
+    FROM #BienDong
+),
+ThapNhat AS (
+    SELECT maNguyenLieu, MIN(ton) AS tonThapNhat FROM LuyKe GROUP BY maNguyenLieu
+),
+Tong AS (
+    SELECT maNguyenLieu, SUM(soLuong) AS tong FROM #BienDong GROUP BY maNguyenLieu
+)
+INSERT INTO #DauKy (maNguyenLieu, soLuong, donGia)
+SELECT m.maNguyenLieu, CEILING(v.tonDau), ISNULL(gia.donGiaNhap, m.giaMacDinh)
+FROM #MucTieu m
+LEFT JOIN ThapNhat th ON th.maNguyenLieu = m.maNguyenLieu
+LEFT JOIN Tong t ON t.maNguyenLieu = m.maNguyenLieu
+OUTER APPLY (
+    SELECT TOP 1 ct.donGiaNhap
+    FROM CHI_TIET_PHIEU_NHAP ct
+    JOIN PHIEU_NHAP_HANG pn ON pn.maPhieuNhap = ct.maPhieuNhap
+    WHERE ct.maNguyenLieu = m.maNguyenLieu
+    ORDER BY pn.ngayNhap, ct.maChiTiet
+) gia
+CROSS APPLY (
+    SELECT MAX(x) AS tonDau
+    FROM (VALUES (CAST(0 AS DECIMAL(10, 2))),
+                 (-ISNULL(th.tonThapNhat, 0)),
+                 (m.tonCuoi - ISNULL(t.tong, 0))) AS gt(x)
+) v
+WHERE v.tonDau > 0;
+
+IF EXISTS (SELECT 1 FROM #DauKy)
+BEGIN
+    INSERT INTO PHIEU_NHAP_HANG (maPhieuNhap, maNhaCungCap, maNhanVien, ngayNhap, tongTien, ghiChu)
+    SELECT 'PN000', 'NCC04', 'NV07', '2026-01-01T00:00:00', SUM(ROUND(CAST(soLuong AS FLOAT) * donGia, 0)),
+           N'Phiếu nhập đầu kỳ: hàng có sẵn khi bắt đầu sử dụng hệ thống'
+    FROM #DauKy;
+
+    INSERT INTO CHI_TIET_PHIEU_NHAP (maChiTiet, maPhieuNhap, maNguyenLieu, soLuong, donGiaNhap, thanhTien)
+    SELECT 'PN000-' + RIGHT('00' + CAST(ROW_NUMBER() OVER (ORDER BY maNguyenLieu) AS VARCHAR(3)), 2),
+           'PN000', maNguyenLieu, soLuong, donGia, ROUND(CAST(soLuong AS FLOAT) * donGia, 0)
+    FROM #DauKy;
+
+    INSERT INTO #BienDong (maNguyenLieu, loai, uuTien, soLuong, donGia, maChungTu, maNhanVien, thoiGian, ghiChu)
+    SELECT maNguyenLieu, 'NHAP', 1, soLuong, donGia, 'PN000', 'NV07', '2026-01-01T00:00:00',
+           N'Nhập kho theo phiếu PN000 (đầu kỳ)'
+    FROM #DauKy;
+END
+
+-- 10.5 Kiểm kê cuối kỳ: đưa tồn theo sổ về đúng tồn thực tế (mục 4). Chênh lệch là hao hụt.
+DECLARE @tgKiemKe DATETIME = (SELECT DATEADD(MINUTE, 30, MAX(thoiGian)) FROM #BienDong);
+
+INSERT INTO #BienDong (maNguyenLieu, loai, uuTien, soLuong, donGia, maChungTu, maNhanVien, thoiGian, ghiChu)
+SELECT m.maNguyenLieu, 'KIEM_KE', 9, m.tonCuoi - t.tong, NULL, 'KK001', 'NV07', @tgKiemKe,
+       N'Kiểm kê cuối kỳ: hao hụt thực tế so với sổ (sơ chế, hư hỏng)'
+FROM #MucTieu m
+JOIN (SELECT maNguyenLieu, SUM(soLuong) AS tong FROM #BienDong GROUP BY maNguyenLieu) t
+    ON t.maNguyenLieu = m.maNguyenLieu
+WHERE m.tonCuoi <> t.tong;
+
+-- 10.6 Ghi sổ kho: mã LSK000001... theo thời gian; tonSau = lũy kế theo từng nguyên liệu
+INSERT INTO LICH_SU_KHO (maLichSu, maNguyenLieu, loai, soLuong, tonSau, donGia, maChungTu, maNhanVien, thoiGian, ghiChu)
+SELECT 'LSK' + RIGHT('000000' + CAST(ROW_NUMBER() OVER (ORDER BY thoiGian, uuTien, maNguyenLieu, stt) AS VARCHAR(10)), 6),
+       maNguyenLieu, loai, soLuong,
+       SUM(soLuong) OVER (PARTITION BY maNguyenLieu ORDER BY thoiGian, uuTien, stt ROWS UNBOUNDED PRECEDING),
+       donGia, maChungTu, maNhanVien, thoiGian, ghiChu
+FROM #BienDong;
+
+-- 10.7 Giá vốn bình quân gia quyền: chạy lần lượt sổ kho của từng nguyên liệu.
+--      Nhập: giá mới = (tồn x giá cũ + SL nhập x giá nhập) / (tồn + SL nhập); tồn <= 0 thì lấy giá nhập.
+--      Các dòng ra kho / hoàn / kiểm kê: ghi donGia = giá vốn bình quân tại thời điểm đó.
+DECLARE @maNl VARCHAR(20), @maLs VARCHAR(20), @loai VARCHAR(20), @sl DECIMAL(10, 2), @gia FLOAT,
+        @nlHienTai VARCHAR(20) = NULL, @ton DECIMAL(10, 2) = 0, @giaVon FLOAT = 0;
+
+DECLARE curSoKho CURSOR LOCAL STATIC READ_ONLY FOR
+    SELECT maNguyenLieu, maLichSu, loai, soLuong, donGia
+    FROM LICH_SU_KHO
+    ORDER BY maNguyenLieu, maLichSu;
+
+OPEN curSoKho;
+FETCH NEXT FROM curSoKho INTO @maNl, @maLs, @loai, @sl, @gia;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    IF @nlHienTai IS NULL OR @maNl <> @nlHienTai
+    BEGIN
+        IF @nlHienTai IS NOT NULL
+            UPDATE NGUYEN_LIEU SET giaVonBinhQuan = ROUND(@giaVon, 2) WHERE maNguyenLieu = @nlHienTai;
+        SET @nlHienTai = @maNl;
+        SET @ton = 0;
+        SET @giaVon = 0;
+    END
+
+    IF @loai = 'NHAP'
+    BEGIN
+        SET @giaVon = CASE WHEN @ton <= 0 THEN ISNULL(@gia, 0)
+                           ELSE (CAST(@ton AS FLOAT) * @giaVon + CAST(@sl AS FLOAT) * ISNULL(@gia, 0))
+                                / CAST(@ton + @sl AS FLOAT) END;
+    END
+    ELSE
+    BEGIN
+        UPDATE LICH_SU_KHO SET donGia = ROUND(@giaVon, 2) WHERE maLichSu = @maLs;
+    END
+
+    SET @ton = @ton + @sl;
+    FETCH NEXT FROM curSoKho INTO @maNl, @maLs, @loai, @sl, @gia;
+END
+IF @nlHienTai IS NOT NULL
+    UPDATE NGUYEN_LIEU SET giaVonBinhQuan = ROUND(@giaVon, 2) WHERE maNguyenLieu = @nlHienTai;
+CLOSE curSoKho;
+DEALLOCATE curSoKho;
+
+-- Nguyên liệu chưa có biến động nào: giá vốn = giá nhập gần nhất
+UPDATE NGUYEN_LIEU SET giaVonBinhQuan = ISNULL(giaNhapGanNhat, 0)
+WHERE NOT EXISTS (SELECT 1 FROM LICH_SU_KHO l WHERE l.maNguyenLieu = NGUYEN_LIEU.maNguyenLieu);
+
+-- 10.8 Giá vốn 1 phần của từng dòng hóa đơn = SUM(định lượng x giá xuất kho của hóa đơn đó)
+UPDATE ct SET giaVon = x.giaVon
+FROM CHI_TIET_HOA_DON ct
+CROSS APPLY (
+    SELECT ROUND(SUM(CAST(dl.soLuongCan AS FLOAT) * l.donGia), 0) AS giaVon
+    FROM DINH_LUONG dl
+    JOIN LICH_SU_KHO l ON l.maChungTu = ct.maHoaDon AND l.maNguyenLieu = dl.maNguyenLieu AND l.loai = 'XUAT_BAN'
+    WHERE dl.maMon = ct.maMon
+) x;
+
+-- 10.9 Tồn kho = tổng sổ kho; giá nhập gần nhất = giá của phiếu nhập cuối
+UPDATE nl SET soLuongTon = s.tong
+FROM NGUYEN_LIEU nl
+JOIN (SELECT maNguyenLieu, SUM(soLuong) AS tong FROM LICH_SU_KHO GROUP BY maNguyenLieu) s
+    ON s.maNguyenLieu = nl.maNguyenLieu;
+
+UPDATE nl SET giaNhapGanNhat = g.donGiaNhap
+FROM NGUYEN_LIEU nl
+CROSS APPLY (
+    SELECT TOP 1 ct.donGiaNhap
+    FROM CHI_TIET_PHIEU_NHAP ct
+    JOIN PHIEU_NHAP_HANG pn ON pn.maPhieuNhap = ct.maPhieuNhap
+    WHERE ct.maNguyenLieu = nl.maNguyenLieu
+    ORDER BY pn.ngayNhap DESC, ct.maChiTiet DESC
+) g;
+
+-- 10.10 Đối soát: tồn kho = SUM(sổ kho) = tồn cuối kỳ mong muốn; sai là dừng với lỗi
+DECLARE @soDongSoKho INT = (SELECT COUNT(*) FROM LICH_SU_KHO);
+IF EXISTS (
+        SELECT 1
+        FROM NGUYEN_LIEU nl
+        LEFT JOIN (SELECT maNguyenLieu, SUM(soLuong) AS tong FROM LICH_SU_KHO GROUP BY maNguyenLieu) s
+            ON s.maNguyenLieu = nl.maNguyenLieu
+        JOIN #MucTieu m ON m.maNguyenLieu = nl.maNguyenLieu
+        WHERE ISNULL(nl.soLuongTon, 0) <> ISNULL(s.tong, 0)
+           OR ISNULL(nl.soLuongTon, 0) <> m.tonCuoi)
+BEGIN
+    RAISERROR(N'Đối soát kho THẤT BẠI: tồn kho không khớp sổ kho LICH_SU_KHO.', 16, 1);
+END
+ELSE
+BEGIN
+    PRINT N'Đối soát kho: tồn kho khớp sổ kho (' + CAST(@soDongSoKho AS NVARCHAR(10)) + N' dòng).';
+END
+
+DROP TABLE #BienDong;
+DROP TABLE #MucTieu;
+DROP TABLE #DauKy;
 GO
 
 PRINT N'Đã nạp xong dữ liệu mẫu RestaurantCRM.';

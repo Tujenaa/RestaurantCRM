@@ -17,7 +17,7 @@ namespace RestaurantCRM.AdminApp.Services
 
         public BackupService()
         {
-            _http = new HttpClient { BaseAddress = new Uri(ApiConfig.BaseUrl) };
+            _http = ApiHttp.Create();
             _http.Timeout = TimeSpan.FromMinutes(5); // Backup/Restore có thể tốn thời gian
         }
 

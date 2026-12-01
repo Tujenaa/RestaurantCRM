@@ -24,10 +24,8 @@ namespace RestaurantCRM.AdminApp.Controls
         public Label[] KpiLabels;            // nhãn dạng "Tiêu đề: giá trị" -> thẻ KPI
         public Control KpiHost;              // hoặc khối KPI có sẵn (TableLayoutPanel...)
         public TextBox Search;
-        public Label SearchIcon;
         public string SearchPlaceholder = "Tìm kiếm...";
         public FilterSpec[] Filters;
-        public Control[] FilterExtras;       // control khác trên hàng lọc
         public Label CountLabel;
         public DataGridView Grid;
         public Button[] SecondaryActions;    // nút dưới bảng (Sửa, Chi tiết...)
@@ -60,15 +58,13 @@ namespace RestaurantCRM.AdminApp.Controls
             form.SuspendLayout();
 
             // 1. Tháo các control cần giữ khỏi container cũ
-            var keep = new List<Control>();
-            Action<Control> take = c => { if (c != null) { c.Parent?.Controls.Remove(c); keep.Add(c); } };
+            Action<Control> take = c => { if (c != null) c.Parent?.Controls.Remove(c); };
             take(spec.Title); take(spec.Subtitle); take(spec.Search); take(spec.CountLabel); take(spec.Grid);
             take(spec.FooterInfo); take(spec.KpiHost); take(spec.SidePanel);
             if (spec.HeaderActions != null) foreach (var c in spec.HeaderActions) take(c);
             if (spec.PrimaryActions != null) foreach (var c in spec.PrimaryActions) take(c);
             if (spec.SecondaryActions != null) foreach (var c in spec.SecondaryActions) take(c);
             if (spec.DangerActions != null) foreach (var c in spec.DangerActions) take(c);
-            if (spec.FilterExtras != null) foreach (var c in spec.FilterExtras) take(c);
             if (spec.Filters != null) foreach (var f in spec.Filters) take(f.Combo);
             if (spec.KpiLabels != null) foreach (var l in spec.KpiLabels) take(l);
 
@@ -148,7 +144,7 @@ namespace RestaurantCRM.AdminApp.Controls
             {
                 int n = spec.KpiLabels.Length;
                 bool fixedSlots = spec.KpiSlots > n;
-                var tl = new TableLayoutPanel { Dock = DockStyle.Top, Height = 84, ColumnCount = fixedSlots ? n + 1 : n, RowCount = 1, BackColor = ThemeManager.Bg, Margin = new Padding(0), Padding = new Padding(0) };
+                var tl = new TableLayoutPanel { Dock = DockStyle.Top, Height = 96, ColumnCount = fixedSlots ? n + 1 : n, RowCount = 1, BackColor = ThemeManager.Bg, Margin = new Padding(0), Padding = new Padding(0) };
                 tl.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
                 for (int i = 0; i < n; i++)
                 {
@@ -173,7 +169,7 @@ namespace RestaurantCRM.AdminApp.Controls
             }
             else if (spec.KpiHost != null)
             {
-                var host = new Panel { Dock = DockStyle.Top, Height = 84, BackColor = ThemeManager.Bg };
+                var host = new Panel { Dock = DockStyle.Top, Height = 96, BackColor = ThemeManager.Bg };
                 spec.KpiHost.Dock = DockStyle.Fill;
                 spec.KpiHost.Margin = new Padding(0);
                 spec.KpiHost.Padding = new Padding(0);
@@ -185,7 +181,7 @@ namespace RestaurantCRM.AdminApp.Controls
             // 5. Thẻ trắng chứa bảng
             var card = NewCard();
             card.Dock = DockStyle.Fill;
-            card.Padding = new Padding(16, 6, 16, 10);
+            card.Padding = new Padding(16, 10, 16, 18);
 
             var filterRow = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.White };
             var flow = new FlowLayoutPanel
@@ -241,14 +237,6 @@ namespace RestaurantCRM.AdminApp.Controls
                     filterRow.Controls.Add(f.Combo);
                     filterCombos.Add(f.Combo);
                 }
-            if (spec.FilterExtras != null)
-                foreach (var c in spec.FilterExtras)
-                {
-                    var b = c as Button;
-                    if (b != null) { ButtonSkin.SetKind(b, ButtonSkin.Kind.Secondary); FitButton(b); }
-                    c.Margin = new Padding(0, 0, 8, 4);
-                    flow.Controls.Add(c);
-                }
 
             // Nút "Đặt lại" tự động hiện khi đang có từ khóa tìm kiếm hoặc bộ lọc nâng cao đang bật
             // (chế độ nút "Bộ lọc" không cần: đã có "Đặt lại" trong menu, ✕ trên chip và trong ô tìm kiếm)
@@ -281,9 +269,19 @@ namespace RestaurantCRM.AdminApp.Controls
             if (spec.CountLabel != null)
             {
                 var cl = spec.CountLabel;
-                cl.AutoSize = false; cl.Dock = DockStyle.Right; cl.Width = 155;
+                cl.AutoSize = false; cl.Dock = DockStyle.Right; cl.Width = 120;
                 cl.TextAlign = ContentAlignment.TopRight; cl.Padding = new Padding(0, 12, 2, 0);
                 cl.Font = new Font(ThemeManager.FontFamily, 8.5F); cl.ForeColor = ThemeManager.Muted; cl.BackColor = Color.White;
+                Action fitCount = () =>
+                {
+                    if (cl.IsDisposed) return;
+                    int w = string.IsNullOrEmpty(cl.Text) ? 10
+                        : TextRenderer.MeasureText(cl.Text, cl.Font, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + 14;
+                    int target = Math.Max(70, Math.Min(210, w));
+                    if (Math.Abs(cl.Width - target) > 2) cl.Width = target;
+                };
+                fitCount();
+                cl.TextChanged += (s, e) => fitCount();
                 filterRow.Controls.Add(cl);
                 cl.BringToFront();
                 flow.BringToFront();
@@ -417,10 +415,26 @@ namespace RestaurantCRM.AdminApp.Controls
                 side = NewCard();
                 side.Dock = DockStyle.Right;
                 side.Width = Math.Max(spec.SideWidth, spec.SidePanel.Width + 8 * 2 + 40 + 4);
-                side.Padding = new Padding(16, 12, 16, 12);
+                side.Padding = new Padding(16, 12, 16, 18);
                 spec.SidePanel.Dock = DockStyle.Fill;
                 spec.SidePanel.BackColor = Color.White;
                 side.Controls.Add(spec.SidePanel);
+
+                if (spec.SidePanel is DetailSidePanel)
+                {
+                    int baseSideW = side.Width;
+                    Action fitSide = () =>
+                    {
+                        if (side.IsDisposed || form.IsDisposed) return;
+                        int avail = form.ClientSize.Width - form.Padding.Horizontal;
+                        if (avail <= 0) return;
+                        int target = Math.Max(baseSideW, Math.Min(460, (int)(avail * 0.37)));
+                        target = Math.Min(target, Math.Max(310, avail - 420));
+                        if (Math.Abs(side.Width - target) > 2) side.Width = target;
+                    };
+                    fitSide();
+                    form.Resize += (s, e) => fitSide();
+                }
             }
 
             // 7. Lắp vào form theo thứ tự trên -> dưới

@@ -22,6 +22,27 @@ public class CartItemErrorDetailDto
     public string? LyDo { get; set; }
 }
 
+public class CartPreviewApiResponse
+{
+    public double TongTienHang { get; set; }
+    public double TienGiamVoucher { get; set; }
+    public double TongThanhToan { get; set; }
+    public bool VoucherHopLe { get; set; }
+    public string? ThongBaoVoucher { get; set; }
+    public List<CartPreviewItemApiResponse> ChiTiet { get; set; } = new();
+}
+
+public class CartPreviewItemApiResponse
+{
+    public string MaMon { get; set; } = "";
+    public int SoLuong { get; set; }
+    public int SoLuongDuocGiam { get; set; }
+    public double DonGiaGoc { get; set; }
+    public double DonGiaSauGiam { get; set; }
+    public double TienGiamMon { get; set; }
+    public double ThanhTien { get; set; }
+}
+
 public class GioHangService
 {
     private const string CartKey = "customer-cart-v1";
@@ -229,11 +250,13 @@ public class GioHangService
             {
                 it.KhaDung = false;
                 it.TrangThaiMon = "Ngừng kinh doanh";
+                it.SoLuongToiDa = 0;
             }
             else
             {
                 it.KhaDung = dish.ConHang;
                 it.TrangThaiMon = dish.ConHang ? null : (dish.NgungKinhDoanh ? "Ngừng kinh doanh" : "Hết hàng");
+                it.SoLuongToiDa = dish.ConHang ? Math.Min(99, Math.Max(0, dish.SoLuong)) : 0;
                 it.DonGiaGoc = dish.DonGia;
                 it.DonGiaSauGiam = (dish.DonGiaSauGiam > 0 && dish.DonGiaSauGiam < dish.DonGia) ? dish.DonGiaSauGiam : dish.DonGia;
                 it.DonGia = it.DonGiaSauGiam;
@@ -243,7 +266,63 @@ public class GioHangService
                     it.MaLoaiMon = dish.MaLoaiMon;
             }
         }
-        return BuildCart(session, cart);
+        var model = BuildCart(session, cart);
+
+        // Luôn đồng bộ phân bổ quỹ suất ưu đãi (Per-unit) và tiền giảm voucher (kèm chốt chặn giá vốn BOM) từ Server
+        if (model.ItemsDaChon.Count > 0)
+        {
+            var preview = await PreviewCartTotalsAsync(model.ItemsDaChon, model.MaVoucher);
+            if (preview != null)
+            {
+                if (preview.ChiTiet != null && preview.ChiTiet.Count > 0)
+                {
+                    foreach (var line in preview.ChiTiet)
+                    {
+                        var target = model.ItemsDaChon.FirstOrDefault(x =>
+                            string.Equals(x.MaMon, line.MaMon, StringComparison.OrdinalIgnoreCase));
+                        if (target != null)
+                        {
+                            target.DonGiaGoc = (decimal)line.DonGiaGoc;
+                            target.DonGiaSauGiam = (decimal)line.DonGiaSauGiam;
+                            target.SoLuongDuocGiam = line.SoLuongDuocGiam;
+                            target.TienGiamServer = (decimal)line.TienGiamMon;
+                            target.ThanhTienServer = (decimal)line.ThanhTien;
+                        }
+                    }
+                }
+
+                model.GiamGia = (!string.IsNullOrWhiteSpace(model.MaVoucher) && preview.VoucherHopLe)
+                    ? (decimal)preview.TienGiamVoucher
+                    : 0m;
+            }
+        }
+
+        return model;
+    }
+
+    private async Task<CartPreviewApiResponse?> PreviewCartTotalsAsync(IReadOnlyList<GioHangItemViewModel> items, string? voucherCode)
+    {
+        if (items == null || items.Count == 0) return null;
+        try
+        {
+            var client = _httpClientFactory.CreateClient("ApiClient");
+            var payload = new
+            {
+                MaKmvoucher = string.IsNullOrWhiteSpace(voucherCode) ? null : voucherCode.Trim(),
+                Items = items.Select(i => new { MaMon = i.MaMon, SoLuong = i.SoLuong }).ToList()
+            };
+            var response = await client.PostAsJsonAsync("/api/HoaDon/TinhTienGioHang", payload);
+            if (response.IsSuccessStatusCode)
+            {
+                var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+                return await response.Content.ReadFromJsonAsync<CartPreviewApiResponse>(options);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Không thể gọi API /api/HoaDon/TinhTienGioHang để đồng bộ tiền giảm giá.");
+        }
+        return null;
     }
 
     public void SetSelected(ISession session, string maMon, bool chon)
@@ -287,19 +366,24 @@ public class GioHangService
         }
     }
 
-    public void Add(ISession session, string maMon, int quantity)
+    public async Task<(bool Success, string Message)> AddAsync(ISession session, string maMon, int quantity)
     {
-        var dish = _monAnService.Find(maMon);
-        if (dish is null || !dish.ConHang) return;
+        var dish = await _monAnService.GetByIdAsync(maMon);
+        if (dish is null || !dish.ConHang || dish.SoLuong <= 0)
+        {
+            return (false, "Món ăn hiện đã hết hàng hoặc ngừng phục vụ.");
+        }
+
         var cart = Get(session).Items;
-        var item = cart.FirstOrDefault(x => x.MaMon == maMon);
-        int maxQty = dish.SoLuong > 0 ? Math.Min(99, dish.SoLuong) : 99;
+        var item = cart.FirstOrDefault(x => string.Equals(x.MaMon, maMon, StringComparison.OrdinalIgnoreCase));
+        int maxQty = Math.Min(99, dish.SoLuong);
 
         decimal donGiaGoc = dish.DonGia;
         decimal donGiaSauGiam = (dish.DonGiaSauGiam > 0 && dish.DonGiaSauGiam < dish.DonGia) ? dish.DonGiaSauGiam : dish.DonGia;
 
         if (item is null)
         {
+            int addedQty = Math.Clamp(quantity, 1, maxQty);
             cart.Add(new GioHangItemViewModel
             {
                 MaMon = dish.MaMon,
@@ -309,21 +393,33 @@ public class GioHangService
                 DonGiaGoc = donGiaGoc,
                 DonGiaSauGiam = donGiaSauGiam,
                 DonGia = donGiaSauGiam,
-                SoLuong = Math.Clamp(quantity, 1, maxQty),
+                SoLuong = addedQty,
                 DuocChon = true
             });
+            Save(session, cart);
+            return quantity > maxQty
+                ? (true, $"Món '{dish.TenMon}' chỉ còn tối đa {maxQty} phần, đã thêm {addedQty} phần vào giỏ hàng.")
+                : (true, "Đã thêm món vào giỏ hàng.");
         }
         else
         {
+            if (item.SoLuong >= maxQty)
+            {
+                return (false, $"Món '{dish.TenMon}' hiện chỉ còn tối đa {maxQty} phần.");
+            }
             if (string.IsNullOrWhiteSpace(item.DuongDanAnh) || item.DuongDanAnh == "/images/default.jpg")
                 item.DuongDanAnh = dish.DuongDanAnh;
             item.DonGiaGoc = donGiaGoc;
             item.DonGiaSauGiam = donGiaSauGiam;
             item.DonGia = donGiaSauGiam;
-            item.SoLuong = Math.Min(maxQty, item.SoLuong + Math.Clamp(quantity, 1, maxQty));
+            int requested = item.SoLuong + Math.Clamp(quantity, 1, maxQty);
+            item.SoLuong = Math.Min(maxQty, requested);
             item.DuocChon = true;
+            Save(session, cart);
+            return requested > maxQty
+                ? (true, $"Món '{dish.TenMon}' chỉ còn tối đa {maxQty} phần, đã cập nhật số lượng tối đa trong giỏ hàng.")
+                : (true, "Đã thêm món vào giỏ hàng.");
         }
-        Save(session, cart);
     }
 
     public void Remove(ISession session, string maMon, string? customerId = null)
@@ -355,30 +451,45 @@ public class GioHangService
         }
     }
 
-    public void SetQuantity(ISession session, string maMon, int quantity)
+    public async Task<(bool Success, string? Message)> SetQuantityAsync(ISession session, string maMon, int quantity)
     {
-        if (string.IsNullOrWhiteSpace(maMon)) return;
+        if (string.IsNullOrWhiteSpace(maMon)) return (false, null);
         var cart = Get(session).Items;
         var item = cart.FirstOrDefault(x => string.Equals(x.MaMon, maMon, StringComparison.OrdinalIgnoreCase));
-        if (item is not null)
+        if (item is null) return (false, null);
+
+        if (quantity <= 0)
         {
-            var dish = _monAnService.Find(maMon);
-            int maxQty = (dish != null && dish.SoLuong > 0) ? Math.Min(99, dish.SoLuong) : 99;
-            if (quantity <= 0)
+            cart.Remove(item);
+            if (cart.Count == 0)
             {
-                cart.Remove(item);
-                if (cart.Count == 0)
-                {
-                    Clear(session);
-                    return;
-                }
+                Clear(session);
+                return (true, null);
             }
-            else
-            {
-                item.SoLuong = Math.Min(quantity, maxQty);
-            }
+            Save(session, cart);
+            return (true, null);
         }
+
+        var dish = await _monAnService.GetByIdAsync(maMon);
+        if (dish is null || !dish.ConHang || dish.SoLuong <= 0)
+        {
+            return (false, $"Món '{item.TenMon}' hiện đã hết hàng hoặc ngừng phục vụ.");
+        }
+
+        int maxQty = Math.Min(99, dish.SoLuong);
+        if (quantity > maxQty)
+        {
+            item.SoLuong = maxQty;
+            Save(session, cart);
+            var msg = dish.SoLuong > 99
+                ? $"Mỗi món chỉ được đặt tối đa {maxQty} phần trong một đơn hàng."
+                : $"Món '{dish.TenMon}' hiện chỉ còn tối đa {maxQty} phần.";
+            return (false, msg);
+        }
+
+        item.SoLuong = quantity;
         Save(session, cart);
+        return (true, null);
     }
 
     public async Task<List<VoucherViewModel>> GetAvailableVouchersAsync()
@@ -423,8 +534,9 @@ public class GioHangService
 
         if (selectedItems.Count == 0)
         {
-            session.SetString(VoucherKey, clean);
-            return (true, $"Đã lưu mã {clean}. Hãy chọn món ăn trong giỏ để nhận ưu đãi!", 0m);
+            session.Remove(VoucherKey);
+            session.Remove(VoucherInfoKey);
+            return (false, "Vui lòng chọn ít nhất 1 món trong giỏ hàng trước khi áp dụng mã ưu đãi.", 0m);
         }
 
         try
@@ -463,8 +575,20 @@ public class GioHangService
                         MaMon = apiResult.MaMon
                     };
 
-                    // API không biết giỏ hàng -> tự tính giảm giá theo đúng phạm vi áp dụng
+                    // Đồng bộ mức giảm thực tế từ Server (bao gồm chốt chặn giá vốn BOM & làm tròn)
                     var realDiscount = ComputeScopedDiscount(voucherInfo, subtotal);
+                    var preview = await PreviewCartTotalsAsync(selectedItems, savedCode);
+                    if (preview != null)
+                    {
+                        if (!preview.VoucherHopLe)
+                        {
+                            session.Remove(VoucherKey);
+                            session.Remove(VoucherInfoKey);
+                            return (false, preview.ThongBaoVoucher ?? BuildNotApplicableMessage(voucherInfo, subtotal), 0m);
+                        }
+                        realDiscount = (decimal)preview.TienGiamVoucher;
+                    }
+
                     if (realDiscount <= 0)
                     {
                         session.Remove(VoucherKey);
@@ -526,13 +650,14 @@ public class GioHangService
 
                 return (true, null);
             }
+
+            return (false, "Không thể kiểm tra tồn kho lúc này, vui lòng thử lại sau.");
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Không thể kết nối đến API /api/HoaDon/KiemTraGioHang.");
+            return (false, "Không thể kiểm tra tồn kho lúc này, vui lòng thử lại sau.");
         }
-
-        return (true, null);
     }
 
     private decimal CalculateDiscountForCart(ISession session, decimal subtotal)

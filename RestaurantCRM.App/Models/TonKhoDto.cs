@@ -39,6 +39,13 @@ namespace RestaurantCRM.AdminApp.Models {
         [JsonPropertyName("soLuongTon")]
         public decimal SoLuongTon { get; set; }
 
+        [JsonPropertyName("giaVonBinhQuan")]
+        public decimal GiaVonBinhQuan { get; set; }
+
+        /// <summary>Tồn tối thiểu: còn hàng mà tồn &lt;= mức này thì API trả CanhBao = "SapHet".</summary>
+        [JsonPropertyName("tonToiThieu")]
+        public decimal TonToiThieu { get; set; }
+
         [JsonPropertyName("trangThai")]
         public string TrangThai { get; set; }
 

@@ -16,10 +16,6 @@
                 var pt = Math.Round((1 - (Model.DonGiaSauGiam / Model.DonGia)) * 100);
                 <span class="badge badge-sale">Giảm @pt%</span>
             }
-            @if (!string.IsNullOrWhiteSpace(Model.Tag))
-            {
-                <span class="badge badge-tag">@Model.Tag</span>
-            }
             <span class="badge @Model.TrangThaiBadgeClass">
                 <span class="badge-dot"></span>@Model.TrangThaiHienThi
             </span>

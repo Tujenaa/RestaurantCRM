@@ -121,10 +121,16 @@ namespace RestaurantCRM.API.Controllers
 
             if (hasDonInvoice || hasLoaiInvoice || hasSpInvoice)
             {
-                ct.NgayKetThuc = today.AddDays(-1);
+                var ngayKetThuc = today.AddDays(-1);
+                ct.NgayKetThuc = ngayKetThuc;
+                if (ct.NgayBatDau.HasValue && ct.NgayBatDau.Value > ngayKetThuc)
+                {
+                    ct.NgayBatDau = ngayKetThuc;
+                }
                 if (!string.IsNullOrEmpty(ct.TenChuongTrinh) && !ct.TenChuongTrinh.StartsWith("[ĐÃ DỪNG]"))
                 {
-                    ct.TenChuongTrinh = "[ĐÃ DỪNG] " + ct.TenChuongTrinh;
+                    var tenMoi = "[ĐÃ DỪNG] " + ct.TenChuongTrinh;
+                    ct.TenChuongTrinh = tenMoi.Length > 150 ? tenMoi.Substring(0, 150) : tenMoi;
                 }
 
                 await _service.SaveChangesAsync();
@@ -174,8 +180,7 @@ namespace RestaurantCRM.API.Controllers
                     v.TienGiam,
                     v.GiaTriDonToiThieu,
                     v.GiamToiDa,
-                    v.SoLuongToiThieu,
-                    v.ChoPhepCongDon
+                    v.SoLuongToiThieu
                 })
                 .ToListAsync();
 
@@ -203,7 +208,6 @@ namespace RestaurantCRM.API.Controllers
                 MaMon = (string?)null,
                 TenMon = (string?)null,
                 v.SoLuongToiThieu,
-                ChoPhepCongDon = v.ChoPhepCongDon ?? true,
                 HinhThuc = v.PhanTramGiam.HasValue ? $"Giảm {v.PhanTramGiam.Value}%" : $"Giảm {(v.TienGiam ?? 0):N0} đ"
             });
 
@@ -221,7 +225,7 @@ namespace RestaurantCRM.API.Controllers
                     TenChuongTrinh = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.TenChuongTrinh : "",
                     NgayBatDau = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayBatDau : null,
                     NgayKetThuc = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayKetThuc : null,
-                    SoLuongDaDung = v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count(),
+                    SoLuongDaDung = v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0),
                     SoLuongToiDa = v.SoLuongToiThieu,
                     IsDeleted = v.MaVoucher != null && v.MaVoucher.StartsWith("[DA_HUY]_"),
                     v.PhanTramGiam,
@@ -230,8 +234,7 @@ namespace RestaurantCRM.API.Controllers
                     v.GiamToiDa,
                     v.MaLoaiMon,
                     TenLoaiMon = v.MaLoaiMonNavigation != null ? v.MaLoaiMonNavigation.TenLoaiMon : null,
-                    v.SoLuongToiThieu,
-                    v.ChoPhepCongDon
+                    v.SoLuongToiThieu
                 })
                 .ToListAsync();
 
@@ -259,7 +262,6 @@ namespace RestaurantCRM.API.Controllers
                 MaMon = (string?)null,
                 TenMon = (string?)null,
                 v.SoLuongToiThieu,
-                ChoPhepCongDon = v.ChoPhepCongDon ?? true,
                 HinhThuc = v.GiaTriDonToiThieu.HasValue && v.GiaTriDonToiThieu.Value > 0
                     ? $"Giảm {(v.PhanTramGiam.HasValue ? $"{v.PhanTramGiam.Value}%" : $"{(v.TienGiam ?? 0):N0} đ")} nhóm {v.TenLoaiMon ?? v.MaLoaiMon} (món ≥ {v.GiaTriDonToiThieu.Value:N0} đ)"
                     : $"Giảm {(v.PhanTramGiam.HasValue ? $"{v.PhanTramGiam.Value}%" : $"{(v.TienGiam ?? 0):N0} đ")} nhóm {v.TenLoaiMon ?? v.MaLoaiMon}"
@@ -280,7 +282,7 @@ namespace RestaurantCRM.API.Controllers
                     TenChuongTrinh = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.TenChuongTrinh : "",
                     NgayBatDau = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayBatDau : null,
                     NgayKetThuc = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayKetThuc : null,
-                    SoLuongDaDung = v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count(),
+                    SoLuongDaDung = v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0),
                     SoLuongToiDa = v.SoLuongToiThieu,
                     IsDeleted = v.MaVoucher != null && v.MaVoucher.StartsWith("[DA_HUY]_"),
                     v.PhanTramGiam,
@@ -288,8 +290,7 @@ namespace RestaurantCRM.API.Controllers
                     v.GiamToiDa,
                     v.MaMon,
                     TenMon = v.MaMonNavigation != null ? v.MaMonNavigation.TenMon : null,
-                    v.SoLuongToiThieu,
-                    v.ChoPhepCongDon
+                    v.SoLuongToiThieu
                 })
                 .ToListAsync();
 
@@ -317,7 +318,6 @@ namespace RestaurantCRM.API.Controllers
                 v.MaMon,
                 v.TenMon,
                 v.SoLuongToiThieu,
-                ChoPhepCongDon = v.ChoPhepCongDon ?? true,
                 HinhThuc = $"Giảm {(v.PhanTramGiam.HasValue ? $"{v.PhanTramGiam.Value}%" : $"{(v.TienGiam ?? 0):N0} đ")} món {v.TenMon ?? v.MaMon}"
             });
 
@@ -345,8 +345,14 @@ namespace RestaurantCRM.API.Controllers
             if (existsDon || existsLoai || existsSp)
                 return BadRequest($"Mã voucher '{maVoucherUpper}' đã tồn tại trong hệ thống. Vui lòng đặt mã khác.");
 
+            if (req.LoaiGiam != "%" && req.LoaiGiam != "VND")
+                return BadRequest("Loại giảm giá phải là '%' hoặc 'VND'.");
+
             if (req.GiaTriGiam <= 0)
                 return BadRequest("Giá trị giảm giá phải lớn hơn 0.");
+
+            if (req.LoaiGiam == "%" && req.GiaTriGiam > 100)
+                return BadRequest("Phần trăm giảm giá không được vượt quá 100%.");
 
             if (req.LoaiGiam == "%" && (!req.GiamToiDa.HasValue || req.GiamToiDa.Value <= 0))
                 return BadRequest("Vui lòng nhập mức giảm tối đa (VNĐ) lớn hơn 0 khi giảm theo phần trăm.");
@@ -376,11 +382,11 @@ namespace RestaurantCRM.API.Controllers
 
                 if (monCheck != null && monCheck.DonGia.HasValue)
                 {
-                    double giaVon = Math.Round(monCheck.DinhLuong.Sum(dl => (double)dl.SoLuongCan * (dl.MaNguyenLieuNavigation?.GiaNhapGanNhat ?? 0)), 0);
+                    double giaVon = Math.Round(RestaurantCRM.API.Services.KhoService.GiaVonMon(monCheck.DinhLuong), 0);
                     double donGia = monCheck.DonGia.Value;
                     double tienGiam = req.LoaiGiam == "%"
                         ? ((req.GiamToiDa.HasValue && req.GiamToiDa.Value > 0) ? Math.Min(donGia * req.GiaTriGiam / 100.0, req.GiamToiDa.Value) : donGia * req.GiaTriGiam / 100.0)
-                        : (req.GiamToiDa.HasValue && req.GiamToiDa.Value > 0 ? req.GiamToiDa.Value : req.GiaTriGiam);
+                        : req.GiaTriGiam;
                     double sauGiam = Math.Max(0, donGia - tienGiam);
                     if (giaVon > 0 && sauGiam < giaVon)
                     {
@@ -395,10 +401,9 @@ namespace RestaurantCRM.API.Controllers
                     MaMon = req.MaMon!,
                     MaVoucher = maVoucherUpper,
                     PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null,
-                    TienGiam = req.LoaiGiam == "VND" ? (req.GiamToiDa > 0 ? req.GiamToiDa : req.GiaTriGiam) : null,
-                    GiamToiDa = req.GiamToiDa > 0 ? req.GiamToiDa : null,
-                    SoLuongToiThieu = req.SoLuongToiThieu.Value,
-                    ChoPhepCongDon = req.ChoPhepCongDon ?? true
+                    TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null,
+                    GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null,
+                    SoLuongToiThieu = req.SoLuongToiThieu.Value
                 };
 
                 _service.Add(voucherSp);
@@ -415,10 +420,9 @@ namespace RestaurantCRM.API.Controllers
                     MaVoucher = maVoucherUpper,
                     GiaTriDonToiThieu = req.GiaTriDonToiThieu.Value,
                     PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null,
-                    TienGiam = req.LoaiGiam == "VND" ? (req.GiamToiDa > 0 ? req.GiamToiDa : req.GiaTriGiam) : null,
-                    GiamToiDa = req.GiamToiDa > 0 ? req.GiamToiDa : null,
-                    SoLuongToiThieu = req.SoLuongToiThieu.Value,
-                    ChoPhepCongDon = req.ChoPhepCongDon ?? true
+                    TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null,
+                    GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null,
+                    SoLuongToiThieu = req.SoLuongToiThieu.Value
                 };
 
                 _service.Add(voucherLoai);
@@ -434,10 +438,9 @@ namespace RestaurantCRM.API.Controllers
                     MaVoucher = maVoucherUpper,
                     GiaTriDonToiThieu = req.GiaTriDonToiThieu.Value,
                     PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null,
-                    TienGiam = req.LoaiGiam == "VND" ? (req.GiamToiDa > 0 ? req.GiamToiDa : req.GiaTriGiam) : null,
-                    GiamToiDa = req.GiamToiDa > 0 ? req.GiamToiDa : null,
-                    SoLuongToiThieu = req.SoLuongToiThieu.Value,
-                    ChoPhepCongDon = req.ChoPhepCongDon ?? true
+                    TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null,
+                    GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null,
+                    SoLuongToiThieu = req.SoLuongToiThieu.Value
                 };
 
                 _service.Add(voucherDon);
@@ -449,8 +452,14 @@ namespace RestaurantCRM.API.Controllers
         [HttpPut("Voucher/{id}")]
         public async Task<IActionResult> UpdateVoucher(string id, [FromBody] VoucherCreateRequest req)
         {
+            if (req.LoaiGiam != "%" && req.LoaiGiam != "VND")
+                return BadRequest("Loại giảm giá phải là '%' hoặc 'VND'.");
+
             if (req.GiaTriGiam <= 0)
                 return BadRequest("Giá trị giảm giá phải lớn hơn 0.");
+
+            if (req.LoaiGiam == "%" && req.GiaTriGiam > 100)
+                return BadRequest("Phần trăm giảm giá không được vượt quá 100%.");
 
             if (req.LoaiGiam == "%" && (!req.GiamToiDa.HasValue || req.GiamToiDa.Value <= 0))
                 return BadRequest("Vui lòng nhập mức giảm tối đa (VNĐ) lớn hơn 0 khi giảm theo phần trăm.");
@@ -483,9 +492,9 @@ namespace RestaurantCRM.API.Controllers
                 }
 
                 vDon.PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null;
-                vDon.TienGiam = req.LoaiGiam == "VND" ? (req.GiamToiDa > 0 ? req.GiamToiDa : req.GiaTriGiam) : null;
+                vDon.TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null;
                 vDon.GiaTriDonToiThieu = req.GiaTriDonToiThieu.Value;
-                vDon.GiamToiDa = req.GiamToiDa > 0 ? req.GiamToiDa : null;
+                vDon.GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null;
                 vDon.SoLuongToiThieu = req.SoLuongToiThieu.Value;
 
                 await _service.SaveChangesAsync();
@@ -517,9 +526,9 @@ namespace RestaurantCRM.API.Controllers
                 if (!string.IsNullOrWhiteSpace(req.MaLoaiMon)) vLoai.MaLoaiMon = req.MaLoaiMon;
 
                 vLoai.PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null;
-                vLoai.TienGiam = req.LoaiGiam == "VND" ? (req.GiamToiDa > 0 ? req.GiamToiDa : req.GiaTriGiam) : null;
+                vLoai.TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null;
                 vLoai.GiaTriDonToiThieu = req.GiaTriDonToiThieu.Value;
-                vLoai.GiamToiDa = req.GiamToiDa > 0 ? req.GiamToiDa : null;
+                vLoai.GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null;
                 vLoai.SoLuongToiThieu = req.SoLuongToiThieu.Value;
 
                 await _service.SaveChangesAsync();
@@ -554,11 +563,11 @@ namespace RestaurantCRM.API.Controllers
 
                 if (monCheck != null && monCheck.DonGia.HasValue)
                 {
-                    double giaVon = Math.Round(monCheck.DinhLuong.Sum(dl => (double)dl.SoLuongCan * (dl.MaNguyenLieuNavigation?.GiaNhapGanNhat ?? 0)), 0);
+                    double giaVon = Math.Round(RestaurantCRM.API.Services.KhoService.GiaVonMon(monCheck.DinhLuong), 0);
                     double donGia = monCheck.DonGia.Value;
                     double tienGiam = req.LoaiGiam == "%"
                         ? ((req.GiamToiDa.HasValue && req.GiamToiDa.Value > 0) ? Math.Min(donGia * req.GiaTriGiam / 100.0, req.GiamToiDa.Value) : donGia * req.GiaTriGiam / 100.0)
-                        : (req.GiamToiDa.HasValue && req.GiamToiDa.Value > 0 ? req.GiamToiDa.Value : req.GiaTriGiam);
+                        : req.GiaTriGiam;
                     double sauGiam = Math.Max(0, donGia - tienGiam);
                     if (giaVon > 0 && sauGiam < giaVon)
                     {
@@ -567,8 +576,8 @@ namespace RestaurantCRM.API.Controllers
                 }
 
                 vSp.PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null;
-                vSp.TienGiam = req.LoaiGiam == "VND" ? (req.GiamToiDa > 0 ? req.GiamToiDa : req.GiaTriGiam) : null;
-                vSp.GiamToiDa = req.GiamToiDa > 0 ? req.GiamToiDa : null;
+                vSp.TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null;
+                vSp.GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null;
                 vSp.SoLuongToiThieu = req.SoLuongToiThieu.Value;
 
                 await _service.SaveChangesAsync();
@@ -590,7 +599,6 @@ namespace RestaurantCRM.API.Controllers
             {
                 if (vDon.HoaDon.Any())
                 {
-                    vDon.ChoPhepCongDon = false;
                     int daDung = vDon.HoaDon.Count(h => h.TrangThai != "Cancelled");
                     vDon.SoLuongToiThieu = Math.Max(1, daDung);
 
@@ -625,8 +633,7 @@ namespace RestaurantCRM.API.Controllers
             {
                 if (vLoai.ChiTietHoaDon.Any())
                 {
-                    vLoai.ChoPhepCongDon = false;
-                    int daDung = vLoai.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count();
+                    int daDung = vLoai.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0);
                     vLoai.SoLuongToiThieu = Math.Max(1, daDung);
 
                     if (!string.IsNullOrEmpty(vLoai.MaVoucher) && !vLoai.MaVoucher.StartsWith("[DA_HUY]_"))
@@ -660,8 +667,7 @@ namespace RestaurantCRM.API.Controllers
             {
                 if (vSp.ChiTietHoaDon.Any())
                 {
-                    vSp.ChoPhepCongDon = false;
-                    int daDung = vSp.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count();
+                    int daDung = vSp.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0);
                     vSp.SoLuongToiThieu = Math.Max(1, daDung);
 
                     if (!string.IsNullOrEmpty(vSp.MaVoucher) && !vSp.MaVoucher.StartsWith("[DA_HUY]_"))
@@ -704,7 +710,7 @@ namespace RestaurantCRM.API.Controllers
 
             var result = dishes.Select(m =>
             {
-                double giaVon = m.DinhLuong.Sum(dl => (double)dl.SoLuongCan * (dl.MaNguyenLieuNavigation?.GiaNhapGanNhat ?? 0));
+                double giaVon = RestaurantCRM.API.Services.KhoService.GiaVonMon(m.DinhLuong);
                 return new
                 {
                     m.MaMon,

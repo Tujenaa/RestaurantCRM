@@ -1,12 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Models;
 using RestaurantCRM.AdminApp.Services;
 
@@ -32,9 +30,11 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             .Add("Nhân viên", "NV", "Tìm theo nhân viên lập...", p => new[] { p.TenNhanVien, p.MaNhanVien })
             .Add("Ghi chú", "Ghi chú", "Tìm trong ghi chú...", p => new[] { p.GhiChu });
 
-        // 2 ô số liệu ở trên
+        // 4 ô số liệu ở trên
         private readonly Label _kTongPhieu = new Label { Text = "Tổng phiếu: —" };
-        private readonly Label _kTongGiaTri = new Label { Text = "Tổng giá trị: —" };
+        private readonly Label _kTongGiaTri = new Label { Text = "Tổng giá trị: —", Tag = ThemeManager.Green };
+        private readonly Label _kThangNay = new Label { Text = "Nhập tháng này: —", Tag = ThemeManager.Sky };
+        private readonly Label _kNhaCungCap = new Label { Text = "Nhà cung cấp: —", Tag = ThemeManager.Amber };
 
         // Khung chi tiết bên phải (click 1 lần vào dòng để xem)
         private readonly DetailSidePanel _side = new DetailSidePanel(
@@ -50,8 +50,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             dgvPhieuNhap.AllowUserToResizeColumns = true;
             SetupGridColumns();
 
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
-            var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            var httpClient = ApiHttp.Create();
             _pnService = new PhieuNhapService(httpClient);
 
             _cboNhaCungCap.Items.Add("Tất cả NCC");
@@ -79,16 +78,15 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             _cboThoiGian.SelectedIndexChanged += (s, e) => FilterData();
             _cboMucTien.SelectedIndexChanged += (s, e) => FilterData();
 
-            // Bố cục giống trang Phản hồi: danh sách bên trái, khung chi tiết bên phải, 2 ô số liệu ở trên
+            // Bố cục chuẩn: hàng KPI trải đều ở trên, danh sách và khung chi tiết ngang hàng nhau bên dưới
             PageKit.BuildListPage(this, new ListPageSpec
             {
                 Title = lblTieuDe,
                 Subtitle = lblSub,
                 HeaderActions = new Control[] { btnLamMoi },
                 PrimaryActions = new[] { btnTaoPhieuNhap },
-                KpiLabels = new[] { _kTongPhieu, _kTongGiaTri },
+                KpiLabels = new[] { _kTongPhieu, _kTongGiaTri, _kThangNay, _kNhaCungCap },
                 Search = txtTimKiem,
-                SearchIcon = lblTimKiem,
                 SearchPlaceholder = "Tìm mã phiếu, NCC, nhân viên, ghi chú...",
                 SearchScopes = _scopes,
                 Filters = new[]
@@ -100,9 +98,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
                 CountLabel = _lblCount,
                 Grid = dgvPhieuNhap,
                 SidePanel = _side,
-                SideWidth = 400,
-                SideFullHeight = true,
-                KpiSlots = 5
+                SideWidth = 380
             });
 
             // Nút "Chi tiết" nằm trong khung bên phải; double-click dòng vẫn mở hộp thoại chi tiết
@@ -115,16 +111,12 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
         }
 
         /// <summary>
-        /// Bảng hẹp vì có khung bên phải: Mã phiếu – Ngày nhập – Tổng tiền – Nhà cung cấp – Nhân viên.
-        /// Ghi chú xem trong hộp thoại "Chi tiết ↗".
+        /// Bảng gọn cân đối bên trái khung chi tiết: Mã phiếu – Ngày nhập – Tổng tiền – Nhà cung cấp – Nhân viên.
         /// </summary>
         private void SetupGridColumns()
         {
             dgvPhieuNhap.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvPhieuNhap.ScrollBars = ScrollBars.Vertical;
-
-            colMaNhanVien.Visible = false;
-            colGhiChu.Visible = false;
 
             colMaPhieu.DisplayIndex = 0;
             colNgayNhap.DisplayIndex = 1;
@@ -132,11 +124,14 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             colNhaCungCap.DisplayIndex = 3;
             colNhanVien.DisplayIndex = 4;
 
-            colMaPhieu.FillWeight = 16; colMaPhieu.MinimumWidth = 80;
-            colNgayNhap.FillWeight = 20; colNgayNhap.MinimumWidth = 110;
-            colTongTien.FillWeight = 18; colTongTien.MinimumWidth = 100;
-            colNhaCungCap.FillWeight = 26; colNhaCungCap.MinimumWidth = 110;
-            colNhanVien.FillWeight = 20; colNhanVien.MinimumWidth = 90;
+            colMaPhieu.FillWeight = 18; colMaPhieu.MinimumWidth = 96;
+            colNgayNhap.FillWeight = 21; colNgayNhap.MinimumWidth = 108;
+            colTongTien.FillWeight = 19; colTongTien.MinimumWidth = 102;
+            colNhaCungCap.FillWeight = 24; colNhaCungCap.MinimumWidth = 115;
+            colNhanVien.FillWeight = 18; colNhanVien.MinimumWidth = 95;
+
+            colNgayNhap.DefaultCellStyle.Format = "dd/MM/yy HH:mm";
+            colNgayNhap.DefaultCellStyle.NullValue = "—";
 
             colMaPhieu.DefaultCellStyle.Font = new System.Drawing.Font(ThemeManager.FontFamily, 9F, System.Drawing.FontStyle.Bold);
             colNhanVien.HeaderText = "Nhân Viên";
@@ -162,8 +157,17 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
                 _allPhieuNhap = await _pnService.GetAllAsync() ?? new List<PhieuNhapDto>();
                 _detailCache.Clear();
                 _sideMa = null;
+                DateTime today = DateTime.Today;
+                int phieuThangNay = _allPhieuNhap.Count(p => p.NgayNhap.HasValue && p.NgayNhap.Value.Month == today.Month && p.NgayNhap.Value.Year == today.Year);
+                int soNcc = _allPhieuNhap
+                    .Select(p => !string.IsNullOrWhiteSpace(p.MaNhaCungCap) ? p.MaNhaCungCap : p.TenNhaCungCap)
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Count();
                 _kTongPhieu.Text = "Tổng phiếu: " + _allPhieuNhap.Count.ToString("N0") + " phiếu";
                 _kTongGiaTri.Text = "Tổng giá trị: " + DetailSidePanel.Money(_allPhieuNhap.Sum(p => p.TongTien ?? 0m));
+                _kThangNay.Text = "Nhập tháng này: " + phieuThangNay.ToString("N0") + " phiếu";
+                _kNhaCungCap.Text = "Nhà cung cấp: " + soNcc.ToString("N0") + " NCC";
                 PopulateSupplierFilter();
                 FilterData(keep);
             }
@@ -328,7 +332,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             _side.SetTotals(
                 new[] { DetailSidePanel.Field("Số mặt hàng", chiTiet.Count.ToString("N0")) },
                 "Tổng giá trị", DetailSidePanel.Money(p.TongTien ?? chiTiet.Sum(c => c.ThanhTien)));
-            // Ghi chú / thông tin khác: xem trong hộp thoại "Chi tiết ↗"
         }
 
         private void txtTimKiem_TextChanged(object sender, EventArgs e)

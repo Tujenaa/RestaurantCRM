@@ -2,12 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Forms.NhaCungCap;
 using RestaurantCRM.AdminApp.Models;
 using RestaurantCRM.AdminApp.Services;
@@ -34,6 +32,9 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
         private readonly Label _lblCount = new Label { Text = "" };
         private bool _updatingFilterUnits = false;
 
+        // Nghiệp vụ sổ kho (tạo bằng code, không sửa Designer)
+        private readonly Button _btnKiemKe = CrmDialog.MakeButton("Kiểm kê", ButtonSkin.Kind.Secondary, 96);
+
         public KhoForm()
         {
             InitializeComponent();
@@ -50,8 +51,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             dgvKho.ScrollBars = ScrollBars.Both;
             dgvKho.DataSource = _bindingSource;
 
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
-            var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            var httpClient = ApiHttp.Create();
             _khoService = new KhoService(httpClient);
             _nguyenLieuService = new NguyenLieuService(httpClient);
             cboBoLoc.SelectedIndex = 0;
@@ -65,6 +65,10 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             _cboTrangThaiNhap.SelectedIndexChanged += (s, e) => FilterData(preserveSelection: false);
 
             SetupContextMenu();
+
+            _btnKiemKe.Click += async (s, e) => await MoKiemKeAsync(GetSelected()?.MaNguyenLieu);
+            var tip = new ToolTip();
+            tip.SetToolTip(_btnKiemKe, "Nhập số đếm thực tế, ghi điều chỉnh chênh lệch vào sổ kho (nhập sai, hao hụt, hư hỏng)");
 
             // 3. Tăng chu kỳ timer lên 15 giây và chỉ cập nhật khi dữ liệu có thay đổi thật sự
             _refreshTimer = new Timer { Interval = 15000 };
@@ -80,11 +84,10 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             {
                 Title = lblTieuDe,
                 Subtitle = lblSub,
-                HeaderActions = new Control[] { btnLamMoi, btnLapPhieuNhap },
+                HeaderActions = new Control[] { btnLamMoi, _btnKiemKe, btnLapPhieuNhap },
                 PrimaryActions = new[] { btnThemNguyenLieu },
                 KpiLabels = new[] { lblTongMon, lblDuHang, lblSapHet, lblHetHang },
                 Search = txtTimKiem,
-                SearchIcon = lblTimKiem,
                 SearchPlaceholder = "Tìm theo mã, tên nguyên liệu, đơn vị tính...",
                 SearchScopes = _scopes,
                 Filters = new[]
@@ -101,17 +104,24 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
         private void SetupContextMenu()
         {
             var contextMenu = new ContextMenuStrip();
-            var mnuQuanLyNL = new ToolStripMenuItem("🥕 Quản lý danh mục nguyên liệu", null, btnThemNguyenLieu_Click);
-            var mnuSua = new ToolStripMenuItem("✎ Sửa thông tin nguyên liệu", null, (s, e) => SuaNguyenLieu_Click(s, e));
+            var mnuQuanLyNL = new ToolStripMenuItem("Quản lý danh mục nguyên liệu", null, btnThemNguyenLieu_Click);
+            var mnuSua = new ToolStripMenuItem("Sửa thông tin nguyên liệu", null, (s, e) => SuaNguyenLieu_Click(s, e));
+            var mnuTheKho = new ToolStripMenuItem("Xem thẻ kho (lịch sử nhập / xuất)", null, (s, e) => MoTheKho());
+            var mnuKiemKe = new ToolStripMenuItem("Kiểm kê nguyên liệu này", null, async (s, e) => await MoKiemKeAsync(GetSelected()?.MaNguyenLieu));
 
-            contextMenu.Items.AddRange(new ToolStripItem[] { mnuQuanLyNL, mnuSua });
+            contextMenu.Items.AddRange(new ToolStripItem[] { mnuTheKho, mnuKiemKe, new ToolStripSeparator(), mnuQuanLyNL, mnuSua });
+            contextMenu.Opening += (s, e) =>
+            {
+                var sel = GetSelected();
+                mnuTheKho.Enabled = mnuKiemKe.Enabled = mnuSua.Enabled = sel != null;
+            };
             dgvKho.ContextMenuStrip = contextMenu;
         }
 
         private async void KhoForm_Load(object sender, EventArgs e)
         {
             await LoadKho();
-            _refreshTimer.Start();
+            if (!IsDisposed && !Disposing) _refreshTimer.Start();
         }
 
         private async Task LoadKho()
@@ -119,6 +129,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             try
             {
                 _allTonKho = await _khoService.GetTonKhoAsync() ?? new List<TonKhoDto>();
+                if (IsDisposed || Disposing) return;
                 PopulateUnitFilter();
                 UpdateThongKe();
                 FilterData(preserveSelection: false);
@@ -197,6 +208,8 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                     a.SoLuongTon != b.SoLuongTon ||
                     a.GiaNhapGanNhat != b.GiaNhapGanNhat ||
                     a.CanhBao != b.CanhBao ||
+                    a.TonToiThieu != b.TonToiThieu ||
+                    a.GiaVonBinhQuan != b.GiaVonBinhQuan ||
                     a.TenNguyenLieu != b.TenNguyenLieu ||
                     a.DonViTinh != b.DonViTinh ||
                     a.TrangThai != b.TrangThai)
@@ -209,15 +222,24 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
 
         private void UpdateThongKe()
         {
+            // Mức cảnh báo do API tính theo tồn tối thiểu của từng nguyên liệu (không dùng ngưỡng cố định)
             int tongSo = _allTonKho.Count;
-            int hetHang = _allTonKho.Count(x => x.SoLuongTon <= 0);
-            int sapHet = _allTonKho.Count(x => x.SoLuongTon > 0 && x.SoLuongTon <= 10);
-            int duHang = _allTonKho.Count(x => x.SoLuongTon > 10);
+            int hetHang = _allTonKho.Count(x => MucCanhBao(x) == "HetHang");
+            int sapHet = _allTonKho.Count(x => MucCanhBao(x) == "SapHet");
+            int duHang = _allTonKho.Count(x => MucCanhBao(x) == "DuHang");
 
             lblTongMon.Text = $"Tổng số: {tongSo} loại NL";
             lblDuHang.Text = $"Đủ hàng: {duHang} loại";
-            lblSapHet.Text = $"Sắp hết (<= 10): {sapHet} loại";
+            lblSapHet.Text = $"Sắp hết: {sapHet} loại";
             lblHetHang.Text = $"Đã hết: {hetHang} loại";
+        }
+
+        /// <summary>HetHang / SapHet / DuHang: lấy từ API; API cũ không trả thì tự tính theo tồn tối thiểu.</summary>
+        private static string MucCanhBao(TonKhoDto x)
+        {
+            if (!string.IsNullOrEmpty(x.CanhBao)) return x.CanhBao;
+            if (x.SoLuongTon <= 0) return "HetHang";
+            return x.SoLuongTon <= x.TonToiThieu ? "SapHet" : "DuHang";
         }
 
         private void FilterData(bool preserveSelection = false)
@@ -242,12 +264,12 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 // Lọc theo tình trạng
                 switch (filterIndex)
                 {
-                    case 1: // Sắp hết (<= 10 & > 0)
-                        return item.SoLuongTon > 0 && item.SoLuongTon <= 10;
+                    case 1: // Sắp hết (còn hàng, <= tồn tối thiểu)
+                        return MucCanhBao(item) == "SapHet";
                     case 2: // Đã hết (<= 0)
-                        return item.SoLuongTon <= 0;
-                    case 3: // Còn đủ hàng (> 10)
-                        return item.SoLuongTon > 10;
+                        return MucCanhBao(item) == "HetHang";
+                    case 3: // Còn đủ hàng
+                        return MucCanhBao(item) == "DuHang";
                     default: // Tất cả
                         return true;
                 }
@@ -307,7 +329,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                     row.DefaultCellStyle.SelectionBackColor = Color.FromArgb(226, 232, 240);
                     row.DefaultCellStyle.SelectionForeColor = Color.FromArgb(100, 116, 139);
                 }
-                else if (item.SoLuongTon <= 0)
+                else if (MucCanhBao(item) == "HetHang")
                 {
                     // Đã hết hàng: nền trắng, trạng thái hiển thị bằng pill đỏ ở cột Trạng thái
                     row.DefaultCellStyle.BackColor = Color.White;
@@ -315,7 +337,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                     row.DefaultCellStyle.SelectionBackColor = ThemeManager.PrimarySoft;
                     row.DefaultCellStyle.SelectionForeColor = ThemeManager.Ink;
                 }
-                else if (item.SoLuongTon <= 10)
+                else if (MucCanhBao(item) == "SapHet")
                 {
                     // Sắp hết hàng: nền trắng, trạng thái hiển thị bằng pill vàng
                     row.DefaultCellStyle.BackColor = Color.White;
@@ -335,17 +357,20 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 // Định dạng trực quan cột Trạng Thái Kho
                 if (e.ColumnIndex >= 0 && dgvKho.Columns[e.ColumnIndex].DataPropertyName == "TrangThaiHienThi")
                 {
-                    if (item.SoLuongTon <= 0)
+                    var muc = MucCanhBao(item);
+                    if (muc == "HetHang")
                     {
-                        e.Value = "❌ Đã hết hàng";
+                        e.Value = "Đã hết hàng";
                     }
-                    else if (item.SoLuongTon <= 10)
+                    else if (muc == "SapHet")
                     {
-                        e.Value = "⚠️ Sắp hết hàng";
+                        e.Value = item.TonToiThieu > 0
+                            ? $"Sắp hết (≤ {item.TonToiThieu:#,##0.##})"
+                            : "Sắp hết hàng";
                     }
                     else
                     {
-                        e.Value = "✅ Còn đủ hàng";
+                        e.Value = "Còn đủ hàng";
                     }
                     e.FormattingApplied = true;
                 }
@@ -421,6 +446,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 DonViTinh = selected.DonViTinh,
                 GiaNhapGanNhat = selected.GiaNhapGanNhat,
                 SoLuongTon = selected.SoLuongTon,
+                TonToiThieu = selected.TonToiThieu,
                 TrangThai = selected.TrangThai
             };
 
@@ -430,6 +456,33 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 {
                     await LoadKho();
                 }
+            }
+        }
+
+        // ── Sổ kho: kiểm kê, thẻ kho ─────────────────────────────────────────
+
+        private async Task MoKiemKeAsync(string maNguyenLieuChon)
+        {
+            // Lấy tồn mới nhất trước khi đếm (bảng có thể đang hiển thị số của 15 giây trước)
+            var fresh = await _khoService.GetTonKhoAsync();
+            if (fresh != null && fresh.Count > 0) _allTonKho = fresh;
+            using (var dlg = new KiemKeDialog(_khoService, _allTonKho, maNguyenLieuChon))
+            {
+                if (Notify.ShowDialog(dlg, this) == DialogResult.OK) await LoadKho();
+            }
+        }
+
+        private void MoTheKho()
+        {
+            var sel = GetSelected();
+            if (sel == null)
+            {
+                Notify.Warn(this, "Vui lòng chọn một nguyên liệu để xem thẻ kho.");
+                return;
+            }
+            using (var dlg = new TheKhoDialog(_khoService, sel.MaNguyenLieu, sel.TenNguyenLieu))
+            {
+                Notify.ShowDialog(dlg, this);
             }
         }
 

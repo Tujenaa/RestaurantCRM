@@ -40,7 +40,8 @@ namespace RestaurantCRM.API.Controllers
                 return Ok(new
                 {
                     message = "Đăng nhập thành công",
-                    token = "fake_jwt_token_for_" + nhanVien.MaNhanVien,
+                    // JWT thật: App gửi kèm mọi request (Authorization: Bearer), API lấy mã nhân viên từ token
+                    token = JwtHelper.TaoToken(nhanVien.MaNhanVien, nhanVien.HoTen, VaiTroToken.NhanVien, TimeSpan.FromHours(12)),
                     role = nhanVien.MaVaiTroNavigation?.TenVaiTro ?? "UnknownRole",
                     roleId = nhanVien.MaVaiTro,
                     userInfo = new

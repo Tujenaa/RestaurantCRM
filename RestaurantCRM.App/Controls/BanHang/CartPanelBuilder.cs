@@ -49,7 +49,6 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
         private int _lastRenderedLineCount;
 
         private RoundedPanel _pnlPromoBox;
-        private Label _lblPromoIcon;
         private Label _lblPromoTitle;
         private Label _lblPromoSub;
         private Button _btnPromoAction;
@@ -432,30 +431,16 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             {
                 Dock = DockStyle.Fill,
                 BackColor = Color.Transparent,
-                ColumnCount = 3,
+                ColumnCount = 2,
                 RowCount = 3,
                 Margin = Padding.Empty,
                 Padding = Padding.Empty
             };
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             grid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-
-            _lblPromoIcon = new Label
-            {
-                Text = "",
-                Visible = false,
-                AutoSize = true,
-                Anchor = AnchorStyles.Left,
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                BackColor = Color.Transparent,
-                Margin = Padding.Empty
-            };
-            grid.Controls.Add(_lblPromoIcon, 0, 0);
-            grid.SetRowSpan(_lblPromoIcon, 2);
 
             _lblPromoTitle = new Label
             {
@@ -469,7 +454,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
                 UseMnemonic = false,
                 Margin = Padding.Empty
             };
-            grid.Controls.Add(_lblPromoTitle, 1, 0);
+            grid.Controls.Add(_lblPromoTitle, 0, 0);
 
             _lblPromoSub = new Label
             {
@@ -483,7 +468,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
                 UseMnemonic = false,
                 Margin = Padding.Empty
             };
-            grid.Controls.Add(_lblPromoSub, 1, 1);
+            grid.Controls.Add(_lblPromoSub, 0, 1);
 
             _lnkChangePromo = new Label
             {
@@ -511,7 +496,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
                 Margin = Padding.Empty,
                 Padding = Padding.Empty
             };
-            grid.Controls.Add(topActions, 2, 0);
+            grid.Controls.Add(topActions, 1, 0);
             grid.SetRowSpan(topActions, 2);
 
             // Hàng nhập mã
@@ -575,7 +560,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             topActions.Controls.Add(_lnkChangePromo);
 
             grid.Controls.Add(inputRow, 0, 2);
-            grid.SetColumnSpan(inputRow, 3);
+            grid.SetColumnSpan(inputRow, 2);
 
             _pnlPromoBox.Controls.Add(grid);
             LayoutPromoBox();
@@ -613,8 +598,8 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
         {
             if (_txtQuickVoucher != null)
             {
-                _txtQuickVoucher.Text = "Mã voucher...";
-                _txtQuickVoucher.ForeColor = ThemeManager.Muted;
+                _txtQuickVoucher.Text = string.Empty;
+                _txtQuickVoucher.ForeColor = ThemeManager.Ink;
             }
         }
 
@@ -642,9 +627,9 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             var (bestVoucher, bestDisc) = calcService.FindBestVoucher(subTotal, allVouchers, cartService.Items);
             var (_, voucherDiscount, finalTotal) = calcService.CalculateTotals(cartService.Items, appliedVoucher);
 
-            UpdatePromoBox(subTotal, appliedVoucher, bestVoucher, bestDisc, calcService);
+            UpdatePromoBox(subTotal, appliedVoucher, bestVoucher, bestDisc, calcService, cartService.Items);
 
-            decimal dishDiscounts = cartService.Items.Sum(x => Math.Max(0, (x.BasePrice - x.Price) * x.Quantity));
+            decimal dishDiscounts = cartService.Items.Sum(x => x.LineDiscount);
             decimal originalSubTotal = cartService.Items.Sum(x => (x.BasePrice > 0 ? x.BasePrice : x.Price) * x.Quantity);
 
             if (dishDiscounts > 0)
@@ -760,7 +745,10 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             btnDelete.MouseLeave += (s, e) => btnDelete.ForeColor = ThemeManager.Muted;
             btnDelete.Click += (s, e) => {
                 btnDelete.Enabled = false;
-                _cartLines.BeginInvoke((Action)(() => ItemRemoved?.Invoke(item)));
+                _cartLines.BeginInvoke((Action)(() => {
+                    try { ItemRemoved?.Invoke(item); }
+                    finally { if (!btnDelete.IsDisposed) btnDelete.Enabled = true; }
+                }));
             };
             card.Controls.Add(btnDelete);
 
@@ -787,20 +775,24 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             var fPrice = new Font("Segoe UI", 8.5F);
             var fTotal = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-            string totalText = $"{item.Price * item.Quantity:N0} đ";
+            string totalText = $"{item.LineTotal:N0} đ";
             int totalW = TextRenderer.MeasureText(totalText, fTotal).Width + S(4);
             int lineH = TextRenderer.MeasureText("Ag", fTotal).Height + S(2);
             int lineY = card.Height - pad - lineH + S(2);
 
             string unitPriceText;
-            if (item.Price < item.BasePrice)
+            if (item.EffectiveDiscountedQty > 0 && item.RegularQty > 0)
+            {
+                unitPriceText = $"{item.Price:N0} đ × {item.EffectiveDiscountedQty} + {item.BasePrice:N0} đ × {item.RegularQty} (gốc)";
+            }
+            else if (item.EffectiveDiscountedQty > 0)
             {
                 decimal chietKhau = item.BasePrice - item.Price;
                 unitPriceText = $"{item.Price:N0} đ (gốc {item.BasePrice:N0} đ, CK -{chietKhau:N0} đ) × {item.Quantity}";
             }
             else
             {
-                unitPriceText = $"{item.Price:N0} đ × {item.Quantity}";
+                unitPriceText = $"{(item.BasePrice > 0 ? item.BasePrice : item.Price):N0} đ × {item.Quantity}";
             }
             var lblPrice = new Label
             {
@@ -932,14 +924,21 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             Action saveQuantity = () =>
             {
-                int newQty = (int)numInput.Value;
-                if (newQty == item.Quantity)
+                try
                 {
+                    int newQty = (int)numInput.Value;
+                    if (newQty == item.Quantity)
+                    {
+                        switchToView();
+                        return;
+                    }
                     switchToView();
-                    return;
+                    QuantityChanged?.Invoke(item, newQty);
                 }
-                switchToView();
-                QuantityChanged?.Invoke(item, newQty);
+                finally
+                {
+                    if (!btnOk.IsDisposed) btnOk.Enabled = true;
+                }
             };
 
             pnlView.Click += (s, e) => switchToEdit();
@@ -979,11 +978,10 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             return host;
         }
 
-        private void UpdatePromoBox(decimal subTotal, VoucherDto appliedVoucher, VoucherDto best, decimal bestDisc, OrderCalculationService calcService)
+        private void UpdatePromoBox(decimal subTotal, VoucherDto appliedVoucher, VoucherDto best, decimal bestDisc, OrderCalculationService calcService, IEnumerable<CartItem> cartItems)
         {
             if (subTotal <= 0)
             {
-                _lblPromoIcon.Text = "";
                 _lblPromoTitle.Text = "Voucher / Giảm giá";
                 _lblPromoTitle.ForeColor = ThemeManager.Ink;
                 _lblPromoSub.Text = "Chưa có món";
@@ -997,8 +995,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             if (appliedVoucher != null)
             {
-                var (_, disc, _) = calcService.EvaluateVoucher(appliedVoucher, subTotal);
-                _lblPromoIcon.Text = "";
+                var (_, disc, _) = calcService.EvaluateVoucher(appliedVoucher, subTotal, cartItems);
                 _lblPromoTitle.Text = $"Mã [{appliedVoucher.MaVoucher}]";
                 _lblPromoTitle.ForeColor = Color.FromArgb(22, 163, 74);
                 _lblPromoSub.Text = $"Giảm -{disc:N0} đ";
@@ -1015,7 +1012,6 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             if (best != null)
             {
-                _lblPromoIcon.Text = "";
                 _lblPromoTitle.Text = $"Gợi ý: [{best.MaVoucher}]";
                 _lblPromoTitle.ForeColor = ThemeManager.Primary;
                 _lblPromoSub.Text = $"Giảm {bestDisc:N0} đ";
@@ -1026,7 +1022,6 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             }
             else
             {
-                _lblPromoIcon.Text = "";
                 _lblPromoTitle.Text = "Voucher / Giảm giá";
                 _lblPromoTitle.ForeColor = ThemeManager.Muted;
                 _lblPromoSub.Text = "Nhập mã hoặc chọn";

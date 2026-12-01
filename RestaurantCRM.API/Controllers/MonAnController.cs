@@ -37,25 +37,13 @@ namespace RestaurantCRM.API.Controllers
                 query = query.Where(m => m.MaLoaiMon == maLoai || (m.MaLoaiMonNavigation != null && m.MaLoaiMonNavigation.TenLoaiMon == maLoai));
             }
 
-            var now = DateTime.Now;
-            var today = DateOnly.FromDateTime(now);
+            var today = DateOnly.FromDateTime(DateTime.Now);
             var dbList = await query.ToListAsync();
             var activeLoaiPromos = await GetActiveLoaiPromosAsync(today);
 
             var result = dbList.Select(m => {
                 double giaSauGiam = CalculateDonGiaSauGiam(m, activeLoaiPromos, today);
-
-                int soSuatKhaDung = 0;
-                if (m.DinhLuong != null && m.DinhLuong.Any())
-                {
-                    soSuatKhaDung = (int)m.DinhLuong.Min(dl =>
-                    {
-                        var ton = dl.MaNguyenLieuNavigation?.SoLuongTon ?? 0;
-                        if (dl.SoLuongCan <= 0) return 0;
-                        return Math.Floor(ton / dl.SoLuongCan);
-                    });
-                    if (soSuatKhaDung < 0) soSuatKhaDung = 0;
-                }
+                int soSuatKhaDung = RestaurantCRM.API.Services.KhoService.TinhSoSuatKhaDung(m.DinhLuong);
 
                 return new {
                     m.MaMon, m.MaLoaiMon, m.TenMon, m.MoTa, m.DuongDanAnh, m.DonGia,
@@ -64,7 +52,7 @@ namespace RestaurantCRM.API.Controllers
                     m.TrangThai,
                     DonGiaSauGiam = Math.Max(0, giaSauGiam)
                 };
-            }).Where(m => m.SoLuong > 0).ToList();
+            }).Where(m => m.ConHang).ToList();
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -74,13 +62,11 @@ namespace RestaurantCRM.API.Controllers
                 ).ToList();
             }
 
-            // Sắp xếp món còn hàng lên đầu, món hết hàng đẩy xuống dưới cùng
+            // Web chỉ hiển thị món còn hàng (món hết hàng / nguyên liệu ngừng sử dụng đã được ẩn hẳn ở trên)
             if (sort == "asc")
-                result = result.OrderByDescending(m => m.ConHang).ThenBy(m => m.DonGiaSauGiam).ToList();
+                result = result.OrderBy(m => m.DonGiaSauGiam).ToList();
             else if (sort == "desc")
-                result = result.OrderByDescending(m => m.ConHang).ThenByDescending(m => m.DonGiaSauGiam).ToList();
-            else
-                result = result.OrderByDescending(m => m.ConHang).ToList();
+                result = result.OrderByDescending(m => m.DonGiaSauGiam).ToList();
 
             return Ok(result);
         }
@@ -89,8 +75,7 @@ namespace RestaurantCRM.API.Controllers
         [HttpGet("TheoLoai/{maLoai}")]
         public async Task<ActionResult<IEnumerable<object>>> GetMonAnsByLoai(string maLoai)
         {
-            var now = DateTime.Now;
-            var today = DateOnly.FromDateTime(now);
+            var today = DateOnly.FromDateTime(DateTime.Now);
             var list = await _service.Query<MonAn>()
                 .Include(m => m.KmTheoSp)
                     .ThenInclude(k => k.MaChuongTrinhNavigation)
@@ -107,18 +92,7 @@ namespace RestaurantCRM.API.Controllers
 
             var result = list.Select(m => {
                 double giaSauGiam = CalculateDonGiaSauGiam(m, activeLoaiPromos, today);
-
-                int soSuatKhaDung = 0;
-                if (m.DinhLuong != null && m.DinhLuong.Any())
-                {
-                    soSuatKhaDung = (int)m.DinhLuong.Min(dl =>
-                    {
-                        var ton = dl.MaNguyenLieuNavigation?.SoLuongTon ?? 0;
-                        if (dl.SoLuongCan <= 0) return 0;
-                        return Math.Floor(ton / dl.SoLuongCan);
-                    });
-                    if (soSuatKhaDung < 0) soSuatKhaDung = 0;
-                }
+                int soSuatKhaDung = RestaurantCRM.API.Services.KhoService.TinhSoSuatKhaDung(m.DinhLuong);
 
                 return new {
                     m.MaMon, m.MaLoaiMon, m.TenMon, m.MoTa, m.DuongDanAnh, m.DonGia,
@@ -127,7 +101,7 @@ namespace RestaurantCRM.API.Controllers
                     m.TrangThai,
                     DonGiaSauGiam = Math.Max(0, giaSauGiam)
                 };
-            }).Where(m => m.SoLuong > 0).ToList();
+            }).Where(m => m.ConHang).ToList();
 
             return Ok(result);
         }
@@ -136,8 +110,7 @@ namespace RestaurantCRM.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<object>> GetMonAn(string id)
         {
-            var now = DateTime.Now;
-            var today = DateOnly.FromDateTime(now);
+            var today = DateOnly.FromDateTime(DateTime.Now);
             var monAn = await _service.Query<MonAn>()
                 .Include(m => m.KmTheoSp)
                     .ThenInclude(k => k.MaChuongTrinhNavigation)
@@ -156,18 +129,7 @@ namespace RestaurantCRM.API.Controllers
 
             var activeLoaiPromos = await GetActiveLoaiPromosAsync(today);
             double giaSauGiam = CalculateDonGiaSauGiam(monAn, activeLoaiPromos, today);
-
-            int soSuatKhaDung = 0;
-            if (monAn.DinhLuong != null && monAn.DinhLuong.Any())
-            {
-                soSuatKhaDung = (int)monAn.DinhLuong.Min(dl =>
-                {
-                    var ton = dl.MaNguyenLieuNavigation?.SoLuongTon ?? 0;
-                    if (dl.SoLuongCan <= 0) return 0;
-                    return Math.Floor(ton / dl.SoLuongCan);
-                });
-                if (soSuatKhaDung < 0) soSuatKhaDung = 0;
-            }
+            int soSuatKhaDung = RestaurantCRM.API.Services.KhoService.TinhSoSuatKhaDung(monAn.DinhLuong);
 
             return Ok(new {
                 monAn.MaMon, monAn.MaLoaiMon, monAn.TenMon, monAn.MoTa, monAn.DuongDanAnh, monAn.DonGia,
@@ -187,7 +149,7 @@ namespace RestaurantCRM.API.Controllers
                 .Where(k => k.MaChuongTrinhNavigation != null
                          && (k.MaVoucher == null || !k.MaVoucher.StartsWith("[DA_HUY]_"))
                          && ((k.PhanTramGiam.HasValue && k.PhanTramGiam > 0) || (k.TienGiam.HasValue && k.TienGiam > 0))
-                         && (!k.SoLuongToiThieu.HasValue || k.SoLuongToiThieu <= 0 || k.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count() < k.SoLuongToiThieu.Value)
+                         && (!k.SoLuongToiThieu.HasValue || k.SoLuongToiThieu <= 0 || k.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < k.SoLuongToiThieu.Value)
                          && (k.MaChuongTrinhNavigation.NgayBatDau == null || k.MaChuongTrinhNavigation.NgayBatDau <= today)
                          && (k.MaChuongTrinhNavigation.NgayKetThuc == null || k.MaChuongTrinhNavigation.NgayKetThuc >= today))
                 .AsNoTracking()
@@ -207,7 +169,7 @@ namespace RestaurantCRM.API.Controllers
                     k.MaChuongTrinhNavigation != null &&
                     (k.MaVoucher == null || !k.MaVoucher.StartsWith("[DA_HUY]_")) &&
                     ((k.PhanTramGiam.HasValue && k.PhanTramGiam > 0) || (k.TienGiam.HasValue && k.TienGiam > 0)) &&
-                    (!k.SoLuongToiThieu.HasValue || k.SoLuongToiThieu <= 0 || k.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count() < k.SoLuongToiThieu.Value) &&
+                    (!k.SoLuongToiThieu.HasValue || k.SoLuongToiThieu <= 0 || k.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < k.SoLuongToiThieu.Value) &&
                     (k.MaChuongTrinhNavigation.NgayBatDau == null || k.MaChuongTrinhNavigation.NgayBatDau <= today) &&
                     (k.MaChuongTrinhNavigation.NgayKetThuc == null || k.MaChuongTrinhNavigation.NgayKetThuc >= today));
 
@@ -247,7 +209,7 @@ namespace RestaurantCRM.API.Controllers
             }
 
             double giaVon = m.DinhLuong != null
-                ? Math.Round(m.DinhLuong.Sum(dl => (double)dl.SoLuongCan * (dl.MaNguyenLieuNavigation?.GiaNhapGanNhat ?? 0)), 0)
+                ? Math.Round(RestaurantCRM.API.Services.KhoService.GiaVonMon(m.DinhLuong), 0)
                 : 0;
 
             double giaSauGiam = Math.Max(0, donGia - maxDiscount);

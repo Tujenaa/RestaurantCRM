@@ -13,6 +13,8 @@ builder.Services.AddDataAccess(builder.Configuration);
 builder.Services.AddControllers(options =>
 {
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    // Admin* (trừ AdminAuth) và ThongKe: chỉ nhân viên có JWT hợp lệ
+    options.Conventions.Add(new RestaurantCRM.API.Helpers.ChiNhanVienConvention());
 })
 .AddJsonOptions(options =>
 {
@@ -25,8 +27,8 @@ builder.Services.AddSwaggerGen(c =>
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "RestaurantCRM API", Version = "v1" });
 });
 
-// Cấu hình Authentication & JWT
-var key = Encoding.ASCII.GetBytes("Chuoi_Bao_Mat_Bi_Mat_Cua_Nha_Hang_CRM_123456");
+// Cấu hình Authentication & JWT (khóa ký lấy từ appsettings "Jwt:Key"; môi trường thật hãy đổi khóa riêng)
+var key = RestaurantCRM.API.Helpers.JwtHelper.KhoiTao(builder.Configuration);
 builder.Services.AddAuthentication(x =>
 {
     x.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;

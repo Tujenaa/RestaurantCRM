@@ -15,9 +15,13 @@ builder.Services.AddScoped<RestaurantCRM.Web.Services.GioHangService>();
 builder.Services.AddSingleton<RestaurantCRM.Web.Services.DonHangService>();
 builder.Services.AddSingleton<RestaurantCRM.Web.Services.PhanHoiService>();
 builder.Services.AddScoped<RestaurantCRM.Web.Services.KhaoSatService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddTransient<RestaurantCRM.Web.Services.ApiTokenHandler>();
 builder.Services.AddHttpClient("ApiClient", c => {
     c.BaseAddress = new Uri(builder.Configuration["Api:BaseUrl"] ?? "http://localhost:5275");
-});
+})
+// Gửi kèm JWT của khách đang đăng nhập cho mọi lời gọi API
+.AddHttpMessageHandler<RestaurantCRM.Web.Services.ApiTokenHandler>();
 
 
 var app = builder.Build();

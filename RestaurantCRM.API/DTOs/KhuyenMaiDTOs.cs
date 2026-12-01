@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace RestaurantCRM.API.DTOs
 {
@@ -31,6 +30,5 @@ namespace RestaurantCRM.API.DTOs
         public string? MaLoaiMon { get; set; } // Nếu phạm vi là THEO_LOAI
         public string? MaMon { get; set; } // Nếu phạm vi là THEO_MON
         public int? SoLuongToiThieu { get; set; } = 1; // Số lượng món tối thiểu
-        public bool? ChoPhepCongDon { get; set; } = true;
     }
 }

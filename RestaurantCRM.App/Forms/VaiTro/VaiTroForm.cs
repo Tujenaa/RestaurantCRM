@@ -122,7 +122,7 @@ namespace RestaurantCRM.AdminApp.Forms.VaiTro
                 return;
 
             // Xác nhận bước 2 (Double confirmation)
-            string msgHard = $"⚠️ XÁC NHẬN LẦN CUỐI:\n"
+            string msgHard = $"XÁC NHẬN LẦN CUỐI:\n"
                 + $"Thao tác này sẽ XÓA VĨNH VIỄN vai trò '{id}' khỏi hệ thống và KHÔNG THỂ HOÀN TÁC!\n\n"
                 + "Bạn có CHẮC CHẮN muốn xóa vĩnh viễn không?";
             if (MessageBox.Show(msgHard, "Cảnh báo xóa vĩnh viễn (Bước 2/2)", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
@@ -187,8 +187,8 @@ namespace RestaurantCRM.AdminApp.Forms.VaiTro
                 var lblPermTitle = new Label { Text = "Danh mục quyền theo phân hệ chức năng:", Location = new Point(24, 82), AutoSize = true, Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = ThemeManager.Primary };
                 pnlBody.Controls.Add(lblPermTitle);
 
-                var btnSelectAll = new Button { Text = "✓ Chọn tất cả", Location = new Point(380, 78), Size = new Size(110, 26), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.5F), Cursor = Cursors.Hand };
-                var btnDeselectAll = new Button { Text = "✕ Bỏ chọn hết", Location = new Point(500, 78), Size = new Size(110, 26), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.5F), Cursor = Cursors.Hand };
+                var btnSelectAll = new Button { Text = "Chọn tất cả", Location = new Point(380, 78), Size = new Size(110, 26), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.5F), Cursor = Cursors.Hand };
+                var btnDeselectAll = new Button { Text = "Bỏ chọn hết", Location = new Point(500, 78), Size = new Size(110, 26), FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 8.5F), Cursor = Cursors.Hand };
                 pnlBody.Controls.Add(btnSelectAll);
                 pnlBody.Controls.Add(btnDeselectAll);
 
@@ -211,7 +211,7 @@ namespace RestaurantCRM.AdminApp.Forms.VaiTro
 
                     var lblGrp = new Label
                     {
-                        Text = "📁 " + grp.Key.ToUpper(),
+                        Text = grp.Key.ToUpper(),
                         Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                         ForeColor = ThemeManager.Ink,
                         Location = new Point(12, 10),
@@ -247,7 +247,7 @@ namespace RestaurantCRM.AdminApp.Forms.VaiTro
 
                 // Footer
                 var pnlFooter = new Panel { Dock = DockStyle.Bottom, Height = 56, BackColor = Color.FromArgb(248, 250, 252), Padding = new Padding(20, 10, 20, 10) };
-                var btnSave = new Button { Text = "💾 Lưu vai trò & quyền", DialogResult = DialogResult.None, BackColor = ThemeManager.Primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold), Size = new Size(180, 36), Location = new Point(340, 10), Cursor = Cursors.Hand };
+                var btnSave = new Button { Text = "Lưu vai trò & quyền", DialogResult = DialogResult.None, BackColor = ThemeManager.Primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 9.5F, FontStyle.Bold), Size = new Size(180, 36), Location = new Point(340, 10), Cursor = Cursors.Hand };
                 var btnCancel = new Button { Text = "Hủy bỏ", DialogResult = DialogResult.Cancel, Size = new Size(90, 36), Location = new Point(530, 10), FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
                 pnlFooter.Controls.Add(btnSave);
                 pnlFooter.Controls.Add(btnCancel);

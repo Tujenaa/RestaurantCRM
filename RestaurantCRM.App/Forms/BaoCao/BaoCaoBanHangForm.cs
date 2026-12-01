@@ -12,27 +12,28 @@ using RestaurantCRM.AdminApp.Services;
 namespace RestaurantCRM.AdminApp.Forms.BaoCao
 {
     /// <summary>
-    /// Trang "Báo cáo doanh thu" – thiết kế theo mockup Lẩu Phố:
-    /// Chỉ dùng chữ (không icon), bảng màu ấm (#C2410C / #FAF6F2),
-    /// 3 tab: Tài chính theo quý (chia đôi bảng + biểu đồ đường cong),
-    /// Doanh thu theo nhân viên (bảng phân trang + biểu đồ Top 10),
-    /// Doanh thu theo món ăn (bảng phân trang + biểu đồ Top 10, 4 quý / 3 năm).
+    /// Trang "Báo cáo doanh thu":
+    /// Thanh lọc năm tài chính + 4 thẻ KPI tổng quan + 3 tab bố cục chia đôi thống nhất:
+    /// 1. Doanh thu theo món ăn (Danh sách món ăn phân trang + Top 5 món doanh thu cao nhất theo quý)
+    /// 2. Tài chính theo quý (Bảng tài chính + Biểu đồ đường cong Thu – Chi – Lợi nhuận)
+    /// 3. Doanh thu theo nhân viên (Danh sách nhân viên lọc chức vụ + Top 5 nhân viên doanh thu cao nhất)
     /// </summary>
     public class BaoCaoBanHangForm : Form
     {
+        private const int TopLimit = 5;
         private readonly BaoCaoService _service;
 
         // Cuộn trang chính
         private Panel _scroll;
 
-        // 1. Thanh lọc năm
+        // 1. Thanh lọc năm tài chính
         private BcCard _cardFilter;
         private Label _lblNam;
         private BcSelect _selNam;
         private BcButton _btnRefresh;
         private Label _lblStatus;
 
-        // 2. 4 thẻ KPI
+        // 2. 4 thẻ KPI tổng quan
         private BaoCaoKpiTile _kpiThu;
         private BaoCaoKpiTile _kpiChi;
         private BaoCaoKpiTile _kpiLoiNhuan;
@@ -41,7 +42,22 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
         // 3. Thanh tab
         private BcTabBar _tabs;
 
-        // 4. Tab 1 – Tài chính theo quý (chia đôi)
+        // 4. Tab 0 – Doanh thu theo món ăn (chia đôi)
+        private Panel _viewDish;
+        private BcCard _cardDishLeft;
+        private BcPillBadge _badgeDishCount;
+        private BcSearchBox _searchDish;
+        private BcTable _tblDish;
+        private BcPager _pagerDish;
+
+        private BcCard _cardDishRight;
+        private BcSegmented _segDishQuarter;
+        private BcMiniStat _statDishTop5;
+        private BcMiniStat _statDishLeader;
+        private BcMiniStat _statDishActive;
+        private BcVerticalBarChart _chartDish;
+
+        // 5. Tab 1 – Tài chính theo quý (chia đôi)
         private Panel _viewQuarter;
         private BcCard _cardQLeft;
         private BcTable _tblQuarter;
@@ -52,32 +68,20 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
         private BcLegend _legQuarter;
         private BcQuarterChart _chartQuarter;
 
-        // 5. Tab 2 – Doanh thu theo nhân viên
-        private BcCard _cardEmp;
+        // 6. Tab 2 – Doanh thu theo nhân viên (chia đôi)
+        private Panel _viewEmp;
+        private BcCard _cardEmpLeft;
+        private BcPillBadge _badgeEmpCount;
         private BcSearchBox _searchEmp;
-        private BcSelect _selRoleEmp;
-        private BcSegmented _segEmpMode;
         private BcTable _tblEmp;
         private BcPager _pagerEmp;
-        private BcChips _chipsEmpPeriod;
-        private BcLegend _legEmp;
-        private BcStackedBarChart _chartEmp;
-        private Label _lblEmpHint;
-        private bool _updatingFilterNV;
 
-        // 6. Tab 3 – Doanh thu theo món ăn
-        private BcCard _cardDish;
-        private BcSegmented _segDishSpan;
-        private BcSearchBox _searchDish;
-        private BcSelect _selCatDish;
-        private BcSegmented _segDishMode;
-        private BcTable _tblDish;
-        private BcPager _pagerDish;
-        private BcChips _chipsDishMetric;
-        private BcLegend _legDish;
-        private BcStackedBarChart _chartDish;
-        private Label _lblDishHint;
-        private bool _updatingFilterMon;
+        private BcCard _cardEmpRight;
+        private BcSegmented _segEmpQuarter;
+        private BcMiniStat _statEmpTop5;
+        private BcMiniStat _statEmpLeader;
+        private BcMiniStat _statEmpActive;
+        private BcVerticalBarChart _chartEmp;
 
         // Dữ liệu hiện tại
         private BaoCaoDoanhThuTheoQuyDto _data;
@@ -136,7 +140,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             Controls.Add(_scroll);
 
             // ── 1. Thanh lọc năm ────────────────────────────────────────
-            _cardFilter = new BcCard { Height = 64 };
+            _cardFilter = new BcCard { Height = 60 };
             _lblNam = new Label
             {
                 Text = "Năm tài chính",
@@ -165,10 +169,10 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             _scroll.Controls.Add(_cardFilter);
 
             // ── 2. 4 thẻ KPI ────────────────────────────────────────────
-            _kpiThu = new BaoCaoKpiTile("Tổng doanh thu", "0 đ", "0 đơn hoàn tất", "", BcTheme.Brand);
-            _kpiChi = new BaoCaoKpiTile("Tổng chi phí", "0 đ", "Nhập kho & giá vốn", "", BcTheme.AmberText);
-            _kpiLoiNhuan = new BaoCaoKpiTile("Lợi nhuận ròng", "0 đ", "Biên lãi 0.0%", "", BcTheme.Green);
-            _kpiTop = new BaoCaoKpiTile("Nhân viên xuất sắc", "Chưa có", "Món bán chạy: Chưa có", "", BcTheme.Text2);
+            _kpiThu = new BaoCaoKpiTile("Tổng doanh thu", "0 đ", "0 đơn hoàn tất", BcTheme.Brand);
+            _kpiChi = new BaoCaoKpiTile("Giá vốn & hao hụt", "0 đ", "Hao hụt 0 đ", BcTheme.AmberText);
+            _kpiLoiNhuan = new BaoCaoKpiTile("Lợi nhuận gộp", "0 đ", "Biên lãi gộp 0.0%", BcTheme.Green);
+            _kpiTop = new BaoCaoKpiTile("Nhân viên xuất sắc", "Chưa có", "Món bán chạy: Chưa có", BcTheme.Muted);
             _scroll.Controls.AddRange(new Control[] { _kpiThu, _kpiChi, _kpiLoiNhuan, _kpiTop });
 
             // ── 3. Thanh tab ────────────────────────────────────────────
@@ -188,17 +192,76 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             SwitchTab(0);
         }
 
+        // ─────────────── Tab 0: Doanh thu theo món ăn ───────────────
+        private void BuildTabDishes()
+        {
+            _viewDish = new Panel { BackColor = BcTheme.Bg };
+
+            // Trái: Danh sách món ăn
+            _cardDishLeft = new BcCard
+            {
+                Title = "Danh sách món ăn",
+                Subtitle = "Xếp hạng theo tổng doanh thu năm " + DateTime.Now.Year + " · Đơn vị: VNĐ"
+            };
+            _badgeDishCount = new BcPillBadge("0 món");
+            _searchDish = new BcSearchBox("Tìm tên món, mã món...");
+            _searchDish.SearchChanged += (s, e) =>
+            {
+                _pagerDish.SetState(_pagerDish.Total, 1);
+                RenderDishes();
+                Relayout();
+            };
+
+            _tblDish = new BcTable
+            {
+                RowHeight = 40,
+                HeaderHeight = 36,
+                EmptyText = "Không có món ăn phù hợp"
+            };
+
+            _pagerDish = new BcPager { Unit = "món", PageSize = 10 };
+            _pagerDish.PageChanged += (s, e) => { RenderDishes(); Relayout(); };
+
+            _cardDishLeft.Controls.AddRange(new Control[] { _badgeDishCount, _searchDish, _tblDish, _pagerDish });
+
+            // Phải: Top 5 món doanh thu cao nhất theo quý
+            _cardDishRight = new BcCard
+            {
+                Title = "Top " + TopLimit + " món doanh thu cao nhất",
+                Subtitle = "Quý 1 / " + DateTime.Now.Year + " · Đơn vị: VNĐ"
+            };
+            _segDishQuarter = new BcSegmented("Quý 1", "Quý 2", "Quý 3", "Quý 4");
+            _segDishQuarter.SelectedIndexChanged += (s, e) => RenderDishes();
+
+            _statDishTop5 = new BcMiniStat();
+            _statDishLeader = new BcMiniStat();
+            _statDishActive = new BcMiniStat();
+
+            _chartDish = new BcVerticalBarChart
+            {
+                EmptyText = "Chưa phát sinh doanh thu món ăn trong quý này"
+            };
+
+            _cardDishRight.Controls.AddRange(new Control[]
+            {
+                _segDishQuarter, _statDishTop5, _statDishLeader, _statDishActive, _chartDish
+            });
+
+            _viewDish.Controls.AddRange(new Control[] { _cardDishLeft, _cardDishRight });
+            _scroll.Controls.Add(_viewDish);
+        }
+
         // ─────────────── Tab 1: Tài chính theo quý ───────────────
         private void BuildTabQuarter()
         {
-            _viewQuarter = new Panel { BackColor = BcTheme.Bg };
+            _viewQuarter = new Panel { BackColor = BcTheme.Bg, Visible = false };
 
             _cardQLeft = new BcCard
             {
                 Title = "Bảng tài chính theo quý",
-                Subtitle = "Tổng thu, tổng chi và lợi nhuận năm " + DateTime.Now.Year + " · Đơn vị: VNĐ"
+                Subtitle = "Tổng thu, giá vốn & hao hụt và lợi nhuận năm " + DateTime.Now.Year + " · Đơn vị: VNĐ"
             };
-            _tblQuarter = new BcTable { RowHeight = 38, HeaderHeight = 36 };
+            _tblQuarter = new BcTable { RowHeight = 40, HeaderHeight = 36 };
             _statBest = new BcMiniStat();
             _statLoss = new BcMiniStat();
             _statGrowth = new BcMiniStat();
@@ -211,7 +274,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             };
             _legQuarter = new BcLegend();
             _legQuarter.SetItems(
-                new[] { "Tổng thu", "Tổng chi", "Lợi nhuận" },
+                new[] { "Tổng thu", "Giá vốn", "Lợi nhuận gộp" },
                 new[] { BcTheme.Brand, BcTheme.Amber, BcTheme.Green });
             _chartQuarter = new BcQuarterChart();
             _cardQRight.Controls.AddRange(new Control[] { _legQuarter, _chartQuarter });
@@ -223,155 +286,67 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
         // ─────────────── Tab 2: Doanh thu theo nhân viên ───────────────
         private void BuildTabEmployees()
         {
-            _cardEmp = new BcCard
+            _viewEmp = new Panel { BackColor = BcTheme.Bg, Visible = false };
+
+            // Trái: Danh sách nhân viên
+            _cardEmpLeft = new BcCard
             {
-                Title = "Doanh thu theo nhân viên phục vụ",
-                Subtitle = "Xếp hạng theo tổng doanh số năm " + DateTime.Now.Year + " · Đơn vị: VNĐ",
-                Visible = false
+                Title = "Danh sách nhân viên",
+                Subtitle = "Xếp hạng theo tổng doanh thu năm " + DateTime.Now.Year + " · Đơn vị: VNĐ"
             };
-
-            _searchEmp = new BcSearchBox("Tìm mã, họ tên nhân viên…") { Width = 300 };
-            _searchEmp.SearchChanged += (s, e) => { _pagerEmp.SetState(_pagerEmp.Total, 1); RenderEmployees(); };
-
-            _selRoleEmp = new BcSelect("Chức vụ");
-            _selRoleEmp.SetItems(new[] { "Tất cả" }, 0);
-            _selRoleEmp.SelectedIndexChanged += (s, e) =>
+            _badgeEmpCount = new BcPillBadge("0 nhân viên");
+            _searchEmp = new BcSearchBox("Tìm tên nhân viên, mã NV, chức vụ...");
+            _searchEmp.SearchChanged += (s, e) =>
             {
-                if (_updatingFilterNV) return;
                 _pagerEmp.SetState(_pagerEmp.Total, 1);
                 RenderEmployees();
+                Relayout();
             };
 
-            _segEmpMode = new BcSegmented("Xem bảng", "Xem biểu đồ");
-            _segEmpMode.SelectedIndexChanged += (s, e) => { RenderEmployees(); Relayout(); };
+            _tblEmp = new BcTable
+            {
+                RowHeight = 40,
+                HeaderHeight = 36,
+                EmptyText = "Không có nhân viên phù hợp"
+            };
 
-            _tblEmp = new BcTable { RowHeight = 38, HeaderHeight = 36, EmptyText = "Không có nhân viên phù hợp" };
             _pagerEmp = new BcPager { Unit = "nhân viên", PageSize = 10 };
-            _pagerEmp.PageChanged += (s, e) => RenderEmployees();
+            _pagerEmp.PageChanged += (s, e) => { RenderEmployees(); Relayout(); };
 
-            _chipsEmpPeriod = new BcChips("Cả năm", "Quý 1", "Quý 2", "Quý 3", "Quý 4");
-            _chipsEmpPeriod.SelectedIndexChanged += (s, e) => { RenderEmployees(); Relayout(); };
+            _cardEmpLeft.Controls.AddRange(new Control[] { _badgeEmpCount, _searchEmp, _tblEmp, _pagerEmp });
 
-            _legEmp = new BcLegend();
-            _legEmp.SetItems(BcTheme.QuarterNames, BcTheme.QuarterColors);
-
-            _chartEmp = new BcStackedBarChart
+            // Phải: Top 5 nhân viên doanh thu cao nhất theo quý
+            _cardEmpRight = new BcCard
             {
-                Colors = BcTheme.QuarterColors,
-                SeriesNames = BcTheme.QuarterNames,
-                FormatValue = BcTheme.Money,
-                FormatAxis = BcTheme.MoneyAxis,
-                EmptyText = "Chưa phát sinh doanh thu",
-                NoDataText = "Không có nhân viên phù hợp"
+                Title = "Top " + TopLimit + " nhân viên doanh thu cao nhất",
+                Subtitle = "Quý 1 / " + DateTime.Now.Year + " · Đơn vị: VNĐ"
             };
-            _chartEmp.ItemClick += (s, it) =>
+            _segEmpQuarter = new BcSegmented("Quý 1", "Quý 2", "Quý 3", "Quý 4");
+            _segEmpQuarter.SelectedIndexChanged += (s, e) => RenderEmployees();
+
+            _statEmpTop5 = new BcMiniStat();
+            _statEmpLeader = new BcMiniStat();
+            _statEmpActive = new BcMiniStat();
+
+            _chartEmp = new BcVerticalBarChart
             {
-                var nv = it?.Tag as DongNhanVienQuyDto;
-                if (nv == null) return;
-                _searchEmp.Value = string.Equals(_searchEmp.Value.Trim(), nv.MaNhanVien, StringComparison.OrdinalIgnoreCase)
-                    ? ""
-                    : nv.MaNhanVien;
-                _segEmpMode.SelectedIndex = 0;
+                EmptyText = "Chưa phát sinh doanh thu nhân viên trong quý này"
             };
 
-            _lblEmpHint = new Label
+            _cardEmpRight.Controls.AddRange(new Control[]
             {
-                Text = "",
-                AutoSize = false,
-                Height = 20,
-                Font = BcTheme.F(9F),
-                ForeColor = BcTheme.Muted,
-                BackColor = Color.White
-            };
-
-            _cardEmp.Controls.AddRange(new Control[]
-            {
-                _searchEmp, _selRoleEmp, _segEmpMode,
-                _tblEmp, _pagerEmp,
-                _chipsEmpPeriod, _legEmp, _chartEmp, _lblEmpHint
+                _segEmpQuarter, _statEmpTop5, _statEmpLeader, _statEmpActive, _chartEmp
             });
-            _scroll.Controls.Add(_cardEmp);
-        }
 
-        // ─────────────── Tab 3: Doanh thu theo món ăn ───────────────
-        private void BuildTabDishes()
-        {
-            _cardDish = new BcCard
-            {
-                Title = "Doanh thu theo món ăn",
-                Subtitle = "Xếp hạng theo tổng doanh thu năm " + DateTime.Now.Year + " · Đơn vị: VNĐ",
-                Visible = false
-            };
-
-            _segDishSpan = new BcSegmented("4 quý của năm", "So sánh 3 năm liên tiếp");
-            _segDishSpan.SelectedIndexChanged += (s, e) => { _pagerDish.SetState(_pagerDish.Total, 1); RenderDishes(); Relayout(); };
-
-            _searchDish = new BcSearchBox("Tìm tên món, mã món…") { Width = 300 };
-            _searchDish.SearchChanged += (s, e) => { _pagerDish.SetState(_pagerDish.Total, 1); RenderDishes(); };
-
-            _selCatDish = new BcSelect("Danh mục");
-            _selCatDish.SetItems(new[] { "Tất cả" }, 0);
-            _selCatDish.SelectedIndexChanged += (s, e) =>
-            {
-                if (_updatingFilterMon) return;
-                _pagerDish.SetState(_pagerDish.Total, 1);
-                RenderDishes();
-            };
-
-            _segDishMode = new BcSegmented("Xem bảng", "Xem biểu đồ");
-            _segDishMode.SelectedIndexChanged += (s, e) => { RenderDishes(); Relayout(); };
-
-            _tblDish = new BcTable { RowHeight = 38, HeaderHeight = 36, EmptyText = "Không có món ăn phù hợp" };
-            _pagerDish = new BcPager { Unit = "món", PageSize = 10 };
-            _pagerDish.PageChanged += (s, e) => RenderDishes();
-
-            _chipsDishMetric = new BcChips("Theo doanh thu", "Theo số lượng bán");
-            _chipsDishMetric.SelectedIndexChanged += (s, e) => { RenderDishes(); Relayout(); };
-
-            _legDish = new BcLegend();
-            _legDish.SetItems(BcTheme.QuarterNames, BcTheme.QuarterColors);
-
-            _chartDish = new BcStackedBarChart
-            {
-                Colors = BcTheme.QuarterColors,
-                SeriesNames = BcTheme.QuarterNames,
-                FormatValue = BcTheme.Money,
-                FormatAxis = BcTheme.MoneyAxis,
-                EmptyText = "Chưa phát sinh doanh thu",
-                NoDataText = "Không có món ăn phù hợp"
-            };
-            _chartDish.ItemClick += (s, it) =>
-            {
-                var d = it?.Tag as DongMonAnDoanhThuDto;
-                if (d == null) return;
-                _searchDish.Value = d.TenMon ?? d.MaMon ?? "";
-                _segDishMode.SelectedIndex = 0;
-            };
-
-            _lblDishHint = new Label
-            {
-                Text = "",
-                AutoSize = false,
-                Height = 20,
-                Font = BcTheme.F(9F),
-                ForeColor = BcTheme.Muted,
-                BackColor = Color.White
-            };
-
-            _cardDish.Controls.AddRange(new Control[]
-            {
-                _segDishSpan, _searchDish, _selCatDish, _segDishMode,
-                _tblDish, _pagerDish,
-                _chipsDishMetric, _legDish, _chartDish, _lblDishHint
-            });
-            _scroll.Controls.Add(_cardDish);
+            _viewEmp.Controls.AddRange(new Control[] { _cardEmpLeft, _cardEmpRight });
+            _scroll.Controls.Add(_viewEmp);
         }
 
         private void SwitchTab(int index)
         {
-            _cardDish.Visible = index == 0;
+            _viewDish.Visible = index == 0;
             _viewQuarter.Visible = index == 1;
-            _cardEmp.Visible = index == 2;
+            _viewEmp.Visible = index == 2;
             Relayout();
         }
 
@@ -380,7 +355,8 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
         // ═════════════════════════════════════════════════════════════════
         private void Relayout()
         {
-            if (_scroll == null || _cardFilter == null || _viewQuarter == null || _cardEmp == null || _cardDish == null || _scroll.ClientSize.Width <= 0) return;
+            if (_scroll == null || _cardFilter == null || _viewDish == null || _viewQuarter == null || _viewEmp == null || _scroll.ClientSize.Width <= 0)
+                return;
 
             const int padX = 18;
             const int gap = 14;
@@ -388,18 +364,18 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             int sy = _scroll.VerticalScroll.Value;
             int x0 = padX - sx;
             int y = 8 - sy;
-            int w = Math.Max(680, _scroll.ClientSize.Width - padX * 2);
+            int w = Math.Max(760, _scroll.ClientSize.Width - padX * 2);
 
             _scroll.SuspendLayout();
 
-            // 1. Thanh lọc
-            _cardFilter.SetBounds(x0, y, w, 58);
-            _lblNam.Location = new Point(18, (58 - _lblNam.Height) / 2);
-            _selNam.Location = new Point(_lblNam.Right + 10, (58 - _selNam.Height) / 2);
-            _btnRefresh.Location = new Point(_selNam.Right + 10, (58 - _btnRefresh.Height) / 2);
+            // 1. Thanh lọc năm
+            _cardFilter.SetBounds(x0, y, w, 60);
+            _lblNam.Location = new Point(18, (60 - _lblNam.Height) / 2);
+            _selNam.Location = new Point(_lblNam.Right + 10, (60 - _selNam.Height) / 2);
+            _btnRefresh.Location = new Point(_selNam.Right + 10, (60 - _btnRefresh.Height) / 2);
             int statusX = _btnRefresh.Right + 14;
-            _lblStatus.SetBounds(statusX, 15, Math.Max(80, w - statusX - 18), 28);
-            y += 58 + gap;
+            _lblStatus.SetBounds(statusX, 16, Math.Max(80, w - statusX - 18), 28);
+            y += 60 + gap;
 
             // 2. Hàng 4 KPI (4 cột bằng nhau)
             int kw = (w - gap * 3) / 4;
@@ -417,14 +393,22 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             y += 50 + gap;
 
             // 4. Nội dung từng tab
-            if (_viewQuarter.Visible)
+            if (_viewDish.Visible)
+                LayoutTabDishes(x0, y, w, gap);
+            else if (_viewQuarter.Visible)
                 LayoutTabQuarter(x0, y, w, gap);
-            else if (_cardEmp.Visible)
-                LayoutTabEmployees(x0, y, w);
-            else if (_cardDish.Visible)
-                LayoutTabDishes(x0, y, w);
+            else if (_viewEmp.Visible)
+                LayoutTabEmployees(x0, y, w, gap);
 
             _scroll.ResumeLayout(true);
+        }
+
+        private void LayoutTabDishes(int x0, int y, int w, int gap)
+        {
+            LayoutSplitTop5Tab(
+                _viewDish, x0, y, w, gap,
+                _cardDishLeft, _badgeDishCount, _searchDish, _tblDish, _pagerDish,
+                _cardDishRight, _segDishQuarter, _statDishTop5, _statDishLeader, _statDishActive, _chartDish);
         }
 
         private void LayoutTabQuarter(int x0, int y, int w, int gap)
@@ -438,9 +422,9 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
 
             int miniY = _tblQuarter.Bottom + 14;
             int mw = (_tblQuarter.Width - 20) / 3;
-            _statBest.SetBounds(p, miniY, mw, 60);
-            _statLoss.SetBounds(p + mw + 10, miniY, mw, 60);
-            _statGrowth.SetBounds(p + (mw + 10) * 2, miniY, _tblQuarter.Width - (mw + 10) * 2, 60);
+            _statBest.SetBounds(p, miniY, mw, 62);
+            _statLoss.SetBounds(p + mw + 10, miniY, mw, 62);
+            _statGrowth.SetBounds(p + (mw + 10) * 2, miniY, _tblQuarter.Width - (mw + 10) * 2, 62);
 
             int cardH = Math.Max(430, _statBest.Bottom + 18);
             _cardQLeft.SetBounds(0, 0, half, cardH);
@@ -464,80 +448,69 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             _viewQuarter.SetBounds(x0, y, w, cardH + 20);
         }
 
-        private void LayoutTabEmployees(int x0, int y, int w)
+        private void LayoutTabEmployees(int x0, int y, int w, int gap)
         {
-            const int p = 20;
-            int iw = w - p * 2;
-            bool isChart = _segEmpMode.SelectedIndex == 1;
-
-            _searchEmp.Location = new Point(p, 72);
-            _selRoleEmp.Location = new Point(_searchEmp.Right + 10, 72);
-            _segEmpMode.Location = new Point(w - p - _segEmpMode.Width, 72);
-
-            _tblEmp.Visible = !isChart;
-            _pagerEmp.Visible = !isChart;
-            _chipsEmpPeriod.Visible = isChart;
-            _legEmp.Visible = isChart;
-            _chartEmp.Visible = isChart;
-            _lblEmpHint.Visible = isChart;
-
-            int bottom;
-            if (!isChart)
-            {
-                _tblEmp.Location = new Point(p, 118);
-                _tblEmp.Width = iw;
-                _pagerEmp.SetBounds(p, _tblEmp.Bottom, iw, 46);
-                bottom = _pagerEmp.Bottom + 16;
-            }
-            else
-            {
-                _chipsEmpPeriod.Location = new Point(p, 118);
-                _legEmp.Location = new Point(w - p - _legEmp.Width, 123);
-                _chartEmp.Location = new Point(p, 158);
-                _chartEmp.Width = iw;
-                _lblEmpHint.SetBounds(p, _chartEmp.Bottom + 8, iw, 20);
-                bottom = _lblEmpHint.Bottom + 16;
-            }
-            _cardEmp.SetBounds(x0, y, w, bottom);
+            LayoutSplitTop5Tab(
+                _viewEmp, x0, y, w, gap,
+                _cardEmpLeft, _badgeEmpCount, _searchEmp, _tblEmp, _pagerEmp,
+                _cardEmpRight, _segEmpQuarter, _statEmpTop5, _statEmpLeader, _statEmpActive, _chartEmp);
         }
 
-        private void LayoutTabDishes(int x0, int y, int w)
+        /// <summary>Bố cục chia đôi cân đối 50/50 dùng chung cho tab Món ăn & Nhân viên.</summary>
+        private static void LayoutSplitTop5Tab(
+            Panel container, int x0, int y, int w, int gap,
+            BcCard leftCard, BcPillBadge badge, BcSearchBox search, BcTable table, BcPager pager,
+            BcCard rightCard, BcSegmented seg, BcMiniStat s1, BcMiniStat s2, BcMiniStat s3, BcVerticalBarChart chart)
         {
             const int p = 20;
-            int iw = w - p * 2;
-            bool isChart = _segDishMode.SelectedIndex == 1;
+            int leftW = (w - gap) / 2;
+            int rightW = w - leftW - gap;
+            int leftInner = leftW - p * 2;
 
-            _cardDish.HeaderRightReserve = _segDishSpan.Width + 12;
-            _segDishSpan.Location = new Point(w - p - _segDishSpan.Width, 18);
-            _searchDish.Location = new Point(p, 72);
-            _selCatDish.Location = new Point(_searchDish.Right + 10, 72);
-            _segDishMode.Location = new Point(w - p - _segDishMode.Width, 72);
+            // Thẻ trái: Danh sách + tìm kiếm + bảng + phân trang
+            leftCard.HeaderRightReserve = badge.Width + 12;
+            badge.Location = new Point(leftW - p - badge.Width, 18);
+            search.SetBounds(p, 70, leftInner, 36);
+            table.Location = new Point(p, 118);
+            table.Width = leftInner;
 
-            _tblDish.Visible = !isChart;
-            _pagerDish.Visible = !isChart;
-            _chipsDishMetric.Visible = isChart;
-            _legDish.Visible = isChart;
-            _chartDish.Visible = isChart;
-            _lblDishHint.Visible = isChart;
+            int cardH = Math.Max(540, table.Bottom + 4 + 46 + 14);
+            int pagerY = Math.Max(table.Bottom + 4, cardH - 46 - 14);
+            pager.SetBounds(p, pagerY, leftInner, 46);
 
-            int bottom;
-            if (!isChart)
+            leftCard.SetBounds(0, 0, leftW, cardH);
+            rightCard.SetBounds(leftW + gap, 0, rightW, cardH);
+
+            // Thẻ phải: Top 5 theo quý
+            int iw = rightW - p * 2;
+            int titleW = BcTheme.Measure(rightCard.Title, BcTheme.F(12F, FontStyle.Bold));
+            bool segOnTop = (iw - seg.Width - 12) >= titleW;
+            int miniY;
+
+            if (segOnTop)
             {
-                _tblDish.Location = new Point(p, 118);
-                _tblDish.Width = iw;
-                _pagerDish.SetBounds(p, _tblDish.Bottom, iw, 46);
-                bottom = _pagerDish.Bottom + 16;
+                rightCard.HeaderRightReserve = seg.Width + 12;
+                seg.Location = new Point(rightW - p - seg.Width, 16);
+                miniY = 70;
             }
             else
             {
-                _chipsDishMetric.Location = new Point(p, 118);
-                _legDish.Location = new Point(w - p - _legDish.Width, 123);
-                _chartDish.Location = new Point(p, 158);
-                _chartDish.Width = iw;
-                _lblDishHint.SetBounds(p, _chartDish.Bottom + 8, iw, 20);
-                bottom = _lblDishHint.Bottom + 16;
+                rightCard.HeaderRightReserve = 0;
+                seg.Location = new Point(p, 66);
+                miniY = 112;
             }
-            _cardDish.SetBounds(x0, y, w, bottom);
+
+            const int mGap = 10;
+            int mw = (iw - mGap * 2) / 3;
+            s1.SetBounds(p, miniY, mw, 62);
+            s2.SetBounds(p + mw + mGap, miniY, mw, 62);
+            s3.SetBounds(p + (mw + mGap) * 2, miniY, iw - (mw + mGap) * 2, 62);
+
+            int chartTop = miniY + 62 + 16;
+            int chartH = Math.Max(240, cardH - chartTop - 16);
+            chart.SetBounds(p, chartTop, iw, chartH);
+
+            container.SetBounds(x0, y, w, cardH + 20);
         }
 
         // ═════════════════════════════════════════════════════════════════
@@ -569,7 +542,11 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                         _selNam.SetItems(years, idx);
                     }
 
-                    PopulateFilters();
+                    // Chọn quý mặc định có doanh thu cao nhất cho biểu đồ Top 5 món ăn & nhân viên
+                    int defaultQ = PickDefaultQuarterIndex(data);
+                    _segDishQuarter.SetSelectedIndexSilent(defaultQ);
+                    _segEmpQuarter.SetSelectedIndexSilent(defaultQ);
+
                     RenderAll();
                     _lblStatus.Text = "Dữ liệu năm " + year + " cập nhật lúc " + DateTime.Now.ToString("HH:mm:ss");
                 }
@@ -589,45 +566,18 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             }
         }
 
-        private void PopulateFilters()
+        private static int PickDefaultQuarterIndex(BaoCaoDoanhThuTheoQuyDto data)
         {
-            if (_data == null) return;
-
-            if (_data.BangNhanVien != null)
+            if (data?.BangMonAn == null || data.BangMonAn.Count == 0) return 0;
+            double[] qSums =
             {
-                _updatingFilterNV = true;
-                try
-                {
-                    string prev = _selRoleEmp.SelectedItem;
-                    var roles = new List<string> { "Tất cả" };
-                    roles.AddRange(_data.BangNhanVien
-                        .Select(x => BcTheme.Cap(x.ChucVu))
-                        .Where(r => !string.IsNullOrWhiteSpace(r))
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(r => r));
-                    int idx = !string.IsNullOrEmpty(prev) ? roles.FindIndex(r => string.Equals(r, prev, StringComparison.OrdinalIgnoreCase)) : 0;
-                    _selRoleEmp.SetItems(roles, Math.Max(0, idx));
-                }
-                finally { _updatingFilterNV = false; }
-            }
-
-            if (_data.BangMonAn != null)
-            {
-                _updatingFilterMon = true;
-                try
-                {
-                    string prev = _selCatDish.SelectedItem;
-                    var cats = new List<string> { "Tất cả" };
-                    cats.AddRange(_data.BangMonAn
-                        .Select(x => BcTheme.Cap(x.DanhMuc))
-                        .Where(c => !string.IsNullOrWhiteSpace(c))
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(c => c));
-                    int idx = !string.IsNullOrEmpty(prev) ? cats.FindIndex(c => string.Equals(c, prev, StringComparison.OrdinalIgnoreCase)) : 0;
-                    _selCatDish.SetItems(cats, Math.Max(0, idx));
-                }
-                finally { _updatingFilterMon = false; }
-            }
+                data.BangMonAn.Sum(m => m.Quy1),
+                data.BangMonAn.Sum(m => m.Quy2),
+                data.BangMonAn.Sum(m => m.Quy3),
+                data.BangMonAn.Sum(m => m.Quy4)
+            };
+            double max = qSums.Max();
+            return max > 0 ? Array.IndexOf(qSums, max) : 0;
         }
 
         private void RenderAll()
@@ -635,23 +585,161 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             if (_data == null) return;
 
             // 1. 4 thẻ KPI
-            _kpiThu.SetValue(BcTheme.Money(_data.TongThuNam), _data.TongDonNam + " đơn hoàn tất", BcTheme.Text, BcTheme.Brand);
-            _kpiChi.SetValue(BcTheme.Money(_data.TongChiNam), "Nhập kho & giá vốn", BcTheme.Text, BcTheme.AmberText);
+            _kpiThu.SetValue(
+                BcTheme.Money(_data.TongThuNam),
+                _data.TongDonNam + " đơn hoàn tất",
+                BcTheme.Text,
+                BcTheme.Brand);
+
+            _kpiChi.SetValue(
+                BcTheme.Money(_data.TongChiNam),
+                "Hao hụt " + BcTheme.Money(_data.TongHaoHutNam),
+                BcTheme.Text,
+                BcTheme.AmberText);
 
             Color lnColor = _data.LoiNhuanNam >= 0 ? BcTheme.Green : BcTheme.Red;
             string bienLai = _data.TyLeLoiNhuanNam >= 0
-                ? "Biên lãi " + BcTheme.Pct(_data.TyLeLoiNhuanNam)
-                : "Biên lãi " + BcTheme.Minus + BcTheme.Pct(Math.Abs(_data.TyLeLoiNhuanNam));
+                ? "Biên lãi gộp " + BcTheme.Pct(_data.TyLeLoiNhuanNam)
+                : "Biên lãi gộp " + BcTheme.Minus + BcTheme.Pct(Math.Abs(_data.TyLeLoiNhuanNam));
             _kpiLoiNhuan.SetValue(BcTheme.Money(_data.LoiNhuanNam), bienLai, lnColor, lnColor);
 
             string topNv = string.IsNullOrWhiteSpace(_data.NhanVienXuatSac) ? "Chưa có" : BcTheme.Clean(_data.NhanVienXuatSac);
             string topMon = string.IsNullOrWhiteSpace(_data.MonBanChayNhat) ? "Chưa có" : BcTheme.Clean(_data.MonBanChayNhat);
-            _kpiTop.SetValue(topNv, "Món bán chạy: " + topMon, BcTheme.Text, BcTheme.Text2);
+            _kpiTop.SetValue(topNv, "Món bán chạy: " + topMon, BcTheme.Text, BcTheme.Muted);
 
             // 2. Render 3 tab
+            RenderDishes();
             RenderQuarter();
             RenderEmployees();
-            RenderDishes();
+        }
+
+        // ═════════════════════════════════════════════════════════════════
+        //  RENDER TAB 0 – DOANH THU THEO MÓN ĂN (DANH SÁCH + TOP 5 THEO QUÝ)
+        // ═════════════════════════════════════════════════════════════════
+        private static double DishQuarterRevenue(DongMonAnDoanhThuDto m, int quarterIdx)
+        {
+            switch (quarterIdx)
+            {
+                case 0: return m.Quy1;
+                case 1: return m.Quy2;
+                case 2: return m.Quy3;
+                default: return m.Quy4;
+            }
+        }
+
+        private static int DishQuarterQty(DongMonAnDoanhThuDto m, int quarterIdx)
+        {
+            switch (quarterIdx)
+            {
+                case 0: return m.SoLuongQ1;
+                case 1: return m.SoLuongQ2;
+                case 2: return m.SoLuongQ3;
+                default: return m.SoLuongQ4;
+            }
+        }
+
+        private void RenderDishes()
+        {
+            if (_data?.BangMonAn == null) return;
+            int year = _data.Nam > 0 ? _data.Nam : SelectedYear;
+            int qIdx = _segDishQuarter.SelectedIndex; // 0..3 -> Quý 1..4
+            string qName = BcTheme.QuarterNames[qIdx];
+
+            // --- Phần trái: Danh sách món ăn xếp hạng theo tổng doanh thu năm ---
+            _cardDishLeft.Subtitle = "Xếp hạng theo tổng doanh thu năm " + year + " · Đơn vị: VNĐ";
+
+            var orderedAll = _data.BangMonAn
+                .OrderByDescending(m => m.TongDoanhThu)
+                .ThenByDescending(m => m.SoLuongNam)
+                .ThenBy(m => m.MaMon)
+                .ToList();
+
+            var rankMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < orderedAll.Count; i++)
+                if (!string.IsNullOrEmpty(orderedAll[i].MaMon) && !rankMap.ContainsKey(orderedAll[i].MaMon))
+                    rankMap[orderedAll[i].MaMon] = i + 1;
+
+            string query = (_searchDish.Value ?? "").Trim();
+            var filtered = string.IsNullOrWhiteSpace(query)
+                ? orderedAll
+                : orderedAll.Where(m => UiStyler.MatchesSearch(query, m.TenMon, m.MaMon, BcTheme.Cap(m.DanhMuc))).ToList();
+            _badgeDishCount.BadgeText = filtered.Count + " món";
+
+            _pagerDish.SetState(filtered.Count, _pagerDish.Page);
+            var pageItems = filtered
+                .Skip((_pagerDish.Page - 1) * _pagerDish.PageSize)
+                .Take(_pagerDish.PageSize)
+                .ToList();
+
+            var cols = new List<BcColumn>
+            {
+                new BcColumn("Hạng", false, 0.45f),
+                new BcColumn("Mã món", false, 0.72f),
+                new BcColumn("Tên món", false, 1.85f, true),
+                new BcColumn("SL", true, 0.45f),
+                new BcColumn("Tổng năm", true, 1.28f)
+            };
+
+            var rows = new List<BcRow>(pageItems.Count);
+            for (int i = 0; i < pageItems.Count; i++)
+            {
+                var m = pageItems[i];
+                int rank = (!string.IsNullOrEmpty(m.MaMon) && rankMap.ContainsKey(m.MaMon))
+                    ? rankMap[m.MaMon]
+                    : (_pagerDish.Page - 1) * _pagerDish.PageSize + i + 1;
+
+                rows.Add(new BcRow
+                {
+                    Cells = new[]
+                    {
+                        BcCell.Rank(rank),
+                        BcCell.T(m.MaMon, BcTheme.Text2),
+                        BcCell.T(BcTheme.Clean(m.TenMon), null, true),
+                        BcCell.T(m.SoLuongNam.ToString(BcTheme.Num), m.SoLuongNam == 0 ? BcTheme.Zero : BcTheme.Text2),
+                        BcCell.M(m.TongDoanhThu, true)
+                    }
+                });
+            }
+            _tblDish.SetData(cols, rows);
+
+            // --- Phần phải: Top 5 món doanh thu cao nhất trong quý đang chọn ---
+            _cardDishRight.Title = "Top " + TopLimit + " món doanh thu cao nhất";
+            _cardDishRight.Subtitle = qName + " / " + year + " · Đơn vị: VNĐ";
+
+            var activeInQuarter = orderedAll
+                .Where(m => DishQuarterRevenue(m, qIdx) > 0)
+                .OrderByDescending(m => DishQuarterRevenue(m, qIdx))
+                .ThenByDescending(m => DishQuarterQty(m, qIdx))
+                .ThenBy(m => m.MaMon)
+                .ToList();
+
+            var top5 = activeInQuarter.Take(TopLimit).ToList();
+            double quarterTotal = activeInQuarter.Sum(m => DishQuarterRevenue(m, qIdx));
+            double top5Total = top5.Sum(m => DishQuarterRevenue(m, qIdx));
+            var leader = top5.FirstOrDefault();
+
+            _statDishTop5.SetValue("Tổng doanh thu top " + TopLimit, BcTheme.Money(top5Total));
+            _statDishLeader.SetValue("Món dẫn đầu", leader != null ? BcTheme.Clean(leader.TenMon) : "Chưa có");
+            _statDishActive.SetValue("Món có doanh thu", activeInQuarter.Count + " món");
+
+            var chartItems = top5.Select(m =>
+            {
+                double qRev = DishQuarterRevenue(m, qIdx);
+                int qQty = DishQuarterQty(m, qIdx);
+                double share = quarterTotal > 0 ? qRev / quarterTotal * 100 : 0;
+                string name = BcTheme.Clean(m.TenMon);
+                return new BcColumnItem
+                {
+                    Name = name,
+                    Code = m.MaMon,
+                    Value = qRev,
+                    TooltipTitle = name + " (" + m.MaMon + ")",
+                    TooltipLabels = new[] { "Doanh thu " + qName, "Số lượng " + qName, "Tỷ trọng " + qName, "Tổng năm " + year },
+                    TooltipValues = new[] { BcTheme.Money(qRev), qQty + " phần", BcTheme.Pct(share), BcTheme.Money(m.TongDoanhThu) }
+                };
+            }).ToList();
+
+            _chartDish.SetItems(chartItems);
         }
 
         // ═════════════════════════════════════════════════════════════════
@@ -661,11 +749,13 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
         {
             if (_data == null) return;
             int year = _data.Nam > 0 ? _data.Nam : SelectedYear;
-            _cardQLeft.Subtitle = "Tổng thu, tổng chi và lợi nhuận năm " + year + " · Đơn vị: VNĐ";
+            _cardQLeft.Subtitle = "Tổng thu, giá vốn & hao hụt và lợi nhuận năm " + year + " · Đơn vị: VNĐ";
 
             var thuRow = _data.BangTaiChinhQuy?.FirstOrDefault(r => r.ChiTieu != null && r.ChiTieu.IndexOf("thu", StringComparison.OrdinalIgnoreCase) >= 0)
                          ?? (_data.BangTaiChinhQuy != null && _data.BangTaiChinhQuy.Count > 0 ? _data.BangTaiChinhQuy[0] : new DongTaiChinhQuyDto());
-            var chiRow = _data.BangTaiChinhQuy?.FirstOrDefault(r => r.ChiTieu != null && r.ChiTieu.IndexOf("chi", StringComparison.OrdinalIgnoreCase) >= 0)
+            var chiRow = _data.BangTaiChinhQuy?.FirstOrDefault(r => r.ChiTieu != null &&
+                             (r.ChiTieu.IndexOf("giá vốn", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                              r.ChiTieu.IndexOf("chi", StringComparison.OrdinalIgnoreCase) >= 0))
                          ?? (_data.BangTaiChinhQuy != null && _data.BangTaiChinhQuy.Count > 1 ? _data.BangTaiChinhQuy[1] : new DongTaiChinhQuyDto());
 
             double[] thu = { thuRow.Quy1, thuRow.Quy2, thuRow.Quy3, thuRow.Quy4 };
@@ -677,8 +767,8 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             {
                 new BcColumn("Kỳ", false, 1.0f),
                 new BcColumn("Tổng thu", true, 1.3f),
-                new BcColumn("Tổng chi", true, 1.3f),
-                new BcColumn("Lợi nhuận", true, 1.35f),
+                new BcColumn("Giá vốn", true, 1.3f),
+                new BcColumn("Lợi nhuận gộp", true, 1.35f),
                 new BcColumn("Biên LN", true, 0.9f)
             };
 
@@ -740,13 +830,11 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             else
                 _statLoss.SetValue("Quý lỗ", "Không có", BcTheme.Green);
 
-            // Tăng trưởng: ưu tiên quý gần nhất có dữ liệu hoàn chỉnh so với quý liền trước
-            int curQ = 2; // mặc định Q3 so Q2
+            int curQ = 2;
             for (int i = 3; i >= 1; i--)
             {
                 if (thu[i] > 0 && thu[i - 1] > 0)
                 {
-                    // Nếu đang trong năm hiện tại và quý cuối có doanh thu quá nhỏ so với quý trước (chưa kết thúc quý), ưu tiên quý đỉnh liền trước
                     if (i == 3 && year == DateTime.Now.Year && thu[3] < thu[2] * 0.5 && thu[1] > 0)
                         curQ = 2;
                     else
@@ -767,7 +855,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
         }
 
         // ═════════════════════════════════════════════════════════════════
-        //  RENDER TAB 2 – DOANH THU THEO NHÂN VIÊN
+        //  RENDER TAB 2 – DOANH THU THEO NHÂN VIÊN (DANH SÁCH + TOP 5)
         // ═════════════════════════════════════════════════════════════════
         private static void RoleBadgeColors(string role, out Color back, out Color fore)
         {
@@ -789,15 +877,14 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             }
         }
 
-        private static double EmpPeriodValue(DongNhanVienQuyDto nv, int periodIdx)
+        private static double EmpQuarterRevenue(DongNhanVienQuyDto nv, int quarterIdx)
         {
-            switch (periodIdx)
+            switch (quarterIdx)
             {
-                case 1: return nv.Quy1;
-                case 2: return nv.Quy2;
-                case 3: return nv.Quy3;
-                case 4: return nv.Quy4;
-                default: return nv.TongNam;
+                case 0: return nv.Quy1;
+                case 1: return nv.Quy2;
+                case 2: return nv.Quy3;
+                default: return nv.Quy4;
             }
         }
 
@@ -805,344 +892,105 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
         {
             if (_data?.BangNhanVien == null) return;
             int year = _data.Nam > 0 ? _data.Nam : SelectedYear;
-            bool isChart = _segEmpMode.SelectedIndex == 1;
+            int qIdx = _segEmpQuarter.SelectedIndex; // 0..3 -> Quý 1..4
+            string qName = BcTheme.QuarterNames[qIdx];
 
-            string q = (_searchEmp.Value ?? "").Trim();
-            string roleFilter = _selRoleEmp.SelectedIndex > 0 ? _selRoleEmp.SelectedItem : null;
+            // --- Phần trái: Danh sách nhân viên ---
+            _cardEmpLeft.Subtitle = "Xếp hạng theo tổng doanh thu năm " + year + " · Đơn vị: VNĐ";
 
-            // Sắp xếp toàn bộ danh sách theo doanh thu giảm dần để gán hạng chuẩn từ 1
             var orderedAll = _data.BangNhanVien
                 .OrderByDescending(x => x.TongNam)
                 .ThenBy(x => x.MaNhanVien)
                 .ToList();
 
-            var filtered = orderedAll
-                .Where(nv =>
-                {
-                    string r = BcTheme.Cap(nv.ChucVu);
-                    if (!string.IsNullOrEmpty(roleFilter) && !string.Equals(r, roleFilter, StringComparison.OrdinalIgnoreCase))
-                        return false;
-                    return UiStyler.MatchesSearch(q, nv.MaNhanVien, nv.TenNhanVien, r);
-                })
+            var rankMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < orderedAll.Count; i++)
+                if (!string.IsNullOrEmpty(orderedAll[i].MaNhanVien) && !rankMap.ContainsKey(orderedAll[i].MaNhanVien))
+                    rankMap[orderedAll[i].MaNhanVien] = i + 1;
+
+            string query = (_searchEmp.Value ?? "").Trim();
+            var filtered = string.IsNullOrWhiteSpace(query)
+                ? orderedAll
+                : orderedAll.Where(nv => UiStyler.MatchesSearch(query, nv.MaNhanVien, nv.TenNhanVien, BcTheme.Cap(nv.ChucVu))).ToList();
+            _badgeEmpCount.BadgeText = filtered.Count + " nhân viên";
+
+            _pagerEmp.SetState(filtered.Count, _pagerEmp.Page);
+            var pageItems = filtered
+                .Skip((_pagerEmp.Page - 1) * _pagerEmp.PageSize)
+                .Take(_pagerEmp.PageSize)
                 .ToList();
 
-            double sysTotal = _data.TongThuNam > 0 ? _data.TongThuNam : orderedAll.Sum(x => x.TongNam);
-
-            if (!isChart)
+            var cols = new List<BcColumn>
             {
-                _cardEmp.Title = "Doanh thu theo nhân viên phục vụ";
-                _cardEmp.Subtitle = "Xếp hạng theo tổng doanh số năm " + year + " · Đơn vị: VNĐ";
+                new BcColumn("Hạng", false, 0.45f),
+                new BcColumn("Mã NV", false, 0.68f),
+                new BcColumn("Họ tên", false, 1.65f, true),
+                new BcColumn("Chức vụ", false, 0.95f, true),
+                new BcColumn("Tổng năm", true, 1.25f)
+            };
 
-                _pagerEmp.SetState(filtered.Count, _pagerEmp.Page);
-                var pageItems = filtered
-                    .Skip((_pagerEmp.Page - 1) * _pagerEmp.PageSize)
-                    .Take(_pagerEmp.PageSize)
-                    .ToList();
+            var rows = new List<BcRow>(pageItems.Count);
+            for (int i = 0; i < pageItems.Count; i++)
+            {
+                var nv = pageItems[i];
+                int rank = (!string.IsNullOrEmpty(nv.MaNhanVien) && rankMap.ContainsKey(nv.MaNhanVien))
+                    ? rankMap[nv.MaNhanVien]
+                    : (_pagerEmp.Page - 1) * _pagerEmp.PageSize + i + 1;
+                string role = BcTheme.Cap(nv.ChucVu);
+                Color tagBack, tagFore;
+                RoleBadgeColors(role, out tagBack, out tagFore);
 
-                double maxShare = filtered.Count > 0 && sysTotal > 0
-                    ? filtered.Max(x => x.TongNam / sysTotal * 100)
-                    : 0;
-
-                var cols = new List<BcColumn>
+                rows.Add(new BcRow
                 {
-                    new BcColumn("Hạng", false, 0.45f),
-                    new BcColumn("Mã NV", false, 0.65f),
-                    new BcColumn("Họ tên nhân viên", false, 1.7f, true),
-                    new BcColumn("Chức vụ", false, 0.95f, true),
-                    new BcColumn("Quý 1", true, 1.15f),
-                    new BcColumn("Quý 2", true, 1.15f),
-                    new BcColumn("Quý 3", true, 1.15f),
-                    new BcColumn("Quý 4", true, 1.15f),
-                    new BcColumn("Tổng năm", true, 1.25f),
-                    new BcColumn("Tỷ trọng", true, 1.1f)
+                    Cells = new[]
+                    {
+                        BcCell.Rank(rank),
+                        BcCell.T(nv.MaNhanVien, BcTheme.Text2),
+                        BcCell.T(BcTheme.Clean(nv.TenNhanVien), null, true),
+                        BcCell.Tag(role, tagBack, tagFore),
+                        BcCell.M(nv.TongNam, true)
+                    }
+                });
+            }
+            _tblEmp.SetData(cols, rows);
+
+            // --- Phần phải: Top 5 nhân viên doanh thu cao nhất trong quý đang chọn ---
+            _cardEmpRight.Title = "Top " + TopLimit + " nhân viên doanh thu cao nhất";
+            _cardEmpRight.Subtitle = qName + " / " + year + " · Đơn vị: VNĐ";
+
+            var activeInQuarter = orderedAll
+                .Where(nv => EmpQuarterRevenue(nv, qIdx) > 0)
+                .OrderByDescending(nv => EmpQuarterRevenue(nv, qIdx))
+                .ThenByDescending(nv => nv.TongNam)
+                .ThenBy(nv => nv.MaNhanVien)
+                .ToList();
+
+            var top5 = activeInQuarter.Take(TopLimit).ToList();
+            double quarterTotal = activeInQuarter.Sum(nv => EmpQuarterRevenue(nv, qIdx));
+            double top5Total = top5.Sum(nv => EmpQuarterRevenue(nv, qIdx));
+            var leader = top5.FirstOrDefault();
+
+            _statEmpTop5.SetValue("Tổng doanh thu top " + TopLimit, BcTheme.Money(top5Total));
+            _statEmpLeader.SetValue("Nhân viên dẫn đầu", leader != null ? BcTheme.Clean(leader.TenNhanVien) : "Chưa có");
+            _statEmpActive.SetValue("NV có doanh thu", activeInQuarter.Count + " nhân viên");
+
+            var chartItems = top5.Select(nv =>
+            {
+                double qRev = EmpQuarterRevenue(nv, qIdx);
+                double share = quarterTotal > 0 ? qRev / quarterTotal * 100 : 0;
+                string name = BcTheme.Clean(nv.TenNhanVien);
+                return new BcColumnItem
+                {
+                    Name = name,
+                    Code = nv.MaNhanVien,
+                    Value = qRev,
+                    TooltipTitle = name + " (" + nv.MaNhanVien + ")",
+                    TooltipLabels = new[] { "Doanh thu " + qName, "Chức vụ", "Tỷ trọng " + qName, "Tổng năm " + year },
+                    TooltipValues = new[] { BcTheme.Money(qRev), BcTheme.Cap(nv.ChucVu), BcTheme.Pct(share), BcTheme.Money(nv.TongNam) }
                 };
+            }).ToList();
 
-                var rows = new List<BcRow>();
-                for (int i = 0; i < pageItems.Count; i++)
-                {
-                    var nv = pageItems[i];
-                    int rank = (_pagerEmp.Page - 1) * _pagerEmp.PageSize + i + 1;
-                    string role = BcTheme.Cap(nv.ChucVu);
-                    Color tagBack, tagFore;
-                    RoleBadgeColors(role, out tagBack, out tagFore);
-
-                    double pct = sysTotal > 0 ? nv.TongNam / sysTotal * 100 : 0;
-                    double ratio = maxShare > 0 ? pct / maxShare : 0;
-
-                    rows.Add(new BcRow
-                    {
-                        Tag = nv,
-                        Cells = new[]
-                        {
-                            BcCell.Rank(rank),
-                            BcCell.T(nv.MaNhanVien),
-                            BcCell.T(BcTheme.Clean(nv.TenNhanVien), null, true),
-                            BcCell.Tag(role, tagBack, tagFore),
-                            BcCell.M(nv.Quy1),
-                            BcCell.M(nv.Quy2),
-                            BcCell.M(nv.Quy3),
-                            BcCell.M(nv.Quy4),
-                            BcCell.M(nv.TongNam, true),
-                            BcCell.Share(pct, ratio)
-                        }
-                    });
-                }
-
-                _tblEmp.SetData(cols, rows);
-            }
-            else
-            {
-                int pIdx = _chipsEmpPeriod.SelectedIndex; // 0: Cả năm, 1..4: Quý 1..4
-                string pName = pIdx == 0 ? "cả năm" : BcTheme.QuarterNames[pIdx - 1];
-                _cardEmp.Title = "Top 10 nhân viên doanh thu cao nhất";
-                _cardEmp.Subtitle = pIdx == 0
-                    ? "Năm " + year + " · Thanh xếp chồng theo quý · Đơn vị: VNĐ"
-                    : "Năm " + year + " · Xếp hạng theo " + BcTheme.QuarterNames[pIdx - 1] + " · Đơn vị: VNĐ";
-
-                var top10 = filtered
-                    .OrderByDescending(nv => EmpPeriodValue(nv, pIdx))
-                    .ThenByDescending(nv => nv.TongNam)
-                    .ThenBy(nv => nv.MaNhanVien)
-                    .Take(10)
-                    .ToList();
-
-                double periodSysTotal = orderedAll.Sum(nv => EmpPeriodValue(nv, pIdx));
-                if (pIdx == 0 && _data.TongThuNam > 0) periodSysTotal = _data.TongThuNam;
-
-                var barItems = top10.Select(nv =>
-                {
-                    double tot = EmpPeriodValue(nv, pIdx);
-                    double[] vals = pIdx == 0
-                        ? new[] { nv.Quy1, nv.Quy2, nv.Quy3, nv.Quy4 }
-                        : Enumerable.Range(1, 4).Select(k => k == pIdx ? tot : 0).ToArray();
-                    return new BcBarItem
-                    {
-                        Name = BcTheme.Clean(nv.TenNhanVien),
-                        Sub = nv.MaNhanVien + " · " + BcTheme.Cap(nv.ChucVu),
-                        Values = vals,
-                        Total = tot,
-                        Share = periodSysTotal > 0 ? tot / periodSysTotal * 100 : 0,
-                        Tag = nv
-                    };
-                }).ToList();
-
-                _chartEmp.SetItems(barItems);
-
-                var active = barItems.Where(b => b.Total > 0).ToList();
-                double activeShare = active.Sum(b => b.Share);
-                _lblEmpHint.Text = active.Count > 0
-                    ? "Top " + active.Count + " nhân viên chiếm " + BcTheme.Pct(activeShare) + " doanh thu " + pName + ". Nhấn vào một thanh để lọc chi tiết nhân viên."
-                    : "Chưa phát sinh doanh thu nhân viên trong " + pName + ".";
-            }
-        }
-
-        // ═════════════════════════════════════════════════════════════════
-        //  RENDER TAB 3 – DOANH THU THEO MÓN ĂN
-        // ═════════════════════════════════════════════════════════════════
-        private void RenderDishes()
-        {
-            if (_data?.BangMonAn == null) return;
-            int year = _data.Nam > 0 ? _data.Nam : SelectedYear;
-            bool is3Years = _segDishSpan.SelectedIndex == 1;
-            bool isChart = _segDishMode.SelectedIndex == 1;
-            bool byQty = isChart && _chipsDishMetric.SelectedIndex == 1;
-
-            int n1 = _data.CacNamSoSanhMonAn != null && _data.CacNamSoSanhMonAn.Count > 0 ? _data.CacNamSoSanhMonAn[0] : year - 2;
-            int n2 = _data.CacNamSoSanhMonAn != null && _data.CacNamSoSanhMonAn.Count > 1 ? _data.CacNamSoSanhMonAn[1] : year - 1;
-            int n3 = _data.CacNamSoSanhMonAn != null && _data.CacNamSoSanhMonAn.Count > 2 ? _data.CacNamSoSanhMonAn[2] : year;
-
-            string q = (_searchDish.Value ?? "").Trim();
-            string catFilter = _selCatDish.SelectedIndex > 0 ? _selCatDish.SelectedItem : null;
-
-            Func<DongMonAnDoanhThuDto, double> revOf = m =>
-                is3Years ? (m.DoanhThuNam1 + m.DoanhThuNam2 + m.DoanhThuNam3) : m.TongDoanhThu;
-
-            // Mặc định sắp xếp doanh thu giảm dần, bắt đầu từ hạng 1
-            var orderedAll = _data.BangMonAn
-                .OrderByDescending(m => byQty ? m.TongSoLuongBan : revOf(m))
-                .ThenByDescending(m => m.TongSoLuongBan)
-                .ThenBy(m => m.MaMon)
-                .ToList();
-
-            var filtered = orderedAll
-                .Where(m =>
-                {
-                    string cat = BcTheme.Cap(m.DanhMuc);
-                    if (!string.IsNullOrEmpty(catFilter) && !string.Equals(cat, catFilter, StringComparison.OrdinalIgnoreCase))
-                        return false;
-                    return UiStyler.MatchesSearch(q, m.TenMon, cat, m.MaMon);
-                })
-                .ToList();
-
-            double totalRevAll = !is3Years && _data.TongThuNam > 0
-                ? _data.TongThuNam
-                : _data.BangMonAn.Sum(revOf);
-            double totalQtyAll = _data.BangMonAn.Sum(m => (double)m.TongSoLuongBan);
-
-            if (!isChart)
-            {
-                _cardDish.Title = "Doanh thu theo món ăn";
-                _cardDish.Subtitle = !is3Years
-                    ? "Xếp hạng theo tổng doanh thu năm " + year + " · Đơn vị: VNĐ"
-                    : "So sánh doanh thu 3 năm (" + n1 + " " + BcTheme.EnDash + " " + n3 + ") · Đơn vị: VNĐ";
-
-                _pagerDish.SetState(filtered.Count, _pagerDish.Page);
-                var pageItems = filtered
-                    .Skip((_pagerDish.Page - 1) * _pagerDish.PageSize)
-                    .Take(_pagerDish.PageSize)
-                    .ToList();
-
-                double maxShare = filtered.Count > 0 && totalRevAll > 0
-                    ? filtered.Max(m => revOf(m) / totalRevAll * 100)
-                    : 0;
-
-                List<BcColumn> cols;
-                if (!is3Years)
-                {
-                    cols = new List<BcColumn>
-                    {
-                        new BcColumn("Hạng", false, 0.45f),
-                        new BcColumn("Mã món", false, 0.65f),
-                        new BcColumn("Tên món ăn", false, 1.6f, true),
-                        new BcColumn("Danh mục", false, 1.05f, true),
-                        new BcColumn("SL", true, 0.5f),
-                        new BcColumn("Quý 1", true, 1.1f),
-                        new BcColumn("Quý 2", true, 1.1f),
-                        new BcColumn("Quý 3", true, 1.1f),
-                        new BcColumn("Quý 4", true, 1.1f),
-                        new BcColumn("Tổng năm", true, 1.25f),
-                        new BcColumn("Tỷ trọng", true, 1.05f)
-                    };
-                }
-                else
-                {
-                    cols = new List<BcColumn>
-                    {
-                        new BcColumn("Hạng", false, 0.45f),
-                        new BcColumn("Mã món", false, 0.7f),
-                        new BcColumn("Tên món ăn", false, 1.7f, true),
-                        new BcColumn("Danh mục", false, 1.1f, true),
-                        new BcColumn("SL", true, 0.55f),
-                        new BcColumn("Năm " + n1, true, 1.2f),
-                        new BcColumn("Năm " + n2, true, 1.2f),
-                        new BcColumn("Năm " + n3, true, 1.2f),
-                        new BcColumn("Tổng 3 năm", true, 1.3f),
-                        new BcColumn("Tỷ trọng", true, 1.1f)
-                    };
-                }
-
-                var rows = new List<BcRow>();
-                for (int i = 0; i < pageItems.Count; i++)
-                {
-                    var m = pageItems[i];
-                    int rank = (_pagerDish.Page - 1) * _pagerDish.PageSize + i + 1;
-                    string cat = BcTheme.Cap(m.DanhMuc);
-                    double tot = revOf(m);
-                    double pct = totalRevAll > 0 ? tot / totalRevAll * 100 : 0;
-                    double ratio = maxShare > 0 ? pct / maxShare : 0;
-
-                    BcCell[] cells = !is3Years
-                        ? new[]
-                        {
-                            BcCell.Rank(rank),
-                            BcCell.T(m.MaMon),
-                            BcCell.T(BcTheme.Clean(m.TenMon), null, true),
-                            BcCell.Tag(cat, BcTheme.TagBg, BcTheme.Text2),
-                            BcCell.T(m.TongSoLuongBan.ToString(BcTheme.Num), m.TongSoLuongBan == 0 ? BcTheme.Zero : (Color?)null),
-                            BcCell.M(m.Quy1),
-                            BcCell.M(m.Quy2),
-                            BcCell.M(m.Quy3),
-                            BcCell.M(m.Quy4),
-                            BcCell.M(tot, true),
-                            BcCell.Share(pct, ratio)
-                        }
-                        : new[]
-                        {
-                            BcCell.Rank(rank),
-                            BcCell.T(m.MaMon),
-                            BcCell.T(BcTheme.Clean(m.TenMon), null, true),
-                            BcCell.Tag(cat, BcTheme.TagBg, BcTheme.Text2),
-                            BcCell.T(m.TongSoLuongBan.ToString(BcTheme.Num), m.TongSoLuongBan == 0 ? BcTheme.Zero : (Color?)null),
-                            BcCell.M(m.DoanhThuNam1),
-                            BcCell.M(m.DoanhThuNam2),
-                            BcCell.M(m.DoanhThuNam3),
-                            BcCell.M(tot, true),
-                            BcCell.Share(pct, ratio)
-                        };
-
-                    rows.Add(new BcRow { Tag = m, Cells = cells });
-                }
-
-                _tblDish.SetData(cols, rows);
-            }
-            else
-            {
-                _cardDish.Title = byQty ? "Top 10 món ăn bán chạy nhất" : "Top 10 món ăn doanh thu cao nhất";
-                string spanDesc = !is3Years
-                    ? "Năm " + year + " · Thanh xếp chồng theo quý"
-                    : "Giai đoạn " + n1 + " " + BcTheme.EnDash + " " + n3 + " · Thanh xếp chồng theo 3 năm";
-                _cardDish.Subtitle = spanDesc + " · Đơn vị: " + (byQty ? "phần" : "VNĐ");
-
-                string[] seriesNames = !is3Years
-                    ? BcTheme.QuarterNames
-                    : new[] { "Năm " + n1, "Năm " + n2, "Năm " + n3 };
-                Color[] seriesColors = !is3Years ? BcTheme.QuarterColors : BcTheme.YearColors;
-
-                _legDish.SetItems(seriesNames, seriesColors);
-                _chartDish.SeriesNames = seriesNames;
-                _chartDish.Colors = seriesColors;
-                _chartDish.FormatValue = byQty ? (Func<double, string>)(v => BcTheme.Qty(v) + " phần") : BcTheme.Money;
-                _chartDish.FormatAxis = byQty ? (Func<double, string>)BcTheme.Qty : BcTheme.MoneyAxis;
-
-                var top10 = filtered.Take(10).ToList();
-                double denom = byQty ? totalQtyAll : totalRevAll;
-
-                var barItems = top10.Select(m =>
-                {
-                    double[] raw = !is3Years
-                        ? new[] { m.Quy1, m.Quy2, m.Quy3, m.Quy4 }
-                        : new[] { m.DoanhThuNam1, m.DoanhThuNam2, m.DoanhThuNam3 };
-                    double rawSum = raw.Sum();
-                    double tot = byQty ? m.TongSoLuongBan : revOf(m);
-
-                    double[] vals;
-                    if (!byQty)
-                    {
-                        vals = raw;
-                    }
-                    else if (rawSum > 0)
-                    {
-                        // Phân bổ số lượng bán theo tỷ trọng doanh thu từng kỳ
-                        vals = raw.Select(v => Math.Round(tot * v / rawSum)).ToArray();
-                        double diff = tot - vals.Sum();
-                        int maxIdx = Array.IndexOf(raw, raw.Max());
-                        if (maxIdx >= 0) vals[maxIdx] = Math.Max(0, vals[maxIdx] + diff);
-                    }
-                    else
-                    {
-                        vals = new double[raw.Length];
-                        if (vals.Length > 0) vals[vals.Length - 1] = tot;
-                    }
-
-                    return new BcBarItem
-                    {
-                        Name = BcTheme.Clean(m.TenMon),
-                        Sub = m.MaMon + " · " + BcTheme.Cap(m.DanhMuc) + " · " + m.TongSoLuongBan + " phần",
-                        Values = vals,
-                        Total = tot,
-                        Share = denom > 0 ? tot / denom * 100 : 0,
-                        Tag = m
-                    };
-                }).ToList();
-
-                _chartDish.SetItems(barItems);
-
-                double topShare = barItems.Sum(b => b.Share);
-                string metricText = byQty ? "số lượng bán" : "doanh thu";
-                _lblDishHint.Text = barItems.Count > 0
-                    ? "Top " + barItems.Count + " món chiếm " + BcTheme.Pct(topShare) + " tổng " + metricText + ". Nhấn vào thanh để lọc bảng theo món đó."
-                    : "Không có món ăn phù hợp với bộ lọc hiện tại.";
-            }
+            _chartEmp.SetItems(chartItems);
         }
     }
 }

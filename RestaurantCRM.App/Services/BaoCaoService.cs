@@ -10,7 +10,7 @@ namespace RestaurantCRM.AdminApp.Services {
         private readonly HttpClient _httpClient;
 
         public BaoCaoService(HttpClient httpClient = null) {
-            _httpClient = httpClient ?? new HttpClient { BaseAddress = new Uri(ApiConfig.BaseUrl.TrimEnd('/') + "/") };
+            _httpClient = httpClient ?? ApiHttp.Create();
         }
 
         public async Task<BaoCaoDoanhThuTheoQuyDto> GetBaoCaoDoanhThuTheoQuyAsync(int nam) {

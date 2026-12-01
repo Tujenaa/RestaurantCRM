@@ -101,9 +101,9 @@ namespace RestaurantCRM.AdminApp.Forms.Backup
             pnlKpis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
             pnlKpis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34f));
 
-            pnlKpis.Controls.Add(CreateKpiCard("🕒", "BẢN SAO LƯU GẦN NHẤT", "Chưa có", out _lblLatestBackup, ThemeManager.Primary), 0, 0);
-            pnlKpis.Controls.Add(CreateKpiCard("📁", "TỔNG SỐ BẢN SAO LƯU", "0 bản", out _lblTotalBackups, ThemeManager.Ink), 1, 0);
-            pnlKpis.Controls.Add(CreateKpiCard("💾", "TỔNG DUNG LƯỢNG LƯU TRỮ", "0 MB", out _lblTotalSize, Color.FromArgb(5, 150, 105)), 2, 0);
+            pnlKpis.Controls.Add(CreateKpiCard("", "BẢN SAO LƯU GẦN NHẤT", "Chưa có", out _lblLatestBackup, ThemeManager.Primary), 0, 0);
+            pnlKpis.Controls.Add(CreateKpiCard("", "TỔNG SỐ BẢN SAO LƯU", "0 bản", out _lblTotalBackups, ThemeManager.Ink), 1, 0);
+            pnlKpis.Controls.Add(CreateKpiCard("", "TỔNG DUNG LƯỢNG LƯU TRỮ", "0 MB", out _lblTotalSize, Color.FromArgb(5, 150, 105)), 2, 0);
             pnlContent.Controls.Add(pnlKpis);
 
             // 2.2 Table Card
@@ -133,7 +133,7 @@ namespace RestaurantCRM.AdminApp.Forms.Backup
 
             _btnRefresh = new Button
             {
-                Text = "🔄 Làm mới",
+                Text = "Làm mới",
                 Font = new Font("Segoe UI", 9F),
                 FlatStyle = FlatStyle.Flat,
                 Size = new Size(95, 34),
@@ -145,7 +145,7 @@ namespace RestaurantCRM.AdminApp.Forms.Backup
 
             _btnOpenFolder = new Button
             {
-                Text = "📂 Mở thư mục",
+                Text = "Mở thư mục",
                 Font = new Font("Segoe UI", 9F),
                 FlatStyle = FlatStyle.Flat,
                 Size = new Size(115, 34),
@@ -158,7 +158,7 @@ namespace RestaurantCRM.AdminApp.Forms.Backup
             // Action buttons on the right
             _btnDelete = new Button
             {
-                Text = "🗑 Xóa",
+                Text = "Xóa",
                 Font = new Font("Segoe UI", 9F),
                 ForeColor = ThemeManager.Red,
                 FlatStyle = FlatStyle.Flat,
@@ -186,7 +186,7 @@ namespace RestaurantCRM.AdminApp.Forms.Backup
 
             _btnRestore = new Button
             {
-                Text = "♻ Phục hồi CSDL (Restore)",
+                Text = "Phục hồi CSDL (Restore)",
                 Font = new Font("Segoe UI", 9F, FontStyle.Bold),
                 BackColor = Color.FromArgb(254, 242, 242),
                 ForeColor = Color.FromArgb(220, 38, 38),
@@ -307,7 +307,7 @@ namespace RestaurantCRM.AdminApp.Forms.Backup
             };
             var lblLoading = new Label
             {
-                Text = "⏳ Đang thực hiện tác vụ CSDL, vui lòng đợi...",
+                Text = "Đang thực hiện tác vụ CSDL, vui lòng đợi...",
                 Font = new Font("Segoe UI", 12F, FontStyle.Bold),
                 ForeColor = ThemeManager.Primary,
                 AutoSize = true
@@ -449,7 +449,7 @@ namespace RestaurantCRM.AdminApp.Forms.Backup
                 return;
             }
 
-            var confirmMsg = $"⚠️ CẢNH BÁO QUAN TRỌNG:\n\nBạn đang chuẩn bị phục hồi cơ sở dữ liệu về bản sao lưu:\n'{fileName}'\n\nToàn bộ dữ liệu sau thời điểm sao lưu này sẽ bị ghi đè! Hành động này không thể hoàn tác.\n\nBạn có chắc chắn muốn thực hiện phục hồi ngay bây giờ?";
+            var confirmMsg = $"CẢNH BÁO QUAN TRỌNG:\n\nBạn đang chuẩn bị phục hồi cơ sở dữ liệu về bản sao lưu:\n'{fileName}'\n\nToàn bộ dữ liệu sau thời điểm sao lưu này sẽ bị ghi đè! Hành động này không thể hoàn tác.\n\nBạn có chắc chắn muốn thực hiện phục hồi ngay bây giờ?";
             if (MessageBox.Show(confirmMsg, "Xác nhận phục hồi CSDL", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
             {
                 ShowLoading(true);

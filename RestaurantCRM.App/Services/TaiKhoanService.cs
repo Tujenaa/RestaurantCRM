@@ -16,7 +16,7 @@ namespace RestaurantCRM.AdminApp.Services
 
         public TaiKhoanService()
         {
-            _http = new HttpClient { BaseAddress = new Uri(ApiConfig.BaseUrl) };
+            _http = ApiHttp.Create();
         }
 
         public async Task<List<NhanVienModel>> GetAllAsync(string search = null, string maVaiTro = null, string trangThai = null)

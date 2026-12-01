@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Forms.Kho;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Models;
@@ -23,8 +21,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
         public PhieuNhapDialog(string defaultMaNguyenLieu = null) {
             InitializeComponent();
             _initialMaNL = defaultMaNguyenLieu;
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
-            var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            var httpClient = ApiHttp.Create();
             _pnService = new PhieuNhapService(httpClient);
             _nccService = new NhaCungCapService(httpClient);
             _nguyenLieuService = new NguyenLieuService(httpClient);
@@ -52,6 +49,8 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
                     e.Handled = true;
                 }
             };
+
+            UiStyler.Apply(this);
         }
 
         private void CboMonAn_SelectedIndexChanged(object sender, EventArgs e) {
@@ -69,7 +68,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
         private async void PhieuNhapDialog_Load(object sender, EventArgs e) {
             string staffName = UserSession.CurrentDisplayName ?? UserSession.CurrentUsername ?? "Nhân viên";
             string staffId = UserSession.CurrentUserId ?? UserSession.CurrentUsername ?? "";
-            lblNhanVienLap.Text = !string.IsNullOrEmpty(staffId) ? $"👤 Nhân viên: {staffName} ({staffId})" : $"👤 Nhân viên: {staffName}";
+            lblNhanVienLap.Text = !string.IsNullOrEmpty(staffId) ? $"Nhân viên: {staffName} ({staffId})" : $"Nhân viên: {staffName}";
 
             await LoadDropdowns();
             UpdateGrid();
@@ -125,10 +124,18 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
                 return;
             }
 
-            var existing = _items.FirstOrDefault(x => x.MaNguyenLieu == nl.MaNguyenLieu);
+            // Nhập kho theo số nguyên (kg, thùng, lon...) để dễ đối chiếu hóa đơn nhà cung cấp.
+            // NumericUpDown chỉ làm tròn khi hiển thị, giá trị gõ "2,5" vẫn giữ nguyên nên phải kiểm tra lại.
+            if (soLuong != Math.Truncate(soLuong)) {
+                MessageBox.Show($"Số lượng nhập phải là số nguyên (ví dụ 2, 10, 25 {nl.DonViTinh}).", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                numSoLuong.Focus();
+                return;
+            }
+
+            // Chỉ gộp khi cùng nguyên liệu VÀ cùng đơn giá; khác giá thì thêm dòng mới để thành tiền đúng
+            var existing = _items.FirstOrDefault(x => x.MaNguyenLieu == nl.MaNguyenLieu && x.DonGiaNhap == donGia);
             if (existing != null) {
                 existing.SoLuong += soLuong;
-                existing.DonGiaNhap = donGia;
             } else {
                 _items.Add(new ChiTietPhieuNhapDto {
                     MaNguyenLieu = nl.MaNguyenLieu,
@@ -191,7 +198,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             };
 
             btnLuuPhieu.Enabled = false;
-            btnLuuPhieu.Text = "⏳ Đang lưu & nhập kho...";
+            btnLuuPhieu.Text = "Đang lưu & nhập kho...";
 
             try {
                 var result = await _pnService.CreateAsync(dto);
@@ -204,7 +211,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
                 }
             } finally {
                 btnLuuPhieu.Enabled = true;
-                btnLuuPhieu.Text = "💾 Hoàn Tất & Nhập Kho";
+                btnLuuPhieu.Text = "Hoàn Tất & Nhập Kho";
             }
         }
 

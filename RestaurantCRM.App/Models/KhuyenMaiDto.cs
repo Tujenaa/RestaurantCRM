@@ -1,4 +1,3 @@
-using System;
 using System.Text.Json.Serialization;
 
 namespace RestaurantCRM.AdminApp.Models {
@@ -80,9 +79,6 @@ namespace RestaurantCRM.AdminApp.Models {
         [JsonPropertyName("soLuongToiDa")]
         public int? SoLuongToiDa { get; set; }
 
-        [JsonPropertyName("choPhepCongDon")]
-        public bool? ChoPhepCongDon { get; set; } = true;
-
         [JsonPropertyName("hinhThuc")]
         public string HinhThuc { get; set; }
     }
@@ -106,9 +102,6 @@ namespace RestaurantCRM.AdminApp.Models {
 
         [JsonPropertyName("donGia")]
         public double? DonGia { get; set; }
-
-        [JsonPropertyName("maLoaiMon")]
-        public string MaLoaiMon { get; set; }
 
         [JsonPropertyName("giaVonUocTinh")]
         public double? GiaVonUocTinh { get; set; }

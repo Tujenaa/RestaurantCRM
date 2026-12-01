@@ -13,8 +13,6 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
     public class TaoVoucherDialog : Form {
         private readonly KhuyenMaiService _service;
         private List<ChuongTrinhDto> _chuongTrinhList = new List<ChuongTrinhDto>();
-        private List<MonAnSelectDto> _dishList = new List<MonAnSelectDto>();
-        private List<LoaiMonSelectDto> _loaiMonList = new List<LoaiMonSelectDto>();
 
         // Controls
         private ComboBox _cboChuongTrinh;
@@ -36,31 +34,27 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
         private Label _lblDonToiThieu;
         private Label _lblDonToiThieuHint;
         private NumericUpDown _nudDonToiThieu;
-        private Label _lblSoLuongVoucher;
         private Label _lblSoLuongVoucherHint;
         private NumericUpDown _nudSoLuongVoucher;
 
         // Mức giảm giá
         private ComboBox _cboLoaiGiam;
-        private Label _lblGiaTriGiam;
         private NumericUpDown _nudGiaTriGiam;
         private TableLayoutPanel _gridDiscount;
         private TableLayoutPanel _grpGiaTriGiam;
-        private TableLayoutPanel _grpGiamToiDa;
         private Label _lblGiamToiDa;
         private NumericUpDown _nudGiamToiDa;
 
-
         private readonly VoucherDto _voucherToEdit;
+        private readonly bool _lockChuongTrinh;
         private Button _btnSave;
-        private Button _btnCancel;
 
-        public TaoVoucherDialog(KhuyenMaiService service, string preselectedCtId = null, bool defaultTheoMon = false)
-            : this(service, preselectedCtId, defaultTheoMon ? "THEO_MON" : "TOAN_DON", null) { }
+        public string SelectedScope { get; private set; }
 
-        public TaoVoucherDialog(KhuyenMaiService service, string preselectedCtId, string defaultScope, VoucherDto voucherToEdit = null) {
+        public TaoVoucherDialog(KhuyenMaiService service, string preselectedCtId, string defaultScope, VoucherDto voucherToEdit = null, bool lockChuongTrinh = false) {
             _service = service;
             _voucherToEdit = voucherToEdit;
+            _lockChuongTrinh = lockChuongTrinh;
 
             Text = _voucherToEdit != null ? $"Chỉnh sửa Voucher [{_voucherToEdit.MaVoucher}]" : "Thiết lập voucher / ưu đãi khuyến mãi";
             ClientSize = new Size(1000, 520);
@@ -91,15 +85,16 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
 
                 if (_voucherToEdit.PhanTramGiam.HasValue && _voucherToEdit.PhanTramGiam > 0) {
                     _cboLoaiGiam.SelectedIndex = 0;
-                    _nudGiaTriGiam.Value = (decimal)_voucherToEdit.PhanTramGiam.Value;
+                    _nudGiaTriGiam.Value = ClampNud(_nudGiaTriGiam, (decimal)_voucherToEdit.PhanTramGiam.Value);
+                    if (_voucherToEdit.GiamToiDa.HasValue)
+                        _nudGiamToiDa.Value = ClampNud(_nudGiamToiDa, (decimal)_voucherToEdit.GiamToiDa.Value);
                 } else if (_voucherToEdit.TienGiam.HasValue && _voucherToEdit.TienGiam > 0) {
                     _cboLoaiGiam.SelectedIndex = 1;
-                    _nudGiamToiDa.Value = (decimal)_voucherToEdit.TienGiam.Value;
+                    _nudGiamToiDa.Value = ClampNud(_nudGiamToiDa, (decimal)_voucherToEdit.TienGiam.Value);
                 }
 
-                if (_voucherToEdit.GiamToiDa.HasValue) _nudGiamToiDa.Value = (decimal)_voucherToEdit.GiamToiDa.Value;
-                if (_voucherToEdit.GiaTriDonToiThieu.HasValue) _nudDonToiThieu.Value = (decimal)_voucherToEdit.GiaTriDonToiThieu.Value;
-                if (_voucherToEdit.SoLuongToiThieu.HasValue) _nudSoLuongVoucher.Value = Math.Max(0, _voucherToEdit.SoLuongToiThieu.Value);
+                if (_voucherToEdit.GiaTriDonToiThieu.HasValue) _nudDonToiThieu.Value = ClampNud(_nudDonToiThieu, (decimal)_voucherToEdit.GiaTriDonToiThieu.Value);
+                if (_voucherToEdit.SoLuongToiThieu.HasValue) _nudSoLuongVoucher.Value = ClampNud(_nudSoLuongVoucher, Math.Max(0, _voucherToEdit.SoLuongToiThieu.Value));
             }
 
             ToggleScope();
@@ -110,10 +105,8 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
 
         // Bố cục mới
         private Panel _grpMin;
-        private Panel _grpQty;
         private TableLayoutPanel _gridCond;
         private Label _lblScopeHint;
-        private Label _lblHeaderTitle;
 
         private static Label MakeLabel(string text, bool bold = true) {
             return new Label {
@@ -292,8 +285,11 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                 AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, Dock = DockStyle.Fill
             };
             infoContent.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            infoContent.Controls.Add(MakeField(MakeLabel("Chương trình khuyến mãi (*)"), _cboChuongTrinh,
-                MakeHint("Chỉ hiển thị các chương trình đang áp dụng hoặc chưa diễn ra")));
+            var lblChuongTrinhHint = MakeHint(_lockChuongTrinh
+                ? "Voucher được gắn trực tiếp với chương trình khuyến mãi đang mở"
+                : "Chỉ hiển thị các chương trình đang áp dụng hoặc chưa diễn ra");
+            infoContent.Controls.Add(MakeField(MakeLabel("Chương trình khuyến mãi (*)"), _cboChuongTrinh, lblChuongTrinhHint));
+            if (_lockChuongTrinh) _cboChuongTrinh.Enabled = false;
             infoContent.Controls.Add(MakeField(MakeLabel("Mã voucher (*)"), _txtMaVoucher,
                 MakeHint("Ví dụ: HE2026, LAU20, BO15K")));
             left.Controls.Add(NewCard("1. Thông tin chung", infoContent));
@@ -365,7 +361,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
             _nudDonToiThieu.Increment = 10000;
             _nudDonToiThieu.Value = 50000;
 
-            _lblSoLuongVoucher = MakeLabel("Số lượng voucher áp dụng (*)");
+            var lblSoLuongVoucher = MakeLabel("Số lượng voucher áp dụng (*)");
             _lblSoLuongVoucherHint = MakeHint("Tổng số lượt khách được dùng mã (bắt buộc > 0)");
             _nudSoLuongVoucher = MakeNumeric();
             _nudSoLuongVoucher.Minimum = 0;
@@ -377,9 +373,9 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
             _lblDonToiThieuHint.MaximumSize = new Size(190, 0);
             _lblSoLuongVoucherHint.MaximumSize = new Size(190, 0);
             _grpMin = MakeField(_lblDonToiThieu, _nudDonToiThieu, _lblDonToiThieuHint);
-            _grpQty = MakeField(_lblSoLuongVoucher, _nudSoLuongVoucher, _lblSoLuongVoucherHint);
+            var grpQty = MakeField(lblSoLuongVoucher, _nudSoLuongVoucher, _lblSoLuongVoucherHint);
             _gridCond.Controls.Add(_grpMin, 0, 0);
-            _gridCond.Controls.Add(_grpQty, 1, 0);
+            _gridCond.Controls.Add(grpQty, 1, 0);
             right.Controls.Add(NewCard("4. Điều kiện áp dụng", _gridCond));
 
             // ===== Thẻ 5: Mức giảm giá =====
@@ -387,7 +383,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
             _cboLoaiGiam.Items.AddRange(new object[] { "% (Phần trăm)", "VND (Tiền mặt)" });
             _cboLoaiGiam.SelectedIndex = 0;
 
-            _lblGiaTriGiam = MakeLabel("Mức giảm (%) (*)");
+            var lblGiaTriGiam = MakeLabel("Mức giảm (%) (*)");
             _nudGiaTriGiam = MakeNumeric();
             _nudGiaTriGiam.Maximum = 100;
             _nudGiaTriGiam.Value = 10;
@@ -400,12 +396,12 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
 
             _gridDiscount = MakeGrid(34f, 30f, 36f);
             var grpLoai = MakeField(MakeLabel("Hình thức giảm (*)"), _cboLoaiGiam, null);
-            _grpGiaTriGiam = MakeField(_lblGiaTriGiam, _nudGiaTriGiam, null);
-            _grpGiamToiDa = MakeField(_lblGiamToiDa, _nudGiamToiDa, null);
+            _grpGiaTriGiam = MakeField(lblGiaTriGiam, _nudGiaTriGiam, null);
+            var grpGiamToiDa = MakeField(_lblGiamToiDa, _nudGiamToiDa, null);
 
             _gridDiscount.Controls.Add(grpLoai, 0, 0);
             _gridDiscount.Controls.Add(_grpGiaTriGiam, 1, 0);
-            _gridDiscount.Controls.Add(_grpGiamToiDa, 2, 0);
+            _gridDiscount.Controls.Add(grpGiamToiDa, 2, 0);
             right.Controls.Add(NewCard("5. Mức giảm giá", _gridDiscount));
 
             _cboLoaiGiam.SelectedIndexChanged += (s, e) => UpdateDiscountFormLayout();
@@ -414,7 +410,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
 
             // ===== Header (gắn sau body) =====
             var header = new Panel { Dock = DockStyle.Top, Height = 68, BackColor = ThemeManager.Blue };
-            _lblHeaderTitle = new Label {
+            var lblHeaderTitle = new Label {
                 Text = _voucherToEdit != null
                     ? $"Chỉnh sửa voucher [{_voucherToEdit.MaVoucher}]"
                     : "Thiết lập voucher / ưu đãi",
@@ -432,7 +428,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                 Location = new Point(26, 44),
                 UseMnemonic = false
             };
-            header.Controls.Add(_lblHeaderTitle);
+            header.Controls.Add(lblHeaderTitle);
             header.Controls.Add(lblHeaderSub);
 
             // ===== Footer =====
@@ -461,7 +457,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
             _btnSave.FlatAppearance.BorderSize = 0;
             _btnSave.Click += async (s, e) => await SaveAsync();
 
-            _btnCancel = new Button {
+            var btnCancel = new Button {
                 Text = "Đóng",
                 DialogResult = DialogResult.Cancel,
                 Size = new Size(110, 40),
@@ -472,16 +468,16 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                 Cursor = Cursors.Hand,
                 Margin = new Padding(8, 0, 0, 0)
             };
-            _btnCancel.FlatAppearance.BorderSize = 0;
+            btnCancel.FlatAppearance.BorderSize = 0;
 
             flow.Controls.Add(_btnSave);
-            flow.Controls.Add(_btnCancel);
+            flow.Controls.Add(btnCancel);
             footer.Controls.Add(flow);
 
             Controls.Add(footer);
             Controls.Add(header);
             AcceptButton = _btnSave;
-            CancelButton = _btnCancel;
+            CancelButton = btnCancel;
             RefreshSegments();
         }
 
@@ -544,26 +540,29 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                 _gridDiscount.ColumnStyles[1] = new ColumnStyle(SizeType.Percent, 30f);
                 _gridDiscount.ColumnStyles[2] = new ColumnStyle(SizeType.Percent, 36f);
                 _grpGiaTriGiam.Visible = true;
-                _lblGiaTriGiam.Text = "Mức giảm (%) (*)";
                 _lblGiamToiDa.Text = "Giảm tối đa (VNĐ) (*)";
-                _nudGiaTriGiam.Maximum = 100;
             } else {
                 _gridDiscount.ColumnStyles[0] = new ColumnStyle(SizeType.Percent, 45f);
                 _gridDiscount.ColumnStyles[1] = new ColumnStyle(SizeType.Absolute, 0f);
                 _gridDiscount.ColumnStyles[2] = new ColumnStyle(SizeType.Percent, 55f);
                 _grpGiaTriGiam.Visible = false;
                 _lblGiamToiDa.Text = "Số tiền giảm (VNĐ) (*)";
-                _nudGiamToiDa.Maximum = 100000000;
             }
             _gridDiscount.ResumeLayout();
         }
 
+        private static decimal ClampNud(NumericUpDown nud, decimal value) {
+            if (value < nud.Minimum) return nud.Minimum;
+            if (value > nud.Maximum) return nud.Maximum;
+            return value;
+        }
 
         private async void LoadDataAsync(string preselectedCtId) {
             try {
                 _chuongTrinhList = await _service.GetChuongTrinhListAsync();
-                _dishList = await _service.GetAvailableDishesAsync();
-                _loaiMonList = await _service.GetLoaiMonListAsync();
+                var dishList = await _service.GetAvailableDishesAsync();
+                var loaiMonList = await _service.GetLoaiMonListAsync();
+                if (IsDisposed || Disposing) return;
 
                 // Bind Chương trình (Chỉ lấy các chương trình đang hoạt động hoặc chưa diễn ra)
                 _cboChuongTrinh.Items.Clear();
@@ -602,10 +601,10 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                 // Bind Loại món
                 _cboLoaiMon.DisplayMember = "DisplayText";
                 _cboLoaiMon.ValueMember = "MaLoaiMon";
-                _cboLoaiMon.DataSource = _loaiMonList;
-                if (_loaiMonList != null && _loaiMonList.Count > 0) {
+                _cboLoaiMon.DataSource = loaiMonList;
+                if (loaiMonList != null && loaiMonList.Count > 0) {
                     if (_voucherToEdit != null && !string.IsNullOrEmpty(_voucherToEdit.MaLoaiMon)) {
-                        var idx = _loaiMonList.FindIndex(x => x.MaLoaiMon == _voucherToEdit.MaLoaiMon);
+                        var idx = loaiMonList.FindIndex(x => x.MaLoaiMon == _voucherToEdit.MaLoaiMon);
                         _cboLoaiMon.SelectedIndex = idx >= 0 ? idx : 0;
                     } else {
                         _cboLoaiMon.SelectedIndex = 0;
@@ -615,10 +614,10 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                 // Bind Món ăn
                 _cboMonAn.DisplayMember = "DisplayText";
                 _cboMonAn.ValueMember = "MaMon";
-                _cboMonAn.DataSource = _dishList;
-                if (_dishList != null && _dishList.Count > 0) {
+                _cboMonAn.DataSource = dishList;
+                if (dishList != null && dishList.Count > 0) {
                     if (_voucherToEdit != null && !string.IsNullOrEmpty(_voucherToEdit.MaMon)) {
-                        var idx = _dishList.FindIndex(x => x.MaMon == _voucherToEdit.MaMon);
+                        var idx = dishList.FindIndex(x => x.MaMon == _voucherToEdit.MaMon);
                         _cboMonAn.SelectedIndex = idx >= 0 ? idx : 0;
                     } else {
                         _cboMonAn.SelectedIndex = 0;
@@ -761,11 +760,11 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                         phamVi,
                         maLoaiMon,
                         maMon,
-                        soLuongVoucher,
-                        true);
+                        soLuongVoucher);
                 }
 
                 if (ok) {
+                    SelectedScope = phamVi;
                     string actionText = _voucherToEdit != null ? "Cập nhật" : "Tạo";
                     MessageBox.Show(this, $"{actionText} voucher ưu đãi '{maVoucher}' thành công!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     DialogResult = DialogResult.OK;

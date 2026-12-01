@@ -146,7 +146,7 @@ namespace RestaurantCRM.API.Controllers
         public async Task<IActionResult> UpdateTrangThaiHoaDon(string id, UpdateOrderStatusRequest request)
         {
             var hoaDon = await _service.Query<HoaDon>()
-                .Include(d => d.ChiTietHoaDon)
+                .Include(d => d.ThanhToan)
                 .FirstOrDefaultAsync(d => d.MaHoaDon == id);
 
             if (hoaDon == null)
@@ -180,34 +180,77 @@ namespace RestaurantCRM.API.Controllers
                 }
             }
 
-            // Logic hoàn kho: Hoàn lại số lượng nguyên liệu nếu đơn hủy
+            string? maNhanVienXuLy = await RestaurantCRM.API.Services.KhoService.TimMaNhanVienAsync(_service, request.MaNhanVien);
+            if (!string.IsNullOrEmpty(request.MaNhanVien) && maNhanVienXuLy == null)
+            {
+                return BadRequest($"Không tìm thấy nhân viên '{request.MaNhanVien}'.");
+            }
+
+            using var transaction = await _service.BeginTransactionAsync();
+
+            // Khóa đơn rồi so trạng thái mới nhất trong CSDL: 2 người cùng xử lý 1 đơn thì người sau phải tải lại
+            var trangThaiMoiNhat = await RestaurantCRM.API.Services.KhoService.KhoaHoaDonAsync(_service, id);
+            if (NormalizeStatus(trangThaiMoiNhat) != curNorm)
+            {
+                await transaction.RollbackAsync();
+                return Conflict($"Đơn hàng vừa được cập nhật sang '{trangThaiMoiNhat}' bởi người khác. Vui lòng tải lại danh sách.");
+            }
+
+            // Hoàn kho khi hủy đơn (theo sổ kho: cộng lại đúng số đã xuất cho đơn này):
+            //  * Pending / Confirmed: chưa chế biến → luôn hoàn.
+            //  * Preparing / Delivering: nguyên liệu thường đã dùng → chỉ hoàn khi người hủy xác nhận HoanKho = true.
+            string? ghiChuKho = null;
             if (newNorm == "Cancelled")
             {
-                foreach (var chiTiet in hoaDon.ChiTietHoaDon)
+                bool chuaCheBien = curNorm == "Pending" || curNorm == "Confirmed";
+                if (chuaCheBien || request.HoanKho == true)
                 {
-                    var dinhLuongs = await _service.Query<DinhLuong>().Where(dl => dl.MaMon == chiTiet.MaMon).ToListAsync();
-                    foreach (var dl in dinhLuongs)
-                    {
-                        var nl = await _service.FindAsync<NguyenLieu>(dl.MaNguyenLieu);
-                        if (nl != null)
-                        {
-                            nl.SoLuongTon = (nl.SoLuongTon ?? 0) + (decimal)(chiTiet.SoLuong ?? 0) * dl.SoLuongCan;
-                        }
-                    }
+                    await RestaurantCRM.API.Services.KhoService.HoanTheoHoaDonAsync(_service, id, maNhanVienXuLy,
+                        $"Hoàn kho do hủy hóa đơn {id} (trạng thái trước khi hủy: {curNorm})");
+                    ghiChuKho = "đã hoàn nguyên liệu về kho";
+                }
+                else
+                {
+                    ghiChuKho = "không hoàn kho, nguyên liệu đã chế biến (hao hụt)";
                 }
             }
 
             // Gán nhân viên tiếp nhận đơn (người đầu tiên xác nhận/xử lý đơn)
-            if (!string.IsNullOrEmpty(request.MaNhanVien) && string.IsNullOrEmpty(hoaDon.MaNhanVien))
+            if (maNhanVienXuLy != null && string.IsNullOrEmpty(hoaDon.MaNhanVien))
             {
-                var nv = await _service.Query<NhanVien>().FirstOrDefaultAsync(n => n.MaNhanVien == request.MaNhanVien || n.TenDangNhap == request.MaNhanVien);
-                hoaDon.MaNhanVien = nv != null ? nv.MaNhanVien : request.MaNhanVien;
+                hoaDon.MaNhanVien = maNhanVienXuLy;
             }
 
-            // Nếu hoàn tất đơn hàng và chưa có ngày hoàn tất, lưu thời gian hiện tại
-            if (newNorm == "Completed" && hoaDon.NgayHoanTat == null)
+            // Nếu hoàn tất đơn hàng: lưu ngày hoàn tất và đồng bộ thanh toán Pending -> Paid
+            if (newNorm == "Completed")
             {
-                hoaDon.NgayHoanTat = DateTime.Now;
+                if (hoaDon.NgayHoanTat == null)
+                {
+                    hoaDon.NgayHoanTat = DateTime.Now;
+                }
+                foreach (var tt in hoaDon.ThanhToan)
+                {
+                    if (string.Equals(tt.TrangThai, "Pending", StringComparison.OrdinalIgnoreCase))
+                    {
+                        tt.TrangThai = "Paid";
+                        tt.NgayThanhToan = DateTime.Now;
+                    }
+                }
+            }
+            // Nếu hủy đơn hàng: đồng bộ trạng thái thanh toán (Pending -> Failed, Paid -> Refunded theo CK_THANH_TOAN_trangThai)
+            else if (newNorm == "Cancelled")
+            {
+                foreach (var tt in hoaDon.ThanhToan)
+                {
+                    if (string.Equals(tt.TrangThai, "Paid", StringComparison.OrdinalIgnoreCase))
+                    {
+                        tt.TrangThai = "Refunded";
+                    }
+                    else if (string.Equals(tt.TrangThai, "Pending", StringComparison.OrdinalIgnoreCase))
+                    {
+                        tt.TrangThai = "Failed";
+                    }
+                }
             }
 
             // Cập nhật trạng thái mới
@@ -224,9 +267,14 @@ namespace RestaurantCRM.API.Controllers
                 ? $"Nhân viên '{tenNv}' chuyển trạng thái: {trangThaiCu} -> {newNorm}"
                 : $"Chuyển trạng thái: {trangThaiCu} -> {newNorm}";
 
-            var note = !string.IsNullOrWhiteSpace(request.GhiChu) 
-                ? request.GhiChu 
+            var note = !string.IsNullOrWhiteSpace(request.GhiChu)
+                ? request.GhiChu
                 : defaultNote;
+            if (ghiChuKho != null)
+            {
+                note = $"{note} ({ghiChuKho})";
+            }
+            if (note.Length > 255) note = note.Substring(0, 255);
 
             var lichSu = new LichSuTrangThai
             {
@@ -236,11 +284,12 @@ namespace RestaurantCRM.API.Controllers
                 ThoiGian = DateTime.Now,
                 GhiChu = note
             };
-            
+
             _service.Add(lichSu);
             await _service.SaveChangesAsync();
+            await transaction.CommitAsync();
 
-            return Ok(new { message = "Cập nhật trạng thái thành công", trangThai = newNorm });
+            return Ok(new { message = "Cập nhật trạng thái thành công", trangThai = newNorm, hoanKho = ghiChuKho });
         }
     }
 }

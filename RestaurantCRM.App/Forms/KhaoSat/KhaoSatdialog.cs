@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
@@ -194,7 +194,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhaoSat
                     string tc = c.LaTracNghiem
                         ? (c.TuyChon.Count == 0 ? "(chưa có tùy chọn)" : string.Join("  ·  ", c.TuyChon.Select(t => t.NoiDungTuyChon + (t.NgungBan ? " (ngừng bán)" : ""))))
                         : "Khách tự nhập câu trả lời";
-                    string loai = c.LaCauMonYeuThich ? "♥ Món yêu thích"
+                    string loai = c.LaCauMonYeuThich ? "Món yêu thích"
                         : KhaoSatConst.TenLoai(c.LoaiCauHoi) + (c.LaTracNghiem && c.ChonNhieu ? " (nhiều)" : "");
                     int i = _grid.Rows.Add(stt++, c.NoiDungCauHoi + (c.DaCoTraLoi ? "   (đã có trả lời)" : ""), loai, tc);
                     _grid.Rows[i].Tag = c;

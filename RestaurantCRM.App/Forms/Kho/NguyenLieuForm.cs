@@ -2,12 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Models;
 using RestaurantCRM.AdminApp.Services;
 
@@ -46,13 +44,12 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             dgvNguyenLieu.ScrollBars = ScrollBars.Both;
             dgvNguyenLieu.DataSource = _bindingSource;
 
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
-            var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            var httpClient = ApiHttp.Create();
             _nguyenLieuService = new NguyenLieuService(httpClient);
 
             _btnXoa = new Button
             {
-                Text = "🗑️ Xóa Nguyên Liệu",
+                Text = "Xóa Nguyên Liệu",
                 AutoSize = true,
                 Cursor = Cursors.Hand,
                 Height = 36,
@@ -90,7 +87,6 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 PrimaryActions = new[] { btnThem },
                 KpiLabels = new[] { lblTongSo, lblDangNhap, lblNgungNhap },
                 Search = txtTimKiem,
-                SearchIcon = lblTimKiem,
                 SearchPlaceholder = "Tìm theo mã, tên nguyên liệu, ĐVT...",
                 SearchScopes = _scopes,
                 Filters = new[]
@@ -110,9 +106,9 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
         {
             var contextMenu = new ContextMenuStrip();
             var mnuThem = new ToolStripMenuItem("＋ Thêm nguyên liệu mới", null, btnThem_Click);
-            var mnuSua = new ToolStripMenuItem("✎ Sửa thông tin", null, btnSua_Click);
+            var mnuSua = new ToolStripMenuItem("Sửa thông tin", null, btnSua_Click);
             var mnuSep = new ToolStripSeparator();
-            var mnuNgungNhap = new ToolStripMenuItem("🚫 Ngừng nhập / 🔄 Nhập lại", null, btnNgungNhap_Click);
+            var mnuNgungNhap = new ToolStripMenuItem("Ngừng nhập / Nhập lại", null, btnNgungNhap_Click);
 
             contextMenu.Items.AddRange(new ToolStripItem[] { mnuThem, mnuSua, mnuSep, mnuNgungNhap });
             dgvNguyenLieu.ContextMenuStrip = contextMenu;
@@ -151,8 +147,8 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             int ngungNhap = tongSo - dangNhap;
 
             lblTongSo.Text = $"Tổng số: {tongSo} nguyên liệu";
-            lblDangNhap.Text = $"🟢 Đang nhập: {dangNhap} loại";
-            lblNgungNhap.Text = $"⚪ Ngừng nhập: {ngungNhap} loại";
+            lblDangNhap.Text = $"Đang nhập: {dangNhap} loại";
+            lblNgungNhap.Text = $"Ngừng nhập: {ngungNhap} loại";
         }
 
         private void PopulateUnitFilter()
@@ -253,7 +249,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             {
                 btnSua.Enabled = false;
                 btnNgungNhap.Enabled = false;
-                btnNgungNhap.Text = "🚫 Ngừng nhập";
+                btnNgungNhap.Text = "Ngừng nhập";
                 btnNgungNhap.BackColor = ThemeManager.AmberSoft; btnNgungNhap.ForeColor = ThemeManager.Amber;
                 return;
             }
@@ -263,12 +259,12 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
 
             if (selected.IsActive)
             {
-                btnNgungNhap.Text = "🚫 Ngừng nhập";
+                btnNgungNhap.Text = "Ngừng nhập";
                 btnNgungNhap.BackColor = ThemeManager.AmberSoft; btnNgungNhap.ForeColor = ThemeManager.Amber;
             }
             else
             {
-                btnNgungNhap.Text = "🔄 Nhập lại";
+                btnNgungNhap.Text = "Nhập lại";
                 btnNgungNhap.BackColor = ThemeManager.GreenSoft; btnNgungNhap.ForeColor = ThemeManager.Green;
             }
         }
@@ -423,7 +419,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 return;
 
             // Xác nhận bước 2 (Double confirmation)
-            string msg2 = $"⚠️ XÁC NHẬN LẦN CUỐI:\n"
+            string msg2 = $"XÁC NHẬN LẦN CUỐI:\n"
                 + $"Nếu nguyên liệu \"{selected.TenNguyenLieu}\" chưa từng phát sinh dữ liệu nhập hay công thức, nguyên liệu sẽ bị XÓA VĨNH VIỄN khỏi hệ thống và không thể hoàn tác!\n\n"
                 + "Bạn có chắc chắn muốn tiếp tục thực hiện không?";
             if (MessageBox.Show(msg2, "Cảnh báo xóa vĩnh viễn (Bước 2/2)", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)

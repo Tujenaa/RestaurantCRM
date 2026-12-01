@@ -13,8 +13,8 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
 {
     // ═══════════════════════════════════════════════════════════════════════
     //  BỘ CONTROL TỰ VẼ CHO TRANG "BÁO CÁO DOANH THU"
-    //  Màu sắc, cỡ chữ (theo pixel để không bị phình to/đè chữ khi DPI 125–150%),
-    //  hỗ trợ tooltip hiện số tiền/nội dung đầy đủ khi rê chuột vào ô bị "..."
+    //  Cỡ chữ theo pixel giúp ổn định ở mọi mức DPI (100% – 150%),
+    //  hỗ trợ tooltip khi rê chuột vào ô bị cắt chữ hoặc cột biểu đồ.
     // ═══════════════════════════════════════════════════════════════════════
 
     /// <summary>Bảng màu, font và các hàm định dạng dùng chung cho trang báo cáo.</summary>
@@ -47,15 +47,20 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         public static readonly Color Grid = Hex("#F1E9E2");
         public static readonly Color TagBg = Hex("#F4EEE9");
         public static readonly Color SegBg = Hex("#FBF8F5");
-        public static readonly Color MiniBg = Hex("#FCF8F4");
-        public static readonly Color TrackBg = Hex("#F3ECE6");
-        public static readonly Color EmptyBar = Hex("#FAF5F1");
-        public static readonly Color Rank3 = Hex("#F3B48A");
+        public static readonly Color MiniBg = Hex("#FAF7F4");
+        public static readonly Color Rank3 = Hex("#F5C39F");
+        public static readonly Color Rank3Text = Hex("#7C2D12");
 
-        /// <summary>4 sắc độ cam cho Quý 1 → Quý 4.</summary>
-        public static readonly Color[] QuarterColors = { Hex("#7C2D12"), Hex("#C2410C"), Hex("#EA7A3B"), Hex("#F6B98F") };
-        /// <summary>3 sắc độ cho 3 năm liên tiếp (năm cũ nhạt → năm mới đậm).</summary>
-        public static readonly Color[] YearColors = { Hex("#F6B98F"), Hex("#EA7A3B"), Hex("#C2410C") };
+        /// <summary>5 sắc độ cam đất cho biểu đồ cột Top 5 (từ đậm nhất ở hạng 1 đến sáng dần ở hạng 5).</summary>
+        public static readonly Color[] Top5Colors =
+        {
+            Hex("#B93A0A"),
+            Hex("#CE4C14"),
+            Hex("#E06324"),
+            Hex("#EC8344"),
+            Hex("#F4A26B")
+        };
+
         public static readonly string[] QuarterNames = { "Quý 1", "Quý 2", "Quý 3", "Quý 4" };
 
         public static readonly CultureInfo Num = CultureInfo.InvariantCulture;
@@ -64,9 +69,8 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
 
         private static Color Hex(string h) { return ColorTranslator.FromHtml(h); }
 
-        // ---------- Font (GraphicsUnit.Pixel để kích thước chữ cố định, gọn gàng ở mọi mức DPI) ----------
+        // ---------- Font (GraphicsUnit.Pixel để kích thước chữ cố định ở mọi mức DPI) ----------
         private static string _family;
-        /// <summary>Be Vietnam Pro nếu máy có cài, dự phòng Inter / Segoe UI.</summary>
         public static string Family
         {
             get
@@ -93,7 +97,6 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         }
 
         private static readonly Dictionary<string, Font> _fonts = new Dictionary<string, Font>();
-        /// <summary>Lấy font theo đơn vị Pixel (tỷ lệ ~1.22x từ cỡ quy chiếu) giúp chữ gọn, không bao giờ đè nhau.</summary>
         public static Font F(float size, FontStyle style = FontStyle.Regular)
         {
             float px = (float)Math.Round(size * 1.22f, 1);
@@ -112,12 +115,33 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         public static string SignedMoney(double v) { return (v >= 0 ? "+" : Minus) + Money(Math.Abs(v)); }
         public static string Pct(double v) { return v.ToString("0.0", Num) + "%"; }
         public static string SignedPct(double v) { return (v >= 0 ? "+" : Minus) + Pct(Math.Abs(v)); }
-        /// <summary>Định dạng triệu đồng gọn: 4.3 tr, 25 tr.</summary>
-        public static string Tr(double v) { return (v / 1e6).ToString("0.##", Num) + " tr"; }
-        public static string MoneyAxis(double v) { return v == 0 ? "0" : Tr(v); }
-        public static string Qty(double v) { return Math.Round(v).ToString("#,##0", Num); }
 
-        /// <summary>Bỏ emoji / ký hiệu icon trong chuỗi lấy từ API (trang chỉ dùng chữ).</summary>
+        /// <summary>Định dạng triệu đồng gọn cho nhãn lợi nhuận: 4.3 tr, 25 tr.</summary>
+        public static string Tr(double v) { return (v / 1e6).ToString("0.##", Num) + " tr"; }
+
+        /// <summary>Định dạng gọn trên đầu cột biểu đồ: 4.26 tr, 806k, 500 đ.</summary>
+        public static string MoneyCompact(double v)
+        {
+            if (Math.Abs(v) < 0.5) return "0";
+            if (Math.Abs(v) >= 1e6) return (v / 1e6).ToString("0.00", Num) + " tr";
+            if (Math.Abs(v) >= 1e3) return Math.Round(v / 1e3).ToString("0", Num) + "k";
+            return Math.Round(v).ToString("0", Num) + " đ";
+        }
+
+        /// <summary>Định dạng trục Y cho biểu đồ doanh thu.</summary>
+        public static string MoneyAxis(double v, double step = 0)
+        {
+            if (Math.Abs(v) < 0.5) return "0";
+            if (Math.Abs(v) >= 1e6 || step >= 1e6)
+            {
+                bool needTwoDecimals = step > 0 && Math.Abs((step / 1e6) - Math.Round(step / 1e6)) > 0.001;
+                return (v / 1e6).ToString(needTwoDecimals ? "0.00" : "0.##", Num) + " tr";
+            }
+            if (Math.Abs(v) >= 1e3) return (v / 1e3).ToString("0.#", Num) + "k";
+            return Math.Round(v).ToString("0", Num);
+        }
+
+        /// <summary>Bỏ emoji / ký hiệu icon dư trong chuỗi lấy từ API.</summary>
         public static string Clean(string s)
         {
             if (string.IsNullOrEmpty(s)) return s ?? "";
@@ -139,14 +163,14 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             return char.ToUpper(s[0], new CultureInfo("vi-VN")) + s.Substring(1);
         }
 
-        /// <summary>Bước chia trục "đẹp" (1, 2, 2.5, 5 × 10^k).</summary>
+        /// <summary>Bước chia trục "đẹp" (1, 1.25, 2, 2.5, 5 × 10^k).</summary>
         public static double NiceStep(double max, int ticks)
         {
             if (max <= 0 || double.IsNaN(max)) return 1;
             double raw = max / Math.Max(1, ticks);
             double mag = Math.Pow(10, Math.Floor(Math.Log10(raw)));
             double n = raw / mag;
-            double s = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+            double s = n <= 1 ? 1 : n <= 1.25 ? 1.25 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
             return s * mag;
         }
 
@@ -162,6 +186,28 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
             p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
             p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        /// <summary>Hình chữ nhật bo tròn mạnh ở 2 góc trên, bo nhẹ ở 2 góc dưới (cho cột đứng).</summary>
+        public static GraphicsPath RoundTop(RectangleF r, float topRad, float botRad = 2f)
+        {
+            var p = new GraphicsPath();
+            float dt = Math.Min(topRad * 2, Math.Min(r.Width, r.Height));
+            float db = Math.Min(botRad * 2, Math.Min(r.Width, r.Height));
+            if (dt <= 0.5f) { p.AddRectangle(r); return p; }
+            p.AddArc(r.X, r.Y, dt, dt, 180, 90);
+            p.AddArc(r.Right - dt, r.Y, dt, dt, 270, 90);
+            if (db > 0.5f && r.Height > dt)
+            {
+                p.AddArc(r.Right - db, r.Bottom - db, db, db, 0, 90);
+                p.AddArc(r.X, r.Bottom - db, db, db, 90, 90);
+            }
+            else
+            {
+                p.AddLine(r.Right, r.Bottom, r.X, r.Bottom);
+            }
             p.CloseFigure();
             return p;
         }
@@ -240,7 +286,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
     public class BcCard : RoundedPanel
     {
         private string _title, _subtitle;
-        /// <summary>Khoảng chừa bên phải tiêu đề (để không đè lên legend/nút góc phải).</summary>
+        /// <summary>Khoảng chừa bên phải tiêu đề (để không đè lên badge/segmented góc phải).</summary>
         public int HeaderRightReserve { get; set; }
 
         public BcCard()
@@ -262,7 +308,39 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             int availW = Math.Max(40, Width - 44 - HeaderRightReserve);
             BcTheme.DrawText(g, _title, BcTheme.F(12F, FontStyle.Bold), new Rectangle(22, 16, availW, 24), BcTheme.Text, TextFormatFlags.EndEllipsis);
             if (!string.IsNullOrEmpty(_subtitle))
-                BcTheme.DrawText(g, _subtitle, BcTheme.F(9F), new Rectangle(22, 41, Math.Max(40, Width - 44), 18), BcTheme.Muted, TextFormatFlags.EndEllipsis);
+                BcTheme.DrawText(g, _subtitle, BcTheme.F(8.75F), new Rectangle(22, 41, availW, 18), BcTheme.Muted, TextFormatFlags.EndEllipsis);
+        }
+    }
+
+    // ───────────────────────────────────────────────────────────────────────
+    //  NHÃN ĐẾM (PILL BADGE): "24 món", "11 nhân viên"
+    // ───────────────────────────────────────────────────────────────────────
+    public class BcPillBadge : BcControl
+    {
+        private string _text = "";
+
+        public BcPillBadge(string text = "")
+        {
+            Height = 26;
+            BadgeText = text;
+        }
+
+        public string BadgeText
+        {
+            get { return _text; }
+            set
+            {
+                _text = value ?? "";
+                Width = Math.Max(52, BcTheme.Measure(_text, BcTheme.F(8.5F, FontStyle.Bold)) + 22);
+                Invalidate();
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = Prepare(e);
+            BcTheme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), (Height - 1) / 2f, BcTheme.BrandSoft);
+            BcTheme.DrawText(g, _text, BcTheme.F(8.5F, FontStyle.Bold), ClientRectangle, BcTheme.Brand, TextFormatFlags.HorizontalCenter);
         }
     }
 
@@ -329,7 +407,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
     }
 
     // ───────────────────────────────────────────────────────────────────────
-    //  NÚT CHUYỂN (SEGMENTED): "Xem bảng | Xem biểu đồ", "4 quý | 3 năm"
+    //  NÚT CHUYỂN (SEGMENTED): "Quý 1 | Quý 2 | Quý 3 | Quý 4"
     // ───────────────────────────────────────────────────────────────────────
     public class BcSegmented : BcControl
     {
@@ -341,7 +419,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
 
         public BcSegmented(params string[] items)
         {
-            Height = 34;
+            Height = 36;
             Cursor = Cursors.Hand;
             Items = items;
         }
@@ -364,106 +442,44 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             }
         }
 
+        /// <summary>Đặt chỉ số mà không phát sự kiện.</summary>
+        public void SetSelectedIndexSilent(int index)
+        {
+            if (index < 0 || index >= _items.Length) return;
+            _sel = index;
+            Invalidate();
+        }
+
         private void Calc()
         {
-            var f = BcTheme.F(9.25F, FontStyle.Bold);
+            var f = BcTheme.F(9F, FontStyle.Bold);
             _rects = new Rectangle[_items.Length];
-            int x = 3;
+            int x = 4;
             for (int i = 0; i < _items.Length; i++)
             {
-                int w = BcTheme.Measure(_items[i], f) + 24;
-                _rects[i] = new Rectangle(x, 3, w, Height - 6);
+                int w = BcTheme.Measure(_items[i], f) + 22;
+                _rects[i] = new Rectangle(x, 4, w, Height - 8);
                 x += w;
             }
-            Width = x + 3;
+            Width = x + 4;
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = Prepare(e);
-            BcTheme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 10, BcTheme.SegBg, BcTheme.Line);
-            var f = BcTheme.F(9.25F, FontStyle.Bold);
+            BcTheme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 11, BcTheme.SegBg, BcTheme.Line2);
+            var f = BcTheme.F(9F, FontStyle.Bold);
             for (int i = 0; i < _items.Length; i++)
             {
                 var r = _rects[i];
                 Color fc = i == _hover ? BcTheme.Text : BcTheme.Text2;
                 if (i == _sel)
                 {
-                    BcTheme.FillRound(g, new RectangleF(r.X, r.Y + 1, r.Width, r.Height), 8, Color.FromArgb(30, 80, 40, 10));
-                    BcTheme.FillRound(g, r, 8, Color.White);
+                    BcTheme.FillRound(g, new RectangleF(r.X, r.Y + 1, r.Width, r.Height), 8, Color.FromArgb(20, 80, 40, 10));
+                    BcTheme.FillRound(g, r, 8, Color.White, BcTheme.Line2);
                     fc = BcTheme.Brand;
                 }
                 BcTheme.DrawText(g, _items[i], f, r, fc, TextFormatFlags.HorizontalCenter);
-            }
-        }
-
-        private int Hit(Point p) { for (int i = 0; i < _rects.Length; i++) if (_rects[i].Contains(p)) return i; return -1; }
-        protected override void OnMouseMove(MouseEventArgs e) { int h = Hit(e.Location); if (h != _hover) { _hover = h; Invalidate(); } base.OnMouseMove(e); }
-        protected override void OnMouseLeave(EventArgs e) { _hover = -1; Invalidate(); base.OnMouseLeave(e); }
-        protected override void OnMouseClick(MouseEventArgs e) { int h = Hit(e.Location); if (h >= 0) SelectedIndex = h; base.OnMouseClick(e); }
-    }
-
-    // ───────────────────────────────────────────────────────────────────────
-    //  CHIP CHỌN: "Cả năm | Quý 1 …", "Theo doanh thu | Theo số lượng bán"
-    // ───────────────────────────────────────────────────────────────────────
-    public class BcChips : BcControl
-    {
-        private string[] _items = new string[0];
-        private Rectangle[] _rects = new Rectangle[0];
-        private int _sel, _hover = -1;
-
-        public event EventHandler SelectedIndexChanged;
-
-        public BcChips(params string[] items)
-        {
-            Height = 30;
-            Cursor = Cursors.Hand;
-            Items = items;
-        }
-
-        public string[] Items
-        {
-            get { return _items; }
-            set { _items = value ?? new string[0]; Calc(); Invalidate(); }
-        }
-
-        public int SelectedIndex
-        {
-            get { return _sel; }
-            set
-            {
-                if (value == _sel || value < 0 || value >= _items.Length) return;
-                _sel = value;
-                Invalidate();
-                SelectedIndexChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
-
-        private void Calc()
-        {
-            var f = BcTheme.F(9F, FontStyle.Bold);
-            _rects = new Rectangle[_items.Length];
-            int x = 0;
-            for (int i = 0; i < _items.Length; i++)
-            {
-                int w = BcTheme.Measure(_items[i], f) + 24;
-                _rects[i] = new Rectangle(x, 1, w, Height - 2);
-                x += w + 6;
-            }
-            Width = Math.Max(10, x - 6 + 1);
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            var g = Prepare(e);
-            var f = BcTheme.F(9F, FontStyle.Bold);
-            for (int i = 0; i < _items.Length; i++)
-            {
-                var r = new RectangleF(_rects[i].X + 0.5f, _rects[i].Y + 0.5f, _rects[i].Width - 1, _rects[i].Height - 1);
-                bool on = i == _sel;
-                Color fill = on ? BcTheme.BrandSoft : (i == _hover ? BcTheme.SegBg : Color.White);
-                BcTheme.FillRound(g, r, r.Height / 2, fill, on ? BcTheme.BrandBorder : BcTheme.Line);
-                BcTheme.DrawText(g, _items[i], f, _rects[i], on ? BcTheme.Brand : BcTheme.Text2, TextFormatFlags.HorizontalCenter);
             }
         }
 
@@ -481,7 +497,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         private List<string> _items = new List<string>();
         private int _sel = -1;
         private bool _hover;
-        private string _caption;
+        private readonly string _caption;
 
         public event EventHandler SelectedIndexChanged;
 
@@ -491,7 +507,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         public BcSelect(string caption = null)
         {
             _caption = caption;
-            Height = 34;
+            Height = 36;
             Cursor = Cursors.Hand;
             Refit();
         }
@@ -522,12 +538,12 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         }
 
         private string CaptionText { get { return string.IsNullOrEmpty(_caption) ? "" : _caption + ": "; } }
-        private Font ValueFont { get { return BoldValue ? BcTheme.F(9.5F, FontStyle.Bold) : BcTheme.F(9.25F); } }
+        private Font ValueFont { get { return BoldValue ? BcTheme.F(9.5F, FontStyle.Bold) : BcTheme.F(9F); } }
 
         public void Refit()
         {
-            int w = 12 + 32;
-            if (CaptionText.Length > 0) w += BcTheme.Measure(CaptionText, BcTheme.F(9.25F));
+            int w = 12 + 30;
+            if (CaptionText.Length > 0) w += BcTheme.Measure(CaptionText, BcTheme.F(9F));
             w += BcTheme.Measure(SelectedItem ?? "", ValueFont);
             Width = Math.Max(78, w);
         }
@@ -539,15 +555,15 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             int x = 12;
             if (CaptionText.Length > 0)
             {
-                var fc = BcTheme.F(9.25F);
+                var fc = BcTheme.F(9F);
                 BcTheme.DrawText(g, CaptionText, fc, new Rectangle(x, 0, Width, Height), BcTheme.Text2);
                 x += BcTheme.Measure(CaptionText, fc);
             }
             BcTheme.DrawText(g, SelectedItem ?? "", ValueFont, new Rectangle(x, 0, Math.Max(10, Width - x - 26), Height),
                 BoldValue ? BcTheme.Text : BcTheme.Text2, TextFormatFlags.EndEllipsis);
 
-            float cx = Width - 17, cy = Height / 2f;
-            using (var pen = new Pen(BcTheme.Text2, 1.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            float cx = Width - 16, cy = Height / 2f;
+            using (var pen = new Pen(BcTheme.Text2, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 g.DrawLines(pen, new[] { new PointF(cx - 4, cy - 2), new PointF(cx, cy + 2), new PointF(cx + 4, cy - 2) });
         }
 
@@ -586,7 +602,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         public BcButton(string text)
         {
             Text = text;
-            Height = 34;
+            Height = 36;
             Cursor = Cursors.Hand;
             Width = BcTheme.Measure(text, BcTheme.F(9.25F, FontStyle.Bold)) + 30;
         }
@@ -608,7 +624,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
     }
 
     // ───────────────────────────────────────────────────────────────────────
-    //  Ô TÌM KIẾM (không icon, có chữ gợi ý)
+    //  Ô TÌM KIẾM: có kính lúp vector, chữ gợi ý và nút xóa nhanh khi có chữ
     // ───────────────────────────────────────────────────────────────────────
     public class BcSearchBox : BcControl
     {
@@ -618,6 +634,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
 
         private readonly string _placeholder;
         public readonly TextBox Box;
+        private bool _hoverClear;
 
         public event EventHandler SearchChanged;
 
@@ -633,35 +650,86 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
                 BackColor = Color.White
             };
             Box.HandleCreated += (s, e) => SendMessage(Box.Handle, EM_SETCUEBANNER, (IntPtr)1, _placeholder);
-            Box.TextChanged += (s, e) => SearchChanged?.Invoke(this, EventArgs.Empty);
+            Box.TextChanged += (s, e) =>
+            {
+                Invalidate();
+                SearchChanged?.Invoke(this, EventArgs.Empty);
+            };
             Box.GotFocus += (s, e) => Invalidate();
             Box.LostFocus += (s, e) => Invalidate();
             Controls.Add(Box);
-            Height = 34;
+            Height = 36;
         }
 
         public string Value { get { return Box.Text; } set { Box.Text = value ?? ""; } }
+
+        private Rectangle ClearRect { get { return new Rectangle(Width - 28, (Height - 20) / 2, 20, 20); } }
 
         protected override void OnLayout(LayoutEventArgs e)
         {
             base.OnLayout(e);
             if (Box == null) return;
             int h = Box.PreferredHeight;
-            Box.SetBounds(12, (Height - h) / 2, Math.Max(20, Width - 24), h);
+            Box.SetBounds(34, (Height - h) / 2, Math.Max(20, Width - 64), h);
         }
 
-        protected override void OnClick(EventArgs e) { Box?.Focus(); base.OnClick(e); }
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            bool hc = !string.IsNullOrEmpty(Box.Text) && ClearRect.Contains(e.Location);
+            Cursor = hc ? Cursors.Hand : Cursors.IBeam;
+            if (hc != _hoverClear) { _hoverClear = hc; Invalidate(); }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            if (_hoverClear) { _hoverClear = false; Invalidate(); }
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            if (!string.IsNullOrEmpty(Box.Text) && ClearRect.Contains(e.Location))
+            {
+                Box.Text = "";
+                Box.Focus();
+                return;
+            }
+            Box?.Focus();
+            base.OnMouseClick(e);
+        }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = Prepare(e);
             BcTheme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 10, Color.White,
                 Box != null && Box.Focused ? BcTheme.BrandBorder : BcTheme.Line);
+
+            // Biểu tượng kính lúp bên trái
+            float cy = Height / 2f;
+            using (var pen = new Pen(BcTheme.Axis, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                g.DrawEllipse(pen, 13f, cy - 5.5f, 9f, 9f);
+                g.DrawLine(pen, 20.8f, cy + 2.3f, 24.2f, cy + 5.7f);
+            }
+
+            // Nút xóa nhanh (×) khi có nội dung tìm kiếm
+            if (!string.IsNullOrEmpty(Box.Text))
+            {
+                var cr = ClearRect;
+                if (_hoverClear) BcTheme.FillRound(g, cr, 10, BcTheme.TagBg);
+                float cx = cr.X + cr.Width / 2f, mcy = cr.Y + cr.Height / 2f;
+                using (var pen = new Pen(_hoverClear ? BcTheme.Text : BcTheme.Muted, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                {
+                    g.DrawLine(pen, cx - 3.5f, mcy - 3.5f, cx + 3.5f, mcy + 3.5f);
+                    g.DrawLine(pen, cx + 3.5f, mcy - 3.5f, cx - 3.5f, mcy + 3.5f);
+                }
+            }
         }
     }
 
     // ───────────────────────────────────────────────────────────────────────
-    //  CHÚ THÍCH (LEGEND)
+    //  CHÚ THÍCH (LEGEND) – dùng cho biểu đồ tài chính theo quý
     // ───────────────────────────────────────────────────────────────────────
     public class BcLegend : BcControl
     {
@@ -699,7 +767,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
     }
 
     // ───────────────────────────────────────────────────────────────────────
-    //  Ô TÓM TẮT NHỎ: "Quý cao nhất / Quý lỗ / Tăng trưởng"
+    //  Ô TÓM TẮT NHỎ: 3 thẻ mini tóm tắt trong từng tab
     // ───────────────────────────────────────────────────────────────────────
     public class BcMiniStat : BcControl
     {
@@ -707,7 +775,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         private string _label = "", _value = "";
         private Color _valueColor = BcTheme.Text;
 
-        public BcMiniStat() { Height = 60; }
+        public BcMiniStat() { Height = 62; }
 
         public void SetValue(string label, string value, Color? color = null)
         {
@@ -721,22 +789,26 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = Prepare(e);
-            BcTheme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 12, BcTheme.MiniBg, BcTheme.Line);
-            BcTheme.DrawText(g, _label, BcTheme.F(8.5F), new Rectangle(12, 8, Width - 24, 18), BcTheme.Muted, TextFormatFlags.EndEllipsis);
-            BcTheme.DrawText(g, _value, BcTheme.F(11F, FontStyle.Bold), new Rectangle(12, 28, Width - 24, 24), _valueColor, TextFormatFlags.EndEllipsis);
+            BcTheme.FillRound(g, new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 12, BcTheme.MiniBg, BcTheme.Line2);
+            int innerW = Math.Max(10, Width - 26);
+            BcTheme.DrawText(g, _label, BcTheme.F(8.25F), new Rectangle(13, 9, innerW, 17), BcTheme.Muted, TextFormatFlags.EndEllipsis);
+
+            float size = 11.25F;
+            while (size > 8.75F && BcTheme.Measure(_value, BcTheme.F(size, FontStyle.Bold)) > innerW) size -= 0.5F;
+            BcTheme.DrawText(g, _value, BcTheme.F(size, FontStyle.Bold), new Rectangle(13, 29, innerW, 24), _valueColor, TextFormatFlags.EndEllipsis);
         }
     }
 
     // ───────────────────────────────────────────────────────────────────────
-    //  BẢNG TỰ VẼ: chữ nhỏ gọn, ưu tiên không cắt cột số tiền,
-    //  rê chuột vào chỗ bị "..." hoặc ô tiền sẽ hiện tooltip đầy đủ.
+    //  BẢNG TỰ VẼ: hỗ trợ chọn dòng (nền đào nhạt + thanh nhấn trái),
+    //  ưu tiên không cắt cột số tiền, hiện tooltip khi bị cắt chữ.
     // ───────────────────────────────────────────────────────────────────────
     public class BcColumn
     {
         public string Header;
         public bool Right;
         public float Weight;
-        /// <summary>Cho phép thu hẹp cột này trước khi màn hình hẹp (áp dụng cho cột chữ dài như Tên món / Danh mục).</summary>
+        /// <summary>Cho phép thu hẹp cột này trước khi màn hình hẹp (cột tên món / họ tên).</summary>
         public bool Shrinkable;
         public BcColumn(string header, bool right = false, float weight = 1f, bool shrinkable = false)
         {
@@ -747,7 +819,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         }
     }
 
-    public enum BcCellKind { Text, Rank, Tag, Share }
+    public enum BcCellKind { Text, Rank, Tag }
 
     public class BcCell
     {
@@ -756,7 +828,6 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         public Color? Fore;
         public Color Back;
         public bool Bold;
-        public double Ratio;
         public bool IsMoney;
 
         public static BcCell T(string text, Color? fore = null, bool bold = false)
@@ -764,7 +835,6 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             return new BcCell { Text = text, Fore = fore, Bold = bold };
         }
 
-        /// <summary>Ô tiền: giá trị 0 hiển thị chữ mờ, đánh dấu IsMoney để hiện tooltip đầy đủ khi cần.</summary>
         public static BcCell M(double v, bool bold = false)
         {
             return new BcCell
@@ -781,7 +851,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             Color back = BcTheme.TagBg, fore = BcTheme.Text2;
             if (rank == 1) { back = BcTheme.Brand; fore = Color.White; }
             else if (rank == 2) { back = BcTheme.Brand2; fore = Color.White; }
-            else if (rank == 3) { back = BcTheme.Rank3; fore = Color.White; }
+            else if (rank == 3) { back = BcTheme.Rank3; fore = BcTheme.Rank3Text; }
             return new BcCell { Kind = BcCellKind.Rank, Text = rank.ToString(BcTheme.Num), Back = back, Fore = fore };
         }
 
@@ -789,18 +859,12 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         {
             return new BcCell { Kind = BcCellKind.Tag, Text = text, Back = back, Fore = fore };
         }
-
-        public static BcCell Share(double pct, double ratio)
-        {
-            return new BcCell { Kind = BcCellKind.Share, Text = BcTheme.Pct(pct), Ratio = Math.Max(0, Math.Min(1, ratio)) };
-        }
     }
 
     public class BcRow
     {
         public BcCell[] Cells;
         public bool Total;
-        public object Tag;
     }
 
     public class BcTable : BcControl
@@ -812,18 +876,15 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         private int _hoverCol = -1;
         private Point _mouse;
 
-        public int RowHeight = 38;
+        public int RowHeight = 40;
         public int HeaderHeight = 36;
         public string EmptyText = "Không có dữ liệu phù hợp";
-
-        public event EventHandler<BcRow> RowClick;
 
         private static Font CellFont { get { return BcTheme.F(8.75F); } }
         private static Font CellBold { get { return BcTheme.F(8.75F, FontStyle.Bold); } }
         private static Font HeadFont { get { return BcTheme.F(8.25F, FontStyle.Bold); } }
         private static Font TagFont { get { return BcTheme.F(8F, FontStyle.Bold); } }
-        private const int CellPad = 6;
-        private const int BarW = 42;
+        private const int CellPad = 8;
 
         public BcTable() { Height = HeaderHeight + 60 + 1; }
 
@@ -848,9 +909,8 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
                 int cw;
                 switch (cell.Kind)
                 {
-                    case BcCellKind.Rank: cw = 24; break;
+                    case BcCellKind.Rank: cw = 26; break;
                     case BcCellKind.Tag: cw = BcTheme.Measure(cell.Text, TagFont) + 18; break;
-                    case BcCellKind.Share: cw = BcTheme.Measure("100.0%", CellFont) + 6 + BarW + 4; break;
                     default: cw = BcTheme.Measure(cell.Text, (cell.Bold || r.Total) ? CellBold : CellFont) + 4; break;
                 }
                 if (cw > w) w = cw;
@@ -882,15 +942,13 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             }
             else
             {
-                // Khi khung hẹp hơn tổng chiều rộng tự nhiên:
-                // Ưu tiên thu hẹp các cột chữ dài (Tên món, Danh mục, Họ tên) trước để cột số tiền & tiêu đề ngắn không bị "..."
                 Array.Copy(nat, _widths, n);
                 int deficit = sum - avail;
                 int shrinkableRoom = 0;
                 for (int i = 0; i < n; i++)
                 {
-                    if (_cols[i].Shrinkable && _widths[i] > 84)
-                        shrinkableRoom += _widths[i] - 84;
+                    if (_cols[i].Shrinkable && _widths[i] > 76)
+                        shrinkableRoom += _widths[i] - 76;
                 }
 
                 if (shrinkableRoom > 0)
@@ -899,9 +957,9 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
                     int taken = 0;
                     for (int i = 0; i < n; i++)
                     {
-                        if (_cols[i].Shrinkable && _widths[i] > 84)
+                        if (_cols[i].Shrinkable && _widths[i] > 76)
                         {
-                            int room = _widths[i] - 84;
+                            int room = _widths[i] - 76;
                             int cut = (int)((long)takeTotal * room / shrinkableRoom);
                             _widths[i] -= cut;
                             taken += cut;
@@ -957,7 +1015,6 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             fullText = cell.Text ?? "";
             if (string.IsNullOrEmpty(fullText)) return false;
 
-            // Tìm tên định danh của dòng (cột Tên món / Họ tên / Kỳ)
             string rowName = "";
             for (int k = 0; k < row.Cells.Length; k++)
             {
@@ -971,21 +1028,14 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
                 ? _cols[colIdx].Header
                 : (rowName + " · " + _cols[colIdx].Header);
 
-            int textW;
             switch (cell.Kind)
             {
                 case BcCellKind.Rank:
                     return false;
                 case BcCellKind.Tag:
-                    textW = BcTheme.Measure(fullText, TagFont) + 16;
-                    return textW > innerW;
-                case BcCellKind.Share:
-                    textW = BcTheme.Measure(fullText, CellFont) + 6 + BarW;
-                    return textW > innerW;
+                    return BcTheme.Measure(fullText, TagFont) + 16 > innerW;
                 default:
-                    if (cell.IsMoney) return false;
-                    textW = BcTheme.Measure(fullText, (cell.Bold || row.Total) ? CellBold : CellFont);
-                    return textW > innerW;
+                    return BcTheme.Measure(fullText, (cell.Bold || row.Total) ? CellBold : CellFont) > innerW;
             }
         }
 
@@ -1043,7 +1093,6 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
                 using (var pen = new Pen(BcTheme.Line)) g.DrawPath(pen, path);
             }
 
-            // Vẽ hộp tooltip nổi khi rê chuột vào ô bị "..." hoặc ô số tiền
             string tipLabel, tipValue;
             if (_hoverCol >= 0 && IsTruncated(_hoverRow, _hoverCol, out tipLabel, out tipValue))
                 DrawCellTooltip(g, tipLabel, tipValue);
@@ -1083,27 +1132,18 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             {
                 case BcCellKind.Rank:
                 {
-                    var box = new RectangleF(r.X, r.Y + (r.Height - 22) / 2f, 22, 22);
-                    BcTheme.FillRound(g, box, 6, cell.Back);
+                    var box = new RectangleF(r.X + 2, r.Y + (r.Height - 24) / 2f, 24, 24);
+                    BcTheme.FillRound(g, box, 6.5f, cell.Back);
                     BcTheme.DrawText(g, cell.Text, BcTheme.F(8.5F, FontStyle.Bold), Rectangle.Round(box), cell.Fore ?? BcTheme.Text2, TextFormatFlags.HorizontalCenter);
                     break;
                 }
                 case BcCellKind.Tag:
                 {
                     int tw = Math.Min(r.Width, BcTheme.Measure(cell.Text, TagFont) + 16);
-                    var pill = new RectangleF(right ? r.Right - tw : r.X, r.Y + (r.Height - 21) / 2f, tw, 21);
-                    BcTheme.FillRound(g, pill, 10.5f, cell.Back);
+                    var pill = new RectangleF(right ? r.Right - tw : r.X, r.Y + (r.Height - 22) / 2f, tw, 22);
+                    BcTheme.FillRound(g, pill, 11f, cell.Back);
                     BcTheme.DrawText(g, cell.Text, TagFont, new Rectangle((int)pill.X + 6, (int)pill.Y, Math.Max(4, (int)pill.Width - 12), (int)pill.Height),
                         cell.Fore ?? BcTheme.Text2, TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
-                    break;
-                }
-                case BcCellKind.Share:
-                {
-                    var track = new RectangleF(r.Right - BarW, r.Y + r.Height / 2f - 3, BarW, 6);
-                    BcTheme.FillRound(g, track, 3, BcTheme.TrackBg);
-                    if (cell.Ratio > 0)
-                        BcTheme.FillRound(g, new RectangleF(track.X, track.Y, Math.Max(5, (float)(BarW * cell.Ratio)), 6), 3, BcTheme.Brand2);
-                    BcTheme.DrawText(g, cell.Text, CellFont, new Rectangle(r.X, r.Y, Math.Max(4, r.Width - BarW - 6), r.Height), cell.Fore ?? BcTheme.Text, TextFormatFlags.Right);
                     break;
                 }
                 default:
@@ -1142,7 +1182,6 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
                 _hoverCol = c;
             }
             Invalidate();
-            Cursor = r >= 0 && r < _rows.Count && !_rows[r].Total && RowClick != null ? Cursors.Hand : Cursors.Default;
             base.OnMouseMove(e);
         }
 
@@ -1153,19 +1192,10 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             Invalidate();
             base.OnMouseLeave(e);
         }
-
-        protected override void OnMouseClick(MouseEventArgs e)
-        {
-            int r, c;
-            HitCell(e.Location, out r, out c);
-            if (r >= 0 && r < _rows.Count && !_rows[r].Total)
-                RowClick?.Invoke(this, _rows[r]);
-            base.OnMouseClick(e);
-        }
     }
 
     // ───────────────────────────────────────────────────────────────────────
-    //  PHÂN TRANG: "Hiển thị 1–10 trên 11 nhân viên"   ‹ 1 2 ›
+    //  PHÂN TRANG: "Hiển thị 1–10 trên 24 món"   ‹ 1 2 3 ›
     // ───────────────────────────────────────────────────────────────────────
     public class BcPager : BcControl
     {
@@ -1210,13 +1240,16 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             int from = Total == 0 ? 0 : (Page - 1) * PageSize + 1;
             int to = Math.Min(Total, Page * PageSize);
             string info = Total == 0 ? "Không có " + Unit + " phù hợp" : "Hiển thị " + from + BcTheme.EnDash + to + " trên " + Total + " " + Unit;
-            BcTheme.DrawText(g, info, BcTheme.F(9F), new Rectangle(2, 12, Width / 2, 30), BcTheme.Muted);
 
             var tokens = new List<int> { -1 };
             tokens.AddRange(Tokens());
             tokens.Add(-2);
             const int bw = 30, gap = 6;
-            int x = Width - 1 - (tokens.Count * bw + (tokens.Count - 1) * gap);
+            int btnsW = tokens.Count * bw + (tokens.Count - 1) * gap;
+            int infoW = Math.Max(80, Width - btnsW - 12);
+            BcTheme.DrawText(g, info, BcTheme.F(8.75F), new Rectangle(2, 12, infoW, 30), BcTheme.Muted, TextFormatFlags.EndEllipsis);
+
+            int x = Width - 1 - btnsW;
             _btns.Clear();
             var f = BcTheme.F(9F, FontStyle.Bold);
             foreach (var t in tokens)
@@ -1271,7 +1304,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         private double[] _thu = new double[4], _chi = new double[4], _ln = new double[4];
         private int _year;
         private int _hover = -1;
-        private const int L = 52, R = 16, T = 12, B = 70;
+        private const int L = 56, R = 16, T = 12, B = 70;
 
         public void SetData(double[] thu, double[] chi, double[] ln, int year)
         {
@@ -1319,9 +1352,9 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             if (plot.Width < 60 || plot.Height < 40) return;
             int n = 4;
             double max = Math.Max(_thu.Max(), _chi.Max());
-            double step = BcTheme.NiceStep(max > 0 ? max : 5e6, 5);
+            double step = BcTheme.NiceStep(max > 0 ? max : 5e6, 4);
             double top = Math.Ceiling(max / step) * step;
-            if (top <= 0) top = step * 5;
+            if (top <= 0) top = step * 4;
             float baseY = plot.Bottom;
             Func<int, float> X = i => plot.X + plot.Width * (i + 0.5f) / n;
             Func<double, float> Y = v => plot.Y + (float)(plot.Height * (1 - v / top));
@@ -1333,12 +1366,12 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
                 {
                     float y = Y(v);
                     g.DrawLine(pen, plot.X, y, plot.Right, y);
-                    BcTheme.DrawText(g, BcTheme.MoneyAxis(v), fAxis, new Rectangle(0, (int)y - 9, L - 8, 18), BcTheme.Axis, TextFormatFlags.Right);
+                    BcTheme.DrawText(g, BcTheme.MoneyAxis(v, step), fAxis, new Rectangle(0, (int)y - 9, L - 8, 18), BcTheme.Axis, TextFormatFlags.Right);
                 }
             }
 
             if (_hover >= 0)
-                using (var pen = new Pen(Color.FromArgb(0xE7, 0xB9, 0xA0), 1f) { DashPattern = new float[] { 3, 4 } })
+                using (var pen = new Pen(Color.FromArgb(0xE7, 0xB9, 0xA0), 1.2f) { DashPattern = new float[] { 3, 4 } })
                     g.DrawLine(pen, X(_hover), plot.Y, X(_hover), baseY);
 
             var thu = Enumerable.Range(0, n).Select(i => new PointF(X(i), Y(_thu[i]))).ToArray();
@@ -1402,7 +1435,7 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
 
         private void DrawTooltip(Graphics g, int i, float px, Rectangle plot)
         {
-            const int w = 236, h = 90;
+            const int w = 248, h = 92;
             float bx = px - w - 14;
             if (bx < 4) bx = px + 14;
             if (bx + w > Width - 4) bx = Width - 4 - w;
@@ -1410,29 +1443,34 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
             BcTheme.SoftShadow(g, box, 12);
             BcTheme.FillRound(g, box, 12, Color.White, Color.FromArgb(0xF1, 0xE6, 0xDD));
             int x = (int)box.X, y = (int)box.Y;
-            BcTheme.DrawText(g, BcTheme.QuarterNames[i] + " / " + _year, BcTheme.F(8.5F), new Rectangle(x + 12, y + 7, w - 24, 18), BcTheme.Muted);
+            BcTheme.DrawText(g, BcTheme.QuarterNames[i] + " / " + _year, BcTheme.F(8.5F, FontStyle.Bold), new Rectangle(x + 12, y + 7, w - 24, 18), BcTheme.Muted);
 
             var rows = new[]
             {
                 new { L = "Tổng thu", V = BcTheme.Money(_thu[i]), C = BcTheme.Brand, VC = BcTheme.Text },
-                new { L = "Tổng chi", V = BcTheme.Money(_chi[i]), C = BcTheme.Amber, VC = BcTheme.Text },
-                new { L = "Lợi nhuận", V = BcTheme.SignedMoney(_ln[i]), C = BcTheme.Green, VC = _ln[i] >= 0 ? BcTheme.Green : BcTheme.Red }
+                new { L = "Giá vốn & HH", V = BcTheme.Money(_chi[i]), C = BcTheme.Amber, VC = BcTheme.Text },
+                new { L = "Lợi nhuận gộp", V = BcTheme.SignedMoney(_ln[i]), C = BcTheme.Green, VC = _ln[i] >= 0 ? BcTheme.Green : BcTheme.Red }
             };
             for (int k = 0; k < rows.Length; k++)
             {
-                int ry = y + 28 + k * 19;
+                int ry = y + 29 + k * 19;
                 using (var br = new SolidBrush(rows[k].C)) g.FillEllipse(br, x + 12, ry + 5, 8, 8);
-                BcTheme.DrawText(g, rows[k].L, BcTheme.F(8.75F), new Rectangle(x + 26, ry, 86, 18), BcTheme.Text2);
-                BcTheme.DrawText(g, rows[k].V, BcTheme.F(8.75F, FontStyle.Bold), new Rectangle(x + 92, ry, w - 104, 18), rows[k].VC, TextFormatFlags.Right);
+                BcTheme.DrawText(g, rows[k].L, BcTheme.F(8.5F), new Rectangle(x + 26, ry, 96, 18), BcTheme.Text2);
+                BcTheme.DrawText(g, rows[k].V, BcTheme.F(8.5F, FontStyle.Bold), new Rectangle(x + 114, ry, w - 126, 18), rows[k].VC, TextFormatFlags.Right);
             }
+        }
+
+        private int HitQuarter(Point p)
+        {
+            var plot = Plot;
+            if (p.X >= plot.X && p.X <= plot.Right && p.Y >= plot.Y - 4 && p.Y <= Height)
+                return Math.Max(0, Math.Min(3, (int)((p.X - plot.X) / (plot.Width / 4f))));
+            return -1;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            var plot = Plot;
-            int h = -1;
-            if (e.X >= plot.X && e.X <= plot.Right && e.Y >= plot.Y - 4 && e.Y <= Height)
-                h = Math.Max(0, Math.Min(3, (int)((e.X - plot.X) / (plot.Width / 4f))));
+            int h = HitQuarter(e.Location);
             if (h != _hover) { _hover = h; Invalidate(); }
             base.OnMouseMove(e);
         }
@@ -1441,164 +1479,203 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
     }
 
     // ───────────────────────────────────────────────────────────────────────
-    //  BIỂU ĐỒ THANH NGANG XẾP CHỒNG (TOP 10) – dùng chung cho nhân viên & món ăn
+    //  BIỂU ĐỒ CỘT ĐỨNG (TOP 5) – dùng cho Top 5 món ăn & Top 5 nhân viên
+    //  Có nhãn giá trị trên đỉnh cột, 3 dòng nhãn trục X (hạng 01..05, tên, mã)
+    //  và tooltip chi tiết khi rê chuột.
     // ───────────────────────────────────────────────────────────────────────
-    public class BcBarItem
+    public class BcColumnItem
     {
         public string Name;
-        public string Sub;
-        public double[] Values = new double[0];
-        public double Total;
-        public double Share;
-        public object Tag;
+        public string Code;
+        public double Value;
+        public string TooltipTitle;
+        public string[] TooltipLabels;
+        public string[] TooltipValues;
     }
 
-    public class BcStackedBarChart : BcControl
+    public class BcVerticalBarChart : BcControl
     {
-        private List<BcBarItem> _items = new List<BcBarItem>();
+        private List<BcColumnItem> _items = new List<BcColumnItem>();
+        private RectangleF[] _slotRects = new RectangleF[0];
+        private RectangleF[] _barRects = new RectangleF[0];
         private int _hover = -1;
         private Point _mouse;
-        private const int RowH = 42, T = 8, L = 224, R = 180, AxisH = 32;
 
-        public Color[] Colors = BcTheme.QuarterColors;
-        public string[] SeriesNames = BcTheme.QuarterNames;
-        public Func<double, string> FormatValue = BcTheme.Money;
-        public Func<double, string> FormatAxis = BcTheme.MoneyAxis;
-        public string EmptyText = "Chưa phát sinh doanh thu";
-        public string NoDataText = "Không có dữ liệu phù hợp";
+        private const int L = 56, R = 16, T = 30, B = 84;
 
-        public event EventHandler<BcBarItem> ItemClick;
+        public string EmptyText = "Chưa phát sinh doanh thu trong kỳ này";
 
-        public BcStackedBarChart() { Height = 120; }
+        public BcVerticalBarChart() { Height = 320; }
 
-        public void SetItems(List<BcBarItem> items)
+        public void SetItems(List<BcColumnItem> items)
         {
-            _items = items ?? new List<BcBarItem>();
+            _items = items ?? new List<BcColumnItem>();
             _hover = -1;
-            Height = _items.Count == 0 ? 120 : T + _items.Count * RowH + AxisH;
             Invalidate();
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = Prepare(e);
-            if (_items.Count == 0)
-            {
-                BcTheme.DrawText(g, NoDataText, BcTheme.F(9F), ClientRectangle, BcTheme.Muted, TextFormatFlags.HorizontalCenter);
-                return;
-            }
-            int iw = Math.Max(40, Width - L - R);
-            double max = _items.Max(i => i.Total);
-            double step = BcTheme.NiceStep(max, 5);
-            double top = max > 0 ? Math.Ceiling(max / step) * step : 0;
-            Func<double, float> X = v => top > 0 ? L + (float)(iw * v / top) : L;
-            int gridBottom = T + _items.Count * RowH;
+            var plot = new Rectangle(L, T, Math.Max(1, Width - L - R), Math.Max(1, Height - T - B));
+            if (plot.Width < 80 || plot.Height < 60) return;
 
-            if (top > 0)
+            int n = _items.Count;
+            _slotRects = new RectangleF[n];
+            _barRects = new RectangleF[n];
+
+            if (n == 0 || _items.All(x => x.Value <= 0))
             {
                 using (var pen = new Pen(BcTheme.Grid))
+                    g.DrawLine(pen, plot.X, plot.Bottom, plot.Right, plot.Bottom);
+                BcTheme.DrawText(g, EmptyText, BcTheme.F(9.25F), plot, BcTheme.Muted, TextFormatFlags.HorizontalCenter);
+                return;
+            }
+
+            double max = _items.Max(x => x.Value);
+            double step = BcTheme.NiceStep(max, 4);
+            double top = Math.Ceiling(max / step) * step;
+            if (top <= 0) top = step * 4;
+            float baseY = plot.Bottom;
+            Func<double, float> Y = v => plot.Y + (float)(plot.Height * (1.0 - v / top));
+
+            // Lưới ngang + nhãn trục Y
+            var fAxis = BcTheme.F(8.25F);
+            using (var pen = new Pen(BcTheme.Grid))
+            {
+                for (double v = 0; v <= top + step * 0.25; v += step)
                 {
-                    for (double v = 0; v <= top + step / 2; v += step)
-                    {
-                        float x = X(v);
-                        g.DrawLine(pen, x, T, x, gridBottom + 4);
-                        BcTheme.DrawText(g, FormatAxis(v), BcTheme.F(8.25F), new Rectangle((int)x - 42, gridBottom + 8, 84, 18), BcTheme.Axis, TextFormatFlags.HorizontalCenter);
-                    }
+                    float y = Y(v);
+                    g.DrawLine(pen, plot.X, y, plot.Right, y);
+                    BcTheme.DrawText(g, BcTheme.MoneyAxis(v, step), fAxis,
+                        new Rectangle(0, (int)y - 9, L - 10, 18), BcTheme.Axis, TextFormatFlags.Right);
                 }
             }
 
-            for (int i = 0; i < _items.Count; i++)
+            // Phân bổ cột đều, cân đối cho Top 5 (kể cả khi kỳ chỉ có 1–4 mục có doanh thu)
+            int displaySlots = Math.Max(n, 5);
+            float slotW = plot.Width / (float)displaySlots;
+            float totalUsedW = slotW * n;
+            float startX = plot.X + (plot.Width - totalUsedW) / 2f;
+            float barW = Math.Min(64f, Math.Max(28f, slotW * 0.50f));
+
+            var fVal = BcTheme.F(8.25F, FontStyle.Bold);
+            var fRank = BcTheme.F(8.75F, FontStyle.Bold);
+            var fName = BcTheme.F(8.5F, FontStyle.Bold);
+            var fCode = BcTheme.F(7.75F);
+
+            for (int i = 0; i < n; i++)
             {
                 var it = _items[i];
-                int cy = T + i * RowH + RowH / 2;
-                bool has = it.Total > 0;
-                if (i == _hover && has)
-                    BcTheme.FillRound(g, new RectangleF(0, cy - RowH / 2 + 2, Width - 1, RowH - 4), 8, Color.FromArgb(0xFF, 0xF8, 0xF3));
+                float sx = startX + i * slotW;
+                float cx = sx + slotW / 2f;
+                _slotRects[i] = new RectangleF(sx + 2, plot.Y - 16, slotW - 4, Height - plot.Y + 12);
 
-                BcTheme.DrawText(g, (i + 1).ToString("00", BcTheme.Num), BcTheme.F(9.25F, FontStyle.Bold), new Rectangle(6, cy - 10, 28, 20), i < 3 ? BcTheme.Brand : BcTheme.Axis);
-                BcTheme.DrawText(g, it.Name, BcTheme.F(9.25F, FontStyle.Bold), new Rectangle(38, cy - 17, L - 46, 17), has ? BcTheme.Text : BcTheme.Faded, TextFormatFlags.EndEllipsis);
-                BcTheme.DrawText(g, it.Sub, BcTheme.F(7.75F), new Rectangle(38, cy + 2, L - 46, 15), BcTheme.Axis, TextFormatFlags.EndEllipsis);
-
-                if (!has)
+                bool isHov = i == _hover;
+                if (isHov)
                 {
-                    BcTheme.FillRound(g, new RectangleF(L, cy - 9, iw, 18), 9, BcTheme.EmptyBar);
-                    BcTheme.DrawText(g, EmptyText, BcTheme.F(8.25F), new Rectangle(L + 12, cy - 9, iw - 24, 18), BcTheme.Faded);
-                    continue;
+                    BcTheme.FillRound(g, new RectangleF(sx + 3, plot.Y - 4, slotW - 6, plot.Height + 6), 10,
+                        Color.FromArgb(14, BcTheme.Brand.R, BcTheme.Brand.G, BcTheme.Brand.B));
                 }
 
-                float barW = Math.Max(4, X(it.Total) - L);
-                var bar = new RectangleF(L, cy - 10, barW, 20);
-                using (var clip = BcTheme.Round(bar, 6.5f))
+                float barH = it.Value > 0 ? Math.Max(6f, baseY - Y(it.Value)) : 0f;
+                float barY = baseY - barH;
+                var barRect = new RectangleF(cx - barW / 2f, barY, barW, barH);
+                _barRects[i] = barRect;
+
+                Color barColor = BcTheme.Top5Colors[Math.Min(i, BcTheme.Top5Colors.Length - 1)];
+
+                if (barH > 0)
                 {
-                    var state = g.Save();
-                    g.SetClip(clip);
-                    double acc = 0;
-                    for (int k = 0; k < it.Values.Length; k++)
-                    {
-                        double v = it.Values[k];
-                        if (v <= 0) continue;
-                        float x0 = X(acc), x1 = X(acc + v);
-                        using (var br = new SolidBrush(k < Colors.Length ? Colors[k] : BcTheme.Brand))
-                            g.FillRectangle(br, x0, bar.Y, Math.Max(1, x1 - x0 + 0.6f), bar.Height);
-                        acc += v;
-                    }
-                    g.Restore(state);
+                    using (var barPath = BcTheme.RoundTop(barRect, 8.5f, 2f))
+                    using (var br = new SolidBrush(barColor))
+                        g.FillPath(br, barPath);
                 }
-                BcTheme.DrawText(g, FormatValue(it.Total), BcTheme.F(9.25F, FontStyle.Bold), new Rectangle((int)bar.Right + 10, cy - 10, R - 68, 20), BcTheme.Text);
-                BcTheme.DrawText(g, BcTheme.Pct(it.Share), BcTheme.F(9F, FontStyle.Bold), new Rectangle(Width - 62, cy - 10, 56, 20), BcTheme.Muted, TextFormatFlags.Right);
+
+                // Nhãn giá trị trên đỉnh cột
+                BcTheme.DrawText(g, BcTheme.MoneyCompact(it.Value), fVal,
+                    new Rectangle((int)(sx - 4), (int)barY - 21, (int)slotW + 8, 18),
+                    (i == 0 || isHov) ? BcTheme.Brand : BcTheme.Text2,
+                    TextFormatFlags.HorizontalCenter);
+
+                // Nhãn trục X: Hạng 01..05, Tên (tối đa 2 dòng), Mã
+                int xRect = (int)sx + 2;
+                int wRect = Math.Max(20, (int)slotW - 4);
+                BcTheme.DrawText(g, (i + 1).ToString("00", BcTheme.Num), fRank,
+                    new Rectangle(xRect, (int)baseY + 8, wRect, 17),
+                    i < 3 ? BcTheme.Brand : BcTheme.Muted,
+                    TextFormatFlags.HorizontalCenter);
+
+                var nameRect = new Rectangle(xRect, (int)baseY + 26, wRect, 32);
+                TextRenderer.DrawText(g, it.Name ?? "", fName, nameRect,
+                    isHov ? BcTheme.Brand : BcTheme.Text,
+                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.HorizontalCenter
+                    | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
+
+                BcTheme.DrawText(g, it.Code ?? "", fCode,
+                    new Rectangle(xRect, (int)baseY + 60, wRect, 16),
+                    BcTheme.Axis,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
             }
 
-            if (_hover >= 0 && _hover < _items.Count && _items[_hover].Total > 0) DrawTooltip(g, _items[_hover], T + _hover * RowH + RowH / 2);
+            if (_hover >= 0 && _hover < n)
+                DrawTooltip(g, _items[_hover], _barRects[_hover]);
         }
 
-        private void DrawTooltip(Graphics g, BcBarItem it, int cy)
+        private void DrawTooltip(Graphics g, BcColumnItem it, RectangleF barRect)
         {
-            int n = Math.Min(SeriesNames.Length, it.Values.Length);
-            int w = 236, h = 34 + n * 18 + 8;
-            int x = _mouse.X + 16;
-            if (x + w > Width - 4) x = _mouse.X - 16 - w;
-            x = Math.Max(4, x);
-            int y = Math.Max(2, Math.Min(cy + 14, Height - h - 2));
-            if (y < cy + 14 && cy - 14 - h >= 2) y = cy - 14 - h;
-            var box = new RectangleF(x, y, w, h);
-            BcTheme.SoftShadow(g, box, 12);
-            BcTheme.FillRound(g, box, 12, Color.White, Color.FromArgb(0xF1, 0xE6, 0xDD));
-            BcTheme.DrawText(g, it.Name, BcTheme.F(8.75F, FontStyle.Bold), new Rectangle(x + 12, y + 7, w - 24, 18), BcTheme.Text2, TextFormatFlags.EndEllipsis);
-            for (int k = 0; k < n; k++)
+            int rows = (it.TooltipLabels != null && it.TooltipValues != null)
+                ? Math.Min(it.TooltipLabels.Length, it.TooltipValues.Length)
+                : 0;
+            string title = !string.IsNullOrEmpty(it.TooltipTitle) ? it.TooltipTitle : (it.Name ?? "");
+
+            var fTitle = BcTheme.F(8.75F, FontStyle.Bold);
+            var fLbl = BcTheme.F(8.25F);
+            var fVal = BcTheme.F(8.25F, FontStyle.Bold);
+
+            int w = BcTheme.Measure(title, fTitle) + 28;
+            for (int k = 0; k < rows; k++)
             {
-                int ry = y + 29 + k * 18;
-                BcTheme.FillRound(g, new RectangleF(x + 12, ry + 5, 8, 8), 2, k < Colors.Length ? Colors[k] : BcTheme.Brand);
-                BcTheme.DrawText(g, SeriesNames[k], BcTheme.F(8.5F), new Rectangle(x + 26, ry, 92, 18), BcTheme.Text2);
-                BcTheme.DrawText(g, FormatValue(it.Values[k]), BcTheme.F(8.5F, FontStyle.Bold), new Rectangle(x + 92, ry, w - 104, 18),
-                    it.Values[k] == 0 ? BcTheme.Zero : BcTheme.Text, TextFormatFlags.Right);
+                int rw = BcTheme.Measure(it.TooltipLabels[k], fLbl) + BcTheme.Measure(it.TooltipValues[k], fVal) + 38;
+                if (rw > w) w = rw;
+            }
+            w = Math.Max(190, Math.Min(Width - 16, w));
+            int h = 32 + rows * 18 + 8;
+
+            int x = (int)(barRect.Right + 12);
+            if (x + w > Width - 6) x = (int)(barRect.Left - 12 - w);
+            if (x < 6) x = Math.Max(6, Math.Min(_mouse.X - w / 2, Width - w - 6));
+            int y = Math.Max(6, Math.Min((int)barRect.Y, Height - h - 6));
+
+            var box = new RectangleF(x, y, w, h);
+            BcTheme.SoftShadow(g, box, 11);
+            BcTheme.FillRound(g, box, 11, Color.White, BcTheme.BrandBorder);
+
+            BcTheme.DrawText(g, title, fTitle, new Rectangle(x + 12, y + 7, w - 24, 18), BcTheme.Text, TextFormatFlags.EndEllipsis);
+            for (int k = 0; k < rows; k++)
+            {
+                int ry = y + 28 + k * 18;
+                BcTheme.DrawText(g, it.TooltipLabels[k], fLbl, new Rectangle(x + 12, ry, w / 2, 18), BcTheme.Muted);
+                BcTheme.DrawText(g, it.TooltipValues[k], fVal, new Rectangle(x + 12, ry, w - 24, 18),
+                    k == 0 ? BcTheme.Brand : BcTheme.Text, TextFormatFlags.Right);
             }
         }
 
         private int Hit(Point p)
         {
-            if (p.Y < T) return -1;
-            int i = (p.Y - T) / RowH;
-            return i >= 0 && i < _items.Count ? i : -1;
+            for (int i = 0; i < _slotRects.Length; i++)
+                if (_slotRects[i].Contains(p)) return i;
+            return -1;
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             _mouse = e.Location;
             int h = Hit(e.Location);
-            bool clickable = h >= 0 && _items[h].Total > 0 && ItemClick != null;
-            Cursor = clickable ? Cursors.Hand : Cursors.Default;
-            _hover = h;
-            Invalidate();
+            if (h != _hover) { _hover = h; Invalidate(); }
             base.OnMouseMove(e);
         }
 
         protected override void OnMouseLeave(EventArgs e) { _hover = -1; Invalidate(); base.OnMouseLeave(e); }
-
-        protected override void OnMouseClick(MouseEventArgs e)
-        {
-            int h = Hit(e.Location);
-            if (h >= 0 && _items[h].Total > 0) ItemClick?.Invoke(this, _items[h]);
-            base.OnMouseClick(e);
-        }
     }
 }

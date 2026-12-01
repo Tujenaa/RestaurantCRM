@@ -1,12 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Models;
 using RestaurantCRM.AdminApp.Services;
 
@@ -40,8 +38,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             dgvNhaCungCap.CellFormatting += dgvNhaCungCap_CellFormatting;
             dgvNhaCungCap.SelectionChanged += dgvNhaCungCap_SelectionChanged;
 
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
-            var httpClient = new HttpClient { BaseAddress = new Uri(baseUrl) };
+            var httpClient = ApiHttp.Create();
             _nccService = new NhaCungCapService(httpClient);
 
             btnAnHien.Click += btnAnHien_Click;
@@ -57,7 +54,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
                 HeaderActions = new Control[] { btnLamMoi },
                 PrimaryActions = new[] { btnThem },
                 Search = txtTimKiem,
-                SearchIcon = lblTimKiem,
                 SearchPlaceholder = "Tìm mã, tên NCC, SĐT, email, địa chỉ...",
                 SearchScopes = _scopes,
                 Filters = new[] { new FilterSpec(_cboTrangThai, new Label { Text = "Trạng thái" }) },
@@ -214,7 +210,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             if (confirm1 != DialogResult.Yes) return;
 
             // Xác nhận bước 2 (Double confirmation)
-            string msgHard2 = $"⚠️ XÁC NHẬN LẦN CUỐI:\n"
+            string msgHard2 = $"XÁC NHẬN LẦN CUỐI:\n"
                 + $"Nếu nhà cung cấp \"{selected.TenNhaCungCap}\" chưa từng phát sinh phiếu nhập hàng, hệ thống sẽ XÓA VĨNH VIỄN khỏi cơ sở dữ liệu và KHÔNG THỂ HOÀN TÁC!\n\n"
                 + "Bạn có CHẮC CHẮN muốn xóa vĩnh viễn không?";
             if (MessageBox.Show(msgHard2, "Cảnh báo xóa vĩnh viễn (Bước 2/2)", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
@@ -262,7 +258,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             btnAnHien.Enabled = has;
             if (has)
             {
-                btnAnHien.Text = selected.IsActive ? "👁 Ẩn NCC" : "👁 Hiện NCC";
+                btnAnHien.Text = selected.IsActive ? "Ẩn NCC" : "Hiện NCC";
             }
             else
             {

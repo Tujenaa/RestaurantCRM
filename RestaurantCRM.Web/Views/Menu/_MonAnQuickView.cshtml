@@ -28,7 +28,15 @@
 
         <div class="quickview-price-stock">
             <div class="quickview-price">
-                @Model.DonGia.ToString("N0") <span class="currency">đ</span>
+                @if (Model.DonGiaSauGiam < Model.DonGia && Model.DonGiaSauGiam > 0)
+                {
+                    @Model.DonGiaSauGiam.ToString("N0") <span class="currency">đ</span>
+                    <span style="text-decoration:line-through; font-size:15px; color:var(--muted); margin-left:8px; font-weight:normal;">@Model.DonGia.ToString("N0")đ</span>
+                }
+                else
+                {
+                    @Model.DonGia.ToString("N0") <span class="currency">đ</span>
+                }
             </div>
             <div class="quickview-stock-info">
                 @if (Model.ConHang)

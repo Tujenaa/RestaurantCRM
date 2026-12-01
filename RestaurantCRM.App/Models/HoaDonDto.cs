@@ -79,8 +79,6 @@ namespace RestaurantCRM.AdminApp.Models {
             ? "-" + ChietKhauTinhToan.ToString("N0") + " đ"
             : "—";
 
-        public string DonGiaSauGiamHienThi => (DonGiaSauGiam ?? 0).ToString("N0") + " đ";
-
         public string ThanhTienHienThi => (ThanhTien ?? 0).ToString("N0") + " đ";
     }
 
@@ -169,6 +167,10 @@ namespace RestaurantCRM.AdminApp.Models {
 
         [JsonPropertyName("maNhanVien")]
         public string MaNhanVien { get; set; }
+
+        /// <summary>Chỉ khi hủy đơn Preparing / Delivering: true = hoàn nguyên liệu về kho, false = không (đã chế biến).</summary>
+        [JsonPropertyName("hoanKho")]
+        public bool? HoanKho { get; set; }
     }
 
     public class CreateOrderRequestDto {
@@ -193,8 +195,53 @@ namespace RestaurantCRM.AdminApp.Models {
         [JsonPropertyName("maNhanVien")]
         public string MaNhanVien { get; set; }
 
+        /// <summary>Tổng thanh toán đã báo khách (theo server). Server từ chối (409) nếu tính ra số khác.</summary>
+        [JsonPropertyName("tongThanhToanDuKien")]
+        public double? TongThanhToanDuKien { get; set; }
+
         [JsonPropertyName("items")]
         public List<CreateOrderItemDto> Items { get; set; } = new List<CreateOrderItemDto>();
+    }
+
+    /// <summary>Kết quả api/HoaDon/TinhTienGioHang: số tiền do server tính (nguồn sự thật khi báo giá cho khách).</summary>
+    public class CartPreviewResponseDto {
+        [JsonPropertyName("tongTienHang")]
+        public double TongTienHang { get; set; }
+
+        [JsonPropertyName("tienGiamVoucher")]
+        public double TienGiamVoucher { get; set; }
+
+        [JsonPropertyName("tongThanhToan")]
+        public double TongThanhToan { get; set; }
+
+        [JsonPropertyName("voucherHopLe")]
+        public bool VoucherHopLe { get; set; } = true;
+
+        [JsonPropertyName("thongBaoVoucher")]
+        public string ThongBaoVoucher { get; set; }
+
+        [JsonPropertyName("chiTiet")]
+        public List<CartPreviewItemDto> ChiTiet { get; set; } = new List<CartPreviewItemDto>();
+    }
+
+    public class CartPreviewItemDto {
+        [JsonPropertyName("maMon")]
+        public string MaMon { get; set; }
+
+        [JsonPropertyName("soLuong")]
+        public int SoLuong { get; set; }
+
+        [JsonPropertyName("soLuongDuocGiam")]
+        public int SoLuongDuocGiam { get; set; }
+
+        [JsonPropertyName("donGiaGoc")]
+        public double DonGiaGoc { get; set; }
+
+        [JsonPropertyName("donGiaSauGiam")]
+        public double DonGiaSauGiam { get; set; }
+
+        [JsonPropertyName("thanhTien")]
+        public double ThanhTien { get; set; }
     }
 
     public class CreateOrderItemDto {
@@ -214,5 +261,22 @@ namespace RestaurantCRM.AdminApp.Models {
 
         [JsonPropertyName("maHoaDon")]
         public string MaHoaDon { get; set; }
+
+        [JsonPropertyName("tongTienHang")]
+        public double? TongTienHang { get; set; }
+
+        [JsonPropertyName("tienGiamVoucher")]
+        public double? TienGiamVoucher { get; set; }
+
+        [JsonPropertyName("tongThanhToan")]
+        public double? TongThanhToan { get; set; }
+    }
+
+    public class CartCheckResponseDto {
+        [JsonPropertyName("hopLe")]
+        public bool HopLe { get; set; }
+
+        [JsonPropertyName("thongBao")]
+        public string ThongBao { get; set; }
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using RestaurantCRM.API.DTOs;
+using RestaurantCRM.API.Services;
 using RestaurantCRM.BusinessLogic.Models;
 
 namespace RestaurantCRM.API.Controllers
@@ -37,24 +38,17 @@ namespace RestaurantCRM.API.Controllers
                     TenNguyenLieu = dl.MaNguyenLieuNavigation?.TenNguyenLieu ?? "",
                     DonViTinh = dl.MaNguyenLieuNavigation?.DonViTinh ?? "",
                     SoLuongCan = dl.SoLuongCan,
-                    GiaNhapGanNhat = dl.MaNguyenLieuNavigation?.GiaNhapGanNhat ?? 0
+                    SoLuongTon = dl.MaNguyenLieuNavigation?.SoLuongTon ?? 0,
+                    TrangThai = dl.MaNguyenLieuNavigation?.TrangThai ?? "Active",
+                    GiaNhapGanNhat = dl.MaNguyenLieuNavigation?.GiaNhapGanNhat ?? 0,
+                    GiaVonBinhQuan = KhoService.GiaVonNguyenLieu(dl.MaNguyenLieuNavigation)
                 }).ToList();
 
-                // Tính giá vốn ước tính = SUM(soLuongCan * giaNhapGanNhat)
+                // Tính giá vốn ước tính = SUM(soLuongCan * giá vốn bình quân)
                 double giaVonUocTinh = dinhLuongList.Sum(dl => dl.ThanhTienGiaVon);
 
-                // Tính số suất có thể phục vụ từ tồn kho nguyên liệu hiện có: Min(Floor(TonKho / SoLuongCan))
-                int soSuatKhaDung = 0;
-                if (m.DinhLuong.Any())
-                {
-                    soSuatKhaDung = (int)m.DinhLuong.Min(dl =>
-                    {
-                        var ton = dl.MaNguyenLieuNavigation?.SoLuongTon ?? 0;
-                        if (dl.SoLuongCan <= 0) return 0;
-                        return Math.Floor(ton / dl.SoLuongCan);
-                    });
-                    if (soSuatKhaDung < 0) soSuatKhaDung = 0;
-                }
+                // Tính số suất có thể phục vụ từ tồn kho nguyên liệu hiện có: Min(Floor(TonKho / SoLuongCan)); nếu có nguyên liệu Inactive/null => 0
+                int soSuatKhaDung = KhoService.TinhSoSuatKhaDung(m.DinhLuong);
 
                 return new
                 {
@@ -67,8 +61,6 @@ namespace RestaurantCRM.API.Controllers
                     m.DuongDanAnh,
                     m.TrangThai,
                     GiaVonUocTinh = giaVonUocTinh,
-                    SoSuatKhaDung = soSuatKhaDung,
-                    // Giữ trường SoLuong để tương thích ngược với WinForms/Web
                     SoLuong = soSuatKhaDung,
                     DinhLuong = dinhLuongList
                 };
@@ -99,22 +91,15 @@ namespace RestaurantCRM.API.Controllers
                 TenNguyenLieu = dl.MaNguyenLieuNavigation?.TenNguyenLieu ?? "",
                 DonViTinh = dl.MaNguyenLieuNavigation?.DonViTinh ?? "",
                 SoLuongCan = dl.SoLuongCan,
-                GiaNhapGanNhat = dl.MaNguyenLieuNavigation?.GiaNhapGanNhat ?? 0
+                SoLuongTon = dl.MaNguyenLieuNavigation?.SoLuongTon ?? 0,
+                TrangThai = dl.MaNguyenLieuNavigation?.TrangThai ?? "Active",
+                GiaNhapGanNhat = dl.MaNguyenLieuNavigation?.GiaNhapGanNhat ?? 0,
+                GiaVonBinhQuan = KhoService.GiaVonNguyenLieu(dl.MaNguyenLieuNavigation)
             }).ToList();
 
             double giaVonUocTinh = dinhLuongList.Sum(dl => dl.ThanhTienGiaVon);
 
-            int soSuatKhaDung = 0;
-            if (monAn.DinhLuong.Any())
-            {
-                soSuatKhaDung = (int)monAn.DinhLuong.Min(dl =>
-                {
-                    var ton = dl.MaNguyenLieuNavigation?.SoLuongTon ?? 0;
-                    if (dl.SoLuongCan <= 0) return 0;
-                    return Math.Floor(ton / dl.SoLuongCan);
-                });
-                if (soSuatKhaDung < 0) soSuatKhaDung = 0;
-            }
+            int soSuatKhaDung = KhoService.TinhSoSuatKhaDung(monAn.DinhLuong);
 
             return Ok(new
             {
@@ -127,7 +112,6 @@ namespace RestaurantCRM.API.Controllers
                 monAn.DuongDanAnh,
                 monAn.TrangThai,
                 GiaVonUocTinh = giaVonUocTinh,
-                SoSuatKhaDung = soSuatKhaDung,
                 SoLuong = soSuatKhaDung,
                 DinhLuong = dinhLuongList
             });
@@ -152,26 +136,11 @@ namespace RestaurantCRM.API.Controllers
                 return BadRequest("Đơn giá món ăn không hợp lệ.");
             }
 
-            // RÀNG BUỘC BẮT BUỘC: Món ăn phải có ít nhất 1 định lượng nguyên liệu
-            if (request.DinhLuong == null || !request.DinhLuong.Any())
+            // RÀNG BUỘC BẮT BUỘC: Món ăn phải có ít nhất 1 định lượng nguyên liệu hợp lệ
+            var loiDinhLuong = await KiemTraDinhLuongAsync(request.DinhLuong);
+            if (loiDinhLuong != null)
             {
-                return BadRequest("Món ăn bắt buộc phải có ít nhất 1 nguyên vật liệu định lượng.");
-            }
-
-            // Kiểm tra tính hợp lệ của từng nguyên liệu
-            var dsMaNl = request.DinhLuong.Select(d => d.MaNguyenLieu).Distinct().ToList();
-            var countExistingNl = await _service.Query<NguyenLieu>().CountAsync(nl => dsMaNl.Contains(nl.MaNguyenLieu));
-            if (countExistingNl != dsMaNl.Count)
-            {
-                return BadRequest("Danh sách định lượng chứa mã nguyên liệu không tồn tại trong hệ thống.");
-            }
-
-            foreach (var item in request.DinhLuong)
-            {
-                if (item.SoLuongCan <= 0)
-                {
-                    return BadRequest($"Số lượng tiêu hao cho nguyên liệu '{item.MaNguyenLieu}' phải lớn hơn 0.");
-                }
+                return BadRequest(loiDinhLuong);
             }
 
             // 1. Kiểm tra trùng tên món ăn (100%, không phân biệt hoa thường)
@@ -272,10 +241,14 @@ namespace RestaurantCRM.API.Controllers
                 return BadRequest("Đơn giá không hợp lệ.");
             }
 
-            // Nếu người dùng gửi kèm danh sách định lượng mới, bắt buộc phải có ít nhất 1 dòng
-            if (request.DinhLuong != null && !request.DinhLuong.Any())
+            // Nếu người dùng gửi kèm danh sách định lượng mới: phải có ít nhất 1 dòng, cùng quy tắc như khi thêm món
+            if (request.DinhLuong != null)
             {
-                return BadRequest("Món ăn bắt buộc phải có ít nhất 1 nguyên vật liệu định lượng.");
+                var loiDinhLuong = await KiemTraDinhLuongAsync(request.DinhLuong, monAn.DinhLuong.Select(d => d.MaNguyenLieu));
+                if (loiDinhLuong != null)
+                {
+                    return BadRequest(loiDinhLuong);
+                }
             }
 
             // 1. Kiểm tra trùng tên món ăn (100%, không phân biệt hoa thường)
@@ -322,18 +295,10 @@ namespace RestaurantCRM.API.Controllers
                     monAn.TrangThai = ChuanHoaTrangThaiMon(request.TrangThai);
                 }
 
-                // 2. Cập nhật danh sách định lượng (nếu client gửi danh sách mới)
+                // 2. Cập nhật danh sách định lượng (nếu client gửi danh sách mới; đã kiểm tra ở trên).
+                //    Đơn đã bán trước đó không bị ảnh hưởng: hoàn kho dựa vào sổ kho, không dựa vào định lượng hiện tại.
                 if (request.DinhLuong != null && request.DinhLuong.Any())
                 {
-                    // Validate các mã nguyên liệu
-                    var dsMaNl = request.DinhLuong.Select(d => d.MaNguyenLieu).Distinct().ToList();
-                    var countExisting = await _service.Query<NguyenLieu>().CountAsync(nl => dsMaNl.Contains(nl.MaNguyenLieu));
-                    if (countExisting != dsMaNl.Count)
-                    {
-                        await transaction.RollbackAsync();
-                        return BadRequest("Danh sách định lượng chứa nguyên liệu không hợp lệ.");
-                    }
-
                     // Xóa các dòng định lượng cũ
                     _service.RemoveRange(monAn.DinhLuong);
                     await _service.SaveChangesAsync();
@@ -346,7 +311,7 @@ namespace RestaurantCRM.API.Controllers
                         {
                             MaDinhLuong = maDl,
                             MaMon = id,
-                            MaNguyenLieu = item.MaNguyenLieu,
+                            MaNguyenLieu = item.MaNguyenLieu.Trim(),
                             SoLuongCan = item.SoLuongCan
                         });
                         await _service.SaveChangesAsync();
@@ -433,6 +398,53 @@ namespace RestaurantCRM.API.Controllers
                 await transaction.RollbackAsync();
                 return StatusCode(500, $"Lỗi khi xóa món ăn: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// Kiểm tra công thức định lượng (dùng chung cho thêm và sửa món): ít nhất 1 dòng, có mã nguyên liệu,
+        /// không trùng nguyên liệu, số lượng cần &gt; 0 và tối đa 2 chữ số thập phân, nguyên liệu tồn tại và đang sử dụng.
+        /// Trả về thông báo lỗi đầu tiên, hoặc null nếu hợp lệ.
+        /// </summary>
+        /// <param name="nguyenLieuDangCo">Khi sửa món: nguyên liệu đã có trong công thức hiện tại được giữ lại kể cả khi đã ngừng
+        /// (để vẫn sửa được giá / chuyển món sang ngừng kinh doanh). Món dùng nguyên liệu ngừng vẫn không bán được.</param>
+        private async Task<string?> KiemTraDinhLuongAsync(List<DinhLuongItemRequest>? dinhLuong, IEnumerable<string>? nguyenLieuDangCo = null)
+        {
+            var dangCo = new HashSet<string>(nguyenLieuDangCo ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            if (dinhLuong == null || !dinhLuong.Any())
+                return "Món ăn bắt buộc phải có ít nhất 1 nguyên vật liệu định lượng.";
+
+            if (dinhLuong.Any(d => string.IsNullOrWhiteSpace(d.MaNguyenLieu)))
+                return "Có dòng định lượng chưa chọn nguyên liệu.";
+
+            var trung = dinhLuong
+                .GroupBy(d => d.MaNguyenLieu.Trim(), StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault(g => g.Count() > 1);
+            if (trung != null)
+                return $"Nguyên liệu '{trung.Key}' bị khai báo nhiều lần trong công thức, vui lòng gộp lại thành 1 dòng.";
+
+            foreach (var item in dinhLuong)
+            {
+                if (item.SoLuongCan <= 0)
+                    return $"Số lượng tiêu hao cho nguyên liệu '{item.MaNguyenLieu}' phải lớn hơn 0.";
+                if (decimal.Round(item.SoLuongCan, 2) != item.SoLuongCan)
+                    return $"Số lượng tiêu hao cho nguyên liệu '{item.MaNguyenLieu}' chỉ được tối đa 2 chữ số thập phân.";
+            }
+
+            var dsMaNl = dinhLuong.Select(d => d.MaNguyenLieu.Trim()).ToList();
+            var dsNl = await _service.Query<NguyenLieu>().AsNoTracking()
+                .Where(nl => dsMaNl.Contains(nl.MaNguyenLieu))
+                .Select(nl => new { nl.MaNguyenLieu, nl.TenNguyenLieu, nl.TrangThai })
+                .ToListAsync();
+
+            foreach (var ma in dsMaNl)
+            {
+                var nl = dsNl.FirstOrDefault(x => string.Equals(x.MaNguyenLieu, ma, StringComparison.OrdinalIgnoreCase));
+                if (nl == null)
+                    return $"Danh sách định lượng chứa mã nguyên liệu '{ma}' không tồn tại trong hệ thống.";
+                if (string.Equals(nl.TrangThai, "Inactive", StringComparison.OrdinalIgnoreCase) && !dangCo.Contains(nl.MaNguyenLieu))
+                    return $"Nguyên liệu '{nl.TenNguyenLieu}' đã ngừng sử dụng, không đưa vào công thức được.";
+            }
+            return null;
         }
 
         /// <summary>Quy đổi trạng thái gửi lên về giá trị CSDL: Discontinued (cả "Inactive") / OutOfStock / InStock.</summary>

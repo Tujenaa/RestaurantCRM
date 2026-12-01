@@ -81,7 +81,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
 
             var btnReload = new Button
             {
-                Text = "🔄 Làm mới",
+                Text = "Làm mới",
                 Size = new Size(104, 34),
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
                 FlatStyle = FlatStyle.Flat,
@@ -319,8 +319,8 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
             _topTim = new UcTopList
             {
                 Dock = DockStyle.Fill,
-                Title = "Top 10 món được ♥ nhiều nhất",
-                Subtitle = "SỐ KHÁCH ĐÃ ♥",
+                Title = "Top 10 món được yêu thích nhất",
+                Subtitle = "SỐ KHÁCH ĐÃ YÊU THÍCH",
                 Unit = "khách",
                 Margin = new Padding(0, 0, 8, 0)
             };
@@ -535,7 +535,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
                 }
 
                 tim = tim.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(10).ToList();
-                _topTim.Subtitle = tim.Count == 0 ? "CHƯA CÓ MÓN NÀO ĐƯỢC ♥" : "SỐ KHÁCH ĐÃ ♥";
+                _topTim.Subtitle = tim.Count == 0 ? "CHƯA CÓ MÓN NÀO ĐƯỢC YÊU THÍCH" : "SỐ KHÁCH ĐÃ YÊU THÍCH";
                 _topTim.SetItems(tim);
             }
             catch (ApiException ex)
@@ -551,7 +551,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
         {
             try
             {
-                using (var http = new HttpClient { BaseAddress = new Uri(ApiConfig.BaseUrl.TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(15) })
+                using (var http = ApiHttp.Create(TimeSpan.FromSeconds(15)))
                 {
                     var data = await http.GetFromJsonAsync<PhanTichKhachHangDto>("api/ThongKe/PhanTichKhachHang");
                     if (data == null || IsDisposed) return;

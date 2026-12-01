@@ -14,15 +14,50 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
     /// </summary>
     public class OrderCalculationService
     {
+        public static int GetRemainingQuota(VoucherDto v)
+        {
+            if (v == null) return 0;
+            int? limit = v.SoLuongToiDa ?? v.SoLuongToiThieu;
+            if (!limit.HasValue || limit.Value <= 0) return int.MaxValue;
+            int used = v.SoLuongDaDung ?? 0;
+            return Math.Max(0, limit.Value - used);
+        }
+
+        private static decimal ComputeUnitDiscount(decimal basePrice, VoucherDto v)
+        {
+            decimal disc = 0m;
+            if (v.PhanTramGiam.HasValue && v.PhanTramGiam.Value > 0)
+            {
+                disc = Math.Round(basePrice * (decimal)v.PhanTramGiam.Value / 100m, 0);
+                if (v.GiamToiDa.HasValue && v.GiamToiDa.Value > 0 && disc > (decimal)v.GiamToiDa.Value)
+                    disc = (decimal)v.GiamToiDa.Value;
+            }
+            else if (v.TienGiam.HasValue && v.TienGiam.Value > 0)
+            {
+                disc = Math.Round((decimal)v.TienGiam.Value, 0);
+            }
+            return disc;
+        }
+
         /// <summary>
         /// Tính đơn giá bán thực tế của món ăn theo Tầng 1:
         /// Khi món vừa có voucher riêng (THEO_MON) vừa có voucher theo loại món (THEO_LOAI):
         /// -> Tự động so sánh và lấy mức giảm cao nhất Max(Món, Loại), KHÔNG cộng dồn.
+        /// -> Chỉ xét các ưu đãi còn suất trong quỹ (Per-unit).
         /// -> Bảo vệ giá sàn (Floor margin): Đơn giá sau giảm không được thấp hơn giá vốn BOM.
         /// </summary>
         public (decimal effectivePrice, string promoText, decimal discountPerDish, string appliedVoucherCode) GetDishPriceInfo(
             MonAnDto mon, 
             IEnumerable<VoucherDto> vouchers)
+        {
+            var (effPrice, promoText, disc, bestVoucher) = GetBestDishVoucher(mon, vouchers, null);
+            return (effPrice, promoText, disc, bestVoucher?.MaVoucher);
+        }
+
+        private (decimal effectivePrice, string promoText, decimal discountPerDish, VoucherDto bestVoucher) GetBestDishVoucher(
+            MonAnDto mon,
+            IEnumerable<VoucherDto> vouchers,
+            Dictionary<string, int> remainingByKey)
         {
             if (mon == null) return (0m, null, 0m, null);
             decimal basePrice = mon.Gia;
@@ -30,77 +65,36 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
 
             decimal maxDiscount = 0m;
             string bestPromoText = null;
-            string bestVoucherCode = null;
+            VoucherDto bestVoucher = null;
 
             if (vouchers != null)
             {
-                // 1. Kiểm tra Voucher theo Món (THEO_MON)
-                var dishVouchers = vouchers.Where(v => v.TrangThai == "Đang áp dụng" 
-                    && v.PhamViApDung == "THEO_MON" 
-                    && string.Equals(v.MaMon, mon.MaMonAn, StringComparison.OrdinalIgnoreCase));
-
-                foreach (var v in dishVouchers)
+                foreach (var v in vouchers)
                 {
+                    if (v.TrangThai != "Đang áp dụng") continue;
+                    bool isDishMatch = v.PhamViApDung == "THEO_MON"
+                        && string.Equals(v.MaMon, mon.MaMonAn, StringComparison.OrdinalIgnoreCase);
+                    bool isCatMatch = v.PhamViApDung == "THEO_LOAI"
+                        && string.Equals(v.MaLoaiMon, mon.MaLoaiMon, StringComparison.OrdinalIgnoreCase);
+                    if (!isDishMatch && !isCatMatch) continue;
+
+                    string key = v.MaKmvoucher ?? v.MaVoucher ?? "";
+                    int rem = remainingByKey != null
+                        ? (remainingByKey.TryGetValue(key, out var r) ? r : 0)
+                        : GetRemainingQuota(v);
+                    if (rem <= 0) continue;
+
                     decimal minItemPrice = (decimal)(v.GiaTriDonToiThieu ?? 0);
-                    if (minItemPrice > 0 && basePrice < minItemPrice)
-                    {
-                        continue;
-                    }
+                    if (minItemPrice > 0 && basePrice < minItemPrice) continue;
 
-                    decimal disc = 0m;
-                    if (v.PhanTramGiam.HasValue && v.PhanTramGiam.Value > 0)
-                    {
-                        disc = basePrice * (decimal)v.PhanTramGiam.Value / 100m;
-                        if (v.GiamToiDa.HasValue && v.GiamToiDa.Value > 0 && disc > (decimal)v.GiamToiDa.Value)
-                        {
-                            disc = (decimal)v.GiamToiDa.Value;
-                        }
-                    }
-                    else if (v.TienGiam.HasValue && v.TienGiam.Value > 0)
-                    {
-                        disc = (decimal)v.TienGiam.Value;
-                    }
-
+                    decimal disc = ComputeUnitDiscount(basePrice, v);
                     if (disc > maxDiscount)
                     {
                         maxDiscount = disc;
-                        bestPromoText = $"{v.MaVoucher} (-{disc:N0}đ)";
-                        bestVoucherCode = v.MaVoucher;
-                    }
-                }
-
-                // 2. Kiểm tra Voucher theo Loại Món (THEO_LOAI)
-                var catVouchers = vouchers.Where(v => v.TrangThai == "Đang áp dụng" 
-                    && v.PhamViApDung == "THEO_LOAI" 
-                    && string.Equals(v.MaLoaiMon, mon.MaLoaiMon, StringComparison.OrdinalIgnoreCase));
-
-                foreach (var v in catVouchers)
-                {
-                    decimal minItemPrice = (decimal)(v.GiaTriDonToiThieu ?? 0);
-                    if (minItemPrice > 0 && basePrice < minItemPrice)
-                    {
-                        continue;
-                    }
-
-                    decimal disc = 0m;
-                    if (v.PhanTramGiam.HasValue && v.PhanTramGiam.Value > 0)
-                    {
-                        disc = basePrice * (decimal)v.PhanTramGiam.Value / 100m;
-                        if (v.GiamToiDa.HasValue && v.GiamToiDa.Value > 0 && disc > (decimal)v.GiamToiDa.Value)
-                        {
-                            disc = (decimal)v.GiamToiDa.Value;
-                        }
-                    }
-                    else if (v.TienGiam.HasValue && v.TienGiam.Value > 0)
-                    {
-                        disc = (decimal)v.TienGiam.Value;
-                    }
-
-                    if (disc > maxDiscount)
-                    {
-                        maxDiscount = disc;
-                        bestPromoText = $"{v.MaVoucher} (Nhóm -{disc:N0}đ)";
-                        bestVoucherCode = v.MaVoucher;
+                        bestPromoText = isCatMatch
+                            ? $"{v.MaVoucher} (Nhóm -{disc:N0}đ)"
+                            : $"{v.MaVoucher} (-{disc:N0}đ)";
+                        bestVoucher = v;
                     }
                 }
             }
@@ -114,15 +108,76 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
                 effectivePrice = basePrice - maxDiscount;
             }
 
-            return (effectivePrice, bestPromoText, maxDiscount, bestVoucherCode);
+            return (effectivePrice, bestPromoText, maxDiscount, bestVoucher);
         }
 
         /// <summary>
-        /// Đánh giá điều kiện áp dụng và số tiền giảm của một Voucher toàn đơn đối với tổng tiền món (subTotal).
+        /// Phân bổ quỹ suất ưu đãi (Per-unit) cho toàn bộ giỏ hàng POS.
+        /// Nếu khách đặt 6 phần nhưng quỹ chỉ còn 5 suất -> DiscountedQuantity = 5, 1 phần còn lại tính nguyên giá.
         /// </summary>
-        public (bool isEligible, decimal discount, decimal missingAmount) EvaluateVoucher(VoucherDto v, decimal subTotal)
+        public bool AllocateCartPromotions(
+            IList<CartItem> cart,
+            IEnumerable<MonAnDto> allMonAn,
+            IEnumerable<VoucherDto> vouchers)
         {
-            return EvaluateVoucher(v, subTotal, null);
+            if (cart == null || cart.Count == 0) return false;
+            var monList = (allMonAn ?? Enumerable.Empty<MonAnDto>()).ToList();
+            var voucherList = (vouchers ?? Enumerable.Empty<VoucherDto>()).ToList();
+
+            var remainingByKey = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            foreach (var v in voucherList)
+            {
+                if (v.TrangThai != "Đang áp dụng") continue;
+                if (v.PhamViApDung != "THEO_MON" && v.PhamViApDung != "THEO_LOAI") continue;
+                string key = v.MaKmvoucher ?? v.MaVoucher ?? "";
+                if (!string.IsNullOrEmpty(key) && !remainingByKey.ContainsKey(key))
+                {
+                    remainingByKey[key] = GetRemainingQuota(v);
+                }
+            }
+
+            bool changed = false;
+            foreach (var item in cart)
+            {
+                var mon = monList.FirstOrDefault(m => m.MaMonAn == item.MaMon) ?? new MonAnDto
+                {
+                    MaMonAn = item.MaMon,
+                    TenMonAn = item.Name,
+                    Gia = item.BasePrice,
+                    MaLoaiMon = item.MaLoaiMon,
+                    GiaVonUocTinh = item.GiaVon,
+                    SoLuongTon = item.MaxStock
+                };
+
+                var (effPrice, promoText, disc, bestVoucher) = GetBestDishVoucher(mon, voucherList, remainingByKey);
+                int discountedQty = 0;
+                string vCode = null;
+
+                if (bestVoucher != null && disc > 0)
+                {
+                    string key = bestVoucher.MaKmvoucher ?? bestVoucher.MaVoucher ?? "";
+                    int rem = remainingByKey.TryGetValue(key, out var r) ? r : 0;
+                    discountedQty = Math.Min(item.Quantity, rem);
+                    if (rem != int.MaxValue)
+                        remainingByKey[key] = rem - discountedQty;
+                    vCode = discountedQty > 0 ? bestVoucher.MaVoucher : null;
+                }
+
+                decimal finalPrice = discountedQty > 0 ? effPrice : item.BasePrice;
+                string finalPromo = discountedQty > 0 ? promoText : null;
+
+                if (item.Price != finalPrice || item.PromoInfo != finalPromo || item.AppliedVoucherCode != vCode
+                    || item.DiscountedQuantity != discountedQty)
+                {
+                    item.Price = finalPrice;
+                    item.PromoInfo = finalPromo;
+                    item.AppliedVoucherCode = vCode;
+                    item.DiscountedQuantity = discountedQty;
+                    changed = true;
+                }
+            }
+
+            return changed;
         }
 
         /// <summary>
@@ -145,7 +200,7 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
             decimal discount = 0m;
             if (v.PhanTramGiam.HasValue && v.PhanTramGiam.Value > 0)
             {
-                discount = subTotalAfterTier1 * (decimal)v.PhanTramGiam.Value / 100m;
+                discount = Math.Round(subTotalAfterTier1 * (decimal)v.PhanTramGiam.Value / 100m, 0);
                 if (v.GiamToiDa.HasValue && v.GiamToiDa.Value > 0 && discount > (decimal)v.GiamToiDa.Value)
                 {
                     discount = (decimal)v.GiamToiDa.Value;
@@ -153,7 +208,7 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
             }
             else if (v.TienGiam.HasValue && v.TienGiam.Value > 0)
             {
-                discount = (decimal)v.TienGiam.Value;
+                discount = Math.Round((decimal)v.TienGiam.Value, 0);
             }
 
             if (discount > subTotalAfterTier1) discount = subTotalAfterTier1;
@@ -161,13 +216,13 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
             // Chốt chặn bảo vệ giá vốn (Floor Margin) cho nhà hàng
             if (cart != null)
             {
-                decimal totalCogs = cart.Sum(x => x.GiaVon * x.Quantity);
+                decimal totalCogs = cart.Sum(x => Math.Round(x.GiaVon, 0) * x.Quantity);
                 if (totalCogs > 0 && (subTotalAfterTier1 - discount) < totalCogs)
                 {
                     decimal safeDiscount = Math.Max(0m, subTotalAfterTier1 - totalCogs);
                     if (discount > safeDiscount)
                     {
-                        discount = safeDiscount;
+                        discount = Math.Round(safeDiscount, 0);
                     }
                 }
             }
@@ -206,7 +261,7 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
         public (decimal subTotal, decimal voucherDiscount, decimal finalTotal) CalculateTotals(IEnumerable<CartItem> cart, VoucherDto appliedVoucher)
         {
             if (cart == null) return (0m, 0m, 0m);
-            decimal subTotal = cart.Sum(x => x.Price * x.Quantity);
+            decimal subTotal = cart.Sum(x => x.LineTotal);
             decimal voucherDiscount = 0m;
 
             if (appliedVoucher != null)

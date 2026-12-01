@@ -96,8 +96,6 @@ namespace RestaurantCRM.API.Controllers
 
                     v.SoLuongToiThieu,
 
-                    ChoPhepCongDon = v.ChoPhepCongDon ?? true,
-
                     v.MaChuongTrinhNavigation.NgayBatDau,
 
                     v.MaChuongTrinhNavigation.NgayKetThuc,
@@ -128,7 +126,7 @@ namespace RestaurantCRM.API.Controllers
 
                          && ((v.PhanTramGiam.HasValue && v.PhanTramGiam > 0) || (v.TienGiam.HasValue && v.TienGiam > 0))
 
-                         && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count() < v.SoLuongToiThieu.Value)
+                         && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < v.SoLuongToiThieu.Value)
 
                          && (v.MaChuongTrinhNavigation.NgayBatDau == null || v.MaChuongTrinhNavigation.NgayBatDau <= today)
 
@@ -164,8 +162,6 @@ namespace RestaurantCRM.API.Controllers
 
                     v.SoLuongToiThieu,
 
-                    ChoPhepCongDon = v.ChoPhepCongDon ?? true,
-
                     v.MaChuongTrinhNavigation.NgayBatDau,
 
                     v.MaChuongTrinhNavigation.NgayKetThuc,
@@ -198,7 +194,7 @@ namespace RestaurantCRM.API.Controllers
 
                          && ((v.PhanTramGiam.HasValue && v.PhanTramGiam > 0) || (v.TienGiam.HasValue && v.TienGiam > 0))
 
-                         && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count() < v.SoLuongToiThieu.Value)
+                         && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < v.SoLuongToiThieu.Value)
 
                          && (v.MaChuongTrinhNavigation.NgayBatDau == null || v.MaChuongTrinhNavigation.NgayBatDau <= today)
 
@@ -233,8 +229,6 @@ namespace RestaurantCRM.API.Controllers
                     TenMon = v.MaMonNavigation != null ? v.MaMonNavigation.TenMon : null,
 
                     v.SoLuongToiThieu,
-
-                    ChoPhepCongDon = v.ChoPhepCongDon ?? true,
 
                     v.MaChuongTrinhNavigation.NgayBatDau,
 
@@ -282,8 +276,6 @@ namespace RestaurantCRM.API.Controllers
 
                 .Include(v => v.MaChuongTrinhNavigation)
 
-                .Include(v => v.HoaDon)
-
                 .FirstOrDefaultAsync(v => v.MaVoucher == searchCode || v.MaKMDonHang == searchCode);
 
 
@@ -306,7 +298,9 @@ namespace RestaurantCRM.API.Controllers
 
                 {
 
-                    int daDung = vDon.HoaDon.Count(h => h.TrangThai != "Cancelled");
+                    var maKmDon = vDon.MaKMDonHang;
+                    int daDung = await _service.Query<HoaDon>()
+                        .CountAsync(h => h.MaKMDonHang == maKmDon && h.TrangThai != "Cancelled");
 
                     if (daDung >= vDon.SoLuongToiThieu.Value)
 
@@ -396,8 +390,6 @@ namespace RestaurantCRM.API.Controllers
 
                     soLuongToiThieu = vDon.SoLuongToiThieu ?? 1,
 
-                    choPhepCongDon = vDon.ChoPhepCongDon ?? true,
-
                     giaTriGiamThucTe = discount,
 
                     tongTienSauGiam = Math.Max(0, subtotal - discount),
@@ -417,8 +409,6 @@ namespace RestaurantCRM.API.Controllers
                 .Include(v => v.MaChuongTrinhNavigation)
 
                 .Include(v => v.MaLoaiMonNavigation)
-
-                .Include(v => v.ChiTietHoaDon)
 
                 .FirstOrDefaultAsync(v => v.MaVoucher == searchCode || v.MaKMLoai == searchCode);
 
@@ -441,7 +431,10 @@ namespace RestaurantCRM.API.Controllers
 
                 {
 
-                    int daDung = vLoai.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count();
+                    var maKmLoai = vLoai.MaKMLoai;
+                    int daDung = await _service.Query<ChiTietHoaDon>()
+                        .Where(c => c.MaKmLoai == maKmLoai && c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled")
+                        .SumAsync(c => c.SoLuong ?? 0);
 
                     if (daDung >= vLoai.SoLuongToiThieu.Value)
 
@@ -501,8 +494,6 @@ namespace RestaurantCRM.API.Controllers
 
                     soLuongToiThieu = vLoai.SoLuongToiThieu ?? 1,
 
-                    choPhepCongDon = vLoai.ChoPhepCongDon ?? true,
-
                     giaTriGiamThucTe = 0,
 
                     tongTienSauGiam = subtotal,
@@ -522,8 +513,6 @@ namespace RestaurantCRM.API.Controllers
                 .Include(v => v.MaChuongTrinhNavigation)
 
                 .Include(v => v.MaMonNavigation)
-
-                .Include(v => v.ChiTietHoaDon)
 
                 .FirstOrDefaultAsync(v => v.MaVoucher == searchCode || v.MaKmsp == searchCode);
 
@@ -547,7 +536,10 @@ namespace RestaurantCRM.API.Controllers
 
                 {
 
-                    int daDung = vMonItem.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Select(c => c.MaHoaDon).Distinct().Count();
+                    var maKmSp = vMonItem.MaKmsp;
+                    int daDung = await _service.Query<ChiTietHoaDon>()
+                        .Where(c => c.MaKmsp == maKmSp && c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled")
+                        .SumAsync(c => c.SoLuong ?? 0);
 
                     if (daDung >= vMonItem.SoLuongToiThieu.Value)
 
@@ -604,8 +596,6 @@ namespace RestaurantCRM.API.Controllers
                     tenMon = vMonItem.MaMonNavigation?.TenMon,
 
                     soLuongToiThieu = vMonItem.SoLuongToiThieu ?? 1,
-
-                    choPhepCongDon = vMonItem.ChoPhepCongDon ?? true,
 
                     giaTriGiamThucTe = 0,
 

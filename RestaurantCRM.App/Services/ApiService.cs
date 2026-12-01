@@ -1,13 +1,46 @@
 ﻿using System;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 using RestaurantCRM.AdminApp.Config;
+using RestaurantCRM.AdminApp.Helpers;
 
 namespace RestaurantCRM.AdminApp.Services
 {
+    /// <summary>
+    /// Nơi DUY NHẤT tạo HttpClient gọi API. Mọi request tự gắn JWT của nhân viên đang đăng nhập
+    /// (UserSession.Token, đọc lại ở từng request nên client tạo trước lúc đăng nhập vẫn dùng được).
+    /// </summary>
+    public static class ApiHttp
+    {
+        public static HttpClient Create(TimeSpan? timeout = null)
+        {
+            var http = new HttpClient(new JwtHandler { InnerHandler = new HttpClientHandler() })
+            {
+                BaseAddress = new Uri((ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/")
+            };
+            if (timeout.HasValue) http.Timeout = timeout.Value;
+            return http;
+        }
+
+        private sealed class JwtHandler : DelegatingHandler
+        {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                var token = UserSession.Token;
+                if (!string.IsNullOrWhiteSpace(token) && request.Headers.Authorization == null)
+                {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                }
+                return base.SendAsync(request, cancellationToken);
+            }
+        }
+    }
+
     /// <summary>Kết quả một thao tác ghi (thêm / sửa / xóa) gọi API.</summary>
     public class ApiResult
     {
@@ -50,8 +83,7 @@ namespace RestaurantCRM.AdminApp.Services
     /// </summary>
     public class ApiService
     {
-        private static readonly Lazy<HttpClient> _shared = new Lazy<HttpClient>(() =>
-            new HttpClient { BaseAddress = new Uri(ApiConfig.BaseUrl.TrimEnd('/') + "/"), Timeout = TimeSpan.FromSeconds(20) });
+        private static readonly Lazy<HttpClient> _shared = new Lazy<HttpClient>(() => ApiHttp.Create(TimeSpan.FromSeconds(20)));
 
         protected readonly HttpClient Http;
 
@@ -150,6 +182,8 @@ namespace RestaurantCRM.AdminApp.Services
             {
                 switch ((int)res.StatusCode)
                 {
+                    case 401: return "Phiên đăng nhập đã hết hạn. Vui lòng đăng xuất và đăng nhập lại.";
+                    case 403: return "Tài khoản của bạn không có quyền thực hiện thao tác này.";
                     case 404: return "Không tìm thấy dữ liệu (có thể đã bị xóa). Vui lòng tải lại danh sách.";
                     case 500: return "Máy chủ gặp lỗi khi xử lý. Vui lòng thử lại sau.";
                     default: return fallback + " (mã " + (int)res.StatusCode + ")";

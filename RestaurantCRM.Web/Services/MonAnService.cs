@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Text.Json;
 using RestaurantCRM.Web.Models;
@@ -9,8 +10,8 @@ public class MonAnService
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<MonAnService> _logger;
 
-    // Cached state for synchronous access (chỉ lưu các món và danh mục thực tế đã tải từ API/DB)
-    private List<MonAnViewModel> _cachedDishes = new();
+    // Thread-safe cache (chỉ dùng cho tra cứu nhanh ảnh/tên; thao tác thêm/sửa giỏ luôn gọi GetByIdAsync lấy tồn mới nhất)
+    private readonly ConcurrentDictionary<string, MonAnViewModel> _cachedDishes = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _cachedCategoryMap = new(StringComparer.OrdinalIgnoreCase);
 
     public MonAnService(IHttpClientFactory httpClientFactory, ILogger<MonAnService> logger)
@@ -94,11 +95,14 @@ public class MonAnService
 
                     if (string.IsNullOrWhiteSpace(maLoai) && string.IsNullOrWhiteSpace(search))
                     {
-                        _cachedDishes = viewModels;
+                        _cachedDishes.Clear();
+                        foreach (var vm in viewModels)
+                            _cachedDishes[vm.MaMon] = vm;
                     }
-                    else if (_cachedDishes.Count == 0 && viewModels.Count > 0)
+                    else
                     {
-                        _cachedDishes = viewModels;
+                        foreach (var vm in viewModels)
+                            _cachedDishes[vm.MaMon] = vm;
                     }
 
                     return viewModels;
@@ -127,6 +131,10 @@ public class MonAnService
                 if (apiDish != null)
                 {
                     var vm = MapToViewModel(apiDish, categoryMap);
+                    if (!string.IsNullOrWhiteSpace(vm.MaMon))
+                    {
+                        _cachedDishes[vm.MaMon] = vm;
+                    }
                     return vm;
                 }
             }
@@ -179,8 +187,6 @@ public class MonAnService
             loaiTen = name;
         }
 
-        string tag = dto.SoLuong <= 0 ? "Tạm hết" : "";
-
         string img = dto.DuongDanAnh ?? "";
         if (string.IsNullOrWhiteSpace(img))
         {
@@ -203,7 +209,6 @@ public class MonAnService
             DonGiaSauGiam = (decimal)(dto.DonGiaSauGiam ?? dto.DonGia ?? 0),
             SoLuong = dto.SoLuong ?? 0,
             TrangThai = dto.TrangThai ?? "InStock",
-            Tag = tag,
             DiemDanhGiaTrungBinh = 0,
             SoLuongDanhGia = 0
         };
@@ -211,14 +216,15 @@ public class MonAnService
 
     public MonAnViewModel? Find(string id)
     {
-        var item = _cachedDishes.FirstOrDefault(x => string.Equals(x.MaMon, id, StringComparison.OrdinalIgnoreCase));
-        if (item == null)
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        if (_cachedDishes.TryGetValue(id, out var item))
         {
-            item = GetByIdAsync(id).GetAwaiter().GetResult();
-            if (item != null)
-            {
-                _cachedDishes.Add(item);
-            }
+            return item;
+        }
+        item = GetByIdAsync(id).GetAwaiter().GetResult();
+        if (item != null && !string.IsNullOrWhiteSpace(item.MaMon))
+        {
+            _cachedDishes[item.MaMon] = item;
         }
         return item;
     }

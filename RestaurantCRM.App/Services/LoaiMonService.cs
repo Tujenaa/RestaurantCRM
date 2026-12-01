@@ -9,7 +9,7 @@ namespace RestaurantCRM.AdminApp.Services {
     public class LoaiMonService {
         private readonly HttpClient _httpClient;
         public LoaiMonService(HttpClient httpClient = null) {
-            _httpClient = httpClient ?? new HttpClient { BaseAddress = new Uri(Config.ApiConfig.BaseUrl.TrimEnd('/') + "/") };
+            _httpClient = httpClient ?? ApiHttp.Create();
         }
 
         public async Task<List<LoaiMonDto>> GetAllAsync() {
