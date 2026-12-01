@@ -5,7 +5,6 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
         private System.Windows.Forms.Label lblSub;
         private System.Windows.Forms.Label lblTongDon;
         private System.Windows.Forms.Label lblChoXuLy;
-        private System.Windows.Forms.Label lblTimKiem;
         private System.Windows.Forms.TextBox txtTimKiem;
         private System.Windows.Forms.Label lblTrangThai;
         private System.Windows.Forms.ComboBox cboTrangThai;
@@ -27,7 +26,6 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
             this.lblSub = new System.Windows.Forms.Label();
             this.lblChoXuLy = new System.Windows.Forms.Label();
             this.lblTongDon = new System.Windows.Forms.Label();
-            this.lblTimKiem = new System.Windows.Forms.Label();
             this.txtTimKiem = new System.Windows.Forms.TextBox();
             this.lblTrangThai = new System.Windows.Forms.Label();
             this.cboTrangThai = new System.Windows.Forms.ComboBox();
@@ -80,16 +78,6 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
             this.lblTongDon.Size = new System.Drawing.Size(103, 17);
             this.lblTongDon.TabIndex = 0;
             this.lblTongDon.Text = "Tổng số: 0 đơn";
-            // 
-            // lblTimKiem
-            // 
-            this.lblTimKiem.AutoSize = true;
-            this.lblTimKiem.Font = new System.Drawing.Font("Segoe UI", 9.5F);
-            this.lblTimKiem.Location = new System.Drawing.Point(18, 129);
-            this.lblTimKiem.Name = "lblTimKiem";
-            this.lblTimKiem.Size = new System.Drawing.Size(63, 17);
-            this.lblTimKiem.TabIndex = 3;
-            this.lblTimKiem.Text = "Tìm kiếm:";
             // 
             // txtTimKiem
             // 
@@ -200,7 +188,6 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
             this.Controls.Add(this.cboTrangThai);
             this.Controls.Add(this.lblTrangThai);
             this.Controls.Add(this.txtTimKiem);
-            this.Controls.Add(this.lblTimKiem);
             this.Controls.Add(this.lblSub);
             this.Controls.Add(this.lblTieuDe);
             this.Font = new System.Drawing.Font("Segoe UI", 9F);

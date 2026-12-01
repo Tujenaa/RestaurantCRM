@@ -325,20 +325,18 @@ namespace RestaurantCRM.API.Controllers
         {
             if (nam <= 0) nam = DateTime.Now.Year;
 
-            // 1. Lấy danh sách các năm có hóa đơn hoàn tất hoặc phiếu nhập phát sinh
+            // 1. Lấy danh sách các năm có hóa đơn phát sinh
             var danhSachNamHoaDon = await _service.Query<HoaDon>()
                 .Where(h => (h.NgayHoanTat ?? h.NgayDat).HasValue)
                 .Select(h => (h.NgayHoanTat ?? h.NgayDat)!.Value.Year)
                 .Distinct()
                 .ToListAsync();
 
-            var danhSachNamPhieuNhap = await _service.Query<PhieuNhapHang>()
-                .Where(p => p.NgayNhap.HasValue)
-                .Select(p => p.NgayNhap.Value.Year)
+            var allYears = danhSachNamHoaDon
+                .Union(new[] { nam, nam - 1, nam - 2 })
                 .Distinct()
-                .ToListAsync();
-
-            var allYears = danhSachNamHoaDon.Union(danhSachNamPhieuNhap).Union(new[] { nam, nam - 1, nam - 2 }).Distinct().OrderByDescending(y => y).ToList();
+                .OrderByDescending(y => y)
+                .ToList();
 
             // 2. Lấy dữ liệu hóa đơn hoàn tất trong năm chọn (theo NgayHoanTat ?? NgayDat)
             var startDate = new DateTime(nam, 1, 1);
@@ -356,12 +354,6 @@ namespace RestaurantCRM.API.Controllers
                             .ThenInclude(dl => dl.MaNguyenLieuNavigation)
                 .Where(h => (h.NgayHoanTat ?? h.NgayDat) >= startDate && (h.NgayHoanTat ?? h.NgayDat) < endDate
                             && (h.TrangThai == "Completed" || h.TrangThai == "Hoàn thành"))
-                .AsNoTracking()
-                .ToListAsync();
-
-            // Lấy phiếu nhập hàng trong năm chọn (chỉ số dòng tiền nhập kho riêng, không trộn với COGS)
-            var phieuNhapsTrongNam = await _service.Query<PhieuNhapHang>()
-                .Where(p => p.NgayNhap >= startDate && p.NgayNhap < endDate)
                 .AsNoTracking()
                 .ToListAsync();
 
@@ -453,45 +445,24 @@ namespace RestaurantCRM.API.Controllers
             };
 
             double cogsQ1 = getCogsQuy(1), cogsQ2 = getCogsQuy(2), cogsQ3 = getCogsQuy(3), cogsQ4 = getCogsQuy(4);
-            double tongGiaVonNam = cogsQ1 + cogsQ2 + cogsQ3 + cogsQ4;
-
             double hhQ1 = getHaoHutQuy(1), hhQ2 = getHaoHutQuy(2), hhQ3 = getHaoHutQuy(3), hhQ4 = getHaoHutQuy(4);
             double tongHaoHutNam = hhQ1 + hhQ2 + hhQ3 + hhQ4;
 
-            // Tổng giá vốn & hao hụt dùng để tính Lợi nhuận gộp (tách hoàn toàn khỏi Tiền nhập kho)
+            // Tổng giá vốn & hao hụt dùng để tính Lợi nhuận gộp
             double chiQ1 = cogsQ1 + hhQ1;
             double chiQ2 = cogsQ2 + hhQ2;
             double chiQ3 = cogsQ3 + hhQ3;
             double chiQ4 = cogsQ4 + hhQ4;
             double tongChiNam = chiQ1 + chiQ2 + chiQ3 + chiQ4;
 
-            // Tiền nhập kho (chỉ số dòng tiền mua hàng, dùng đối chiếu tồn kho)
-            double nhapQ1 = phieuNhapsTrongNam.Where(p => getQuarter(p.NgayNhap) == 1).Sum(p => p.TongTien ?? 0);
-            double nhapQ2 = phieuNhapsTrongNam.Where(p => getQuarter(p.NgayNhap) == 2).Sum(p => p.TongTien ?? 0);
-            double nhapQ3 = phieuNhapsTrongNam.Where(p => getQuarter(p.NgayNhap) == 3).Sum(p => p.TongTien ?? 0);
-            double nhapQ4 = phieuNhapsTrongNam.Where(p => getQuarter(p.NgayNhap) == 4).Sum(p => p.TongTien ?? 0);
-            double tongNhapKhoNam = nhapQ1 + nhapQ2 + nhapQ3 + nhapQ4;
-
-            double lnQ1 = thuQ1 - chiQ1;
-            double lnQ2 = thuQ2 - chiQ2;
-            double lnQ3 = thuQ3 - chiQ3;
-            double lnQ4 = thuQ4 - chiQ4;
             double tongLnNam = tongThuNam - tongChiNam;
-
-            double tyLeLnQ1 = thuQ1 > 0 ? (lnQ1 / thuQ1) * 100 : 0;
-            double tyLeLnQ2 = thuQ2 > 0 ? (lnQ2 / thuQ2) * 100 : 0;
-            double tyLeLnQ3 = thuQ3 > 0 ? (lnQ3 / thuQ3) * 100 : 0;
-            double tyLeLnQ4 = thuQ4 > 0 ? (lnQ4 / thuQ4) * 100 : 0;
             double tyLeLnNam = tongThuNam > 0 ? (tongLnNam / tongThuNam) * 100 : 0;
 
             // BẢNG 1: TÀI CHÍNH THEO QUÝ
             var bangTaiChinh = new List<DongTaiChinhQuyDto>
             {
-                new DongTaiChinhQuyDto { ChiTieu = "💰 Tổng thu (Doanh thu)", Quy1 = Math.Round(thuQ1, 0), Quy2 = Math.Round(thuQ2, 0), Quy3 = Math.Round(thuQ3, 0), Quy4 = Math.Round(thuQ4, 0), TongNam = Math.Round(tongThuNam, 0), DinhDang = "Tien" },
-                new DongTaiChinhQuyDto { ChiTieu = "📦 Giá vốn & hao hụt (COGS)", Quy1 = Math.Round(chiQ1, 0), Quy2 = Math.Round(chiQ2, 0), Quy3 = Math.Round(chiQ3, 0), Quy4 = Math.Round(chiQ4, 0), TongNam = Math.Round(tongChiNam, 0), DinhDang = "Tien" },
-                new DongTaiChinhQuyDto { ChiTieu = "📈 Lợi nhuận gộp", Quy1 = Math.Round(lnQ1, 0), Quy2 = Math.Round(lnQ2, 0), Quy3 = Math.Round(lnQ3, 0), Quy4 = Math.Round(lnQ4, 0), TongNam = Math.Round(tongLnNam, 0), DinhDang = "Tien" },
-                new DongTaiChinhQuyDto { ChiTieu = "🏷️ Biên lợi nhuận gộp (%)", Quy1 = Math.Round(tyLeLnQ1, 1), Quy2 = Math.Round(tyLeLnQ2, 1), Quy3 = Math.Round(tyLeLnQ3, 1), Quy4 = Math.Round(tyLeLnQ4, 1), TongNam = Math.Round(tyLeLnNam, 1), DinhDang = "PhanTram" },
-                new DongTaiChinhQuyDto { ChiTieu = "🧾 Tiền nhập kho (tham chiếu)", Quy1 = Math.Round(nhapQ1, 0), Quy2 = Math.Round(nhapQ2, 0), Quy3 = Math.Round(nhapQ3, 0), Quy4 = Math.Round(nhapQ4, 0), TongNam = Math.Round(tongNhapKhoNam, 0), DinhDang = "Tien" }
+                new DongTaiChinhQuyDto { ChiTieu = "Tổng thu", Quy1 = Math.Round(thuQ1, 0), Quy2 = Math.Round(thuQ2, 0), Quy3 = Math.Round(thuQ3, 0), Quy4 = Math.Round(thuQ4, 0) },
+                new DongTaiChinhQuyDto { ChiTieu = "Giá vốn & hao hụt", Quy1 = Math.Round(chiQ1, 0), Quy2 = Math.Round(chiQ2, 0), Quy3 = Math.Round(chiQ3, 0), Quy4 = Math.Round(chiQ4, 0) }
             };
 
             // BẢNG 2: DOANH THU THEO NHÂN VIÊN
@@ -510,7 +481,6 @@ namespace RestaurantCRM.API.Controllers
                 double nvQ2 = donCuaNv.Where(h => getQuarter(NgayGhiNhan(h)) == 2).Sum(h => h.TongThanhToan ?? 0);
                 double nvQ3 = donCuaNv.Where(h => getQuarter(NgayGhiNhan(h)) == 3).Sum(h => h.TongThanhToan ?? 0);
                 double nvQ4 = donCuaNv.Where(h => getQuarter(NgayGhiNhan(h)) == 4).Sum(h => h.TongThanhToan ?? 0);
-                double nvTong = nvQ1 + nvQ2 + nvQ3 + nvQ4;
 
                 bangNhanVien.Add(new DongNhanVienQuyDto
                 {
@@ -521,8 +491,7 @@ namespace RestaurantCRM.API.Controllers
                     Quy2 = Math.Round(nvQ2, 0),
                     Quy3 = Math.Round(nvQ3, 0),
                     Quy4 = Math.Round(nvQ4, 0),
-                    TongNam = Math.Round(nvTong, 0),
-                    TyLeDongGop = tongThuNam > 0 ? Math.Round((nvTong / tongThuNam) * 100, 1) : 0
+                    TongNam = Math.Round(nvQ1 + nvQ2 + nvQ3 + nvQ4, 0)
                 });
             }
 
@@ -534,7 +503,6 @@ namespace RestaurantCRM.API.Controllers
                 double vQ2 = donKhongNv.Where(h => getQuarter(NgayGhiNhan(h)) == 2).Sum(h => h.TongThanhToan ?? 0);
                 double vQ3 = donKhongNv.Where(h => getQuarter(NgayGhiNhan(h)) == 3).Sum(h => h.TongThanhToan ?? 0);
                 double vQ4 = donKhongNv.Where(h => getQuarter(NgayGhiNhan(h)) == 4).Sum(h => h.TongThanhToan ?? 0);
-                double vTong = vQ1 + vQ2 + vQ3 + vQ4;
                 bangNhanVien.Add(new DongNhanVienQuyDto
                 {
                     MaNhanVien = "ONLINE",
@@ -544,8 +512,7 @@ namespace RestaurantCRM.API.Controllers
                     Quy2 = Math.Round(vQ2, 0),
                     Quy3 = Math.Round(vQ3, 0),
                     Quy4 = Math.Round(vQ4, 0),
-                    TongNam = Math.Round(vTong, 0),
-                    TyLeDongGop = tongThuNam > 0 ? Math.Round((vTong / tongThuNam) * 100, 1) : 0
+                    TongNam = Math.Round(vQ1 + vQ2 + vQ3 + vQ4, 0)
                 });
             }
 
@@ -559,7 +526,6 @@ namespace RestaurantCRM.API.Controllers
                 double dQ2 = grp.Where(h => getQuarter(NgayGhiNhan(h)) == 2).Sum(h => h.TongThanhToan ?? 0);
                 double dQ3 = grp.Where(h => getQuarter(NgayGhiNhan(h)) == 3).Sum(h => h.TongThanhToan ?? 0);
                 double dQ4 = grp.Where(h => getQuarter(NgayGhiNhan(h)) == 4).Sum(h => h.TongThanhToan ?? 0);
-                double dTong = dQ1 + dQ2 + dQ3 + dQ4;
                 bangNhanVien.Add(new DongNhanVienQuyDto
                 {
                     MaNhanVien = grp.Key,
@@ -569,51 +535,27 @@ namespace RestaurantCRM.API.Controllers
                     Quy2 = Math.Round(dQ2, 0),
                     Quy3 = Math.Round(dQ3, 0),
                     Quy4 = Math.Round(dQ4, 0),
-                    TongNam = Math.Round(dTong, 0),
-                    TyLeDongGop = tongThuNam > 0 ? Math.Round((dTong / tongThuNam) * 100, 1) : 0
+                    TongNam = Math.Round(dQ1 + dQ2 + dQ3 + dQ4, 0)
                 });
             }
 
             bangNhanVien = bangNhanVien.OrderByDescending(x => x.TongNam).ToList();
-            for (int i = 0; i < bangNhanVien.Count; i++)
-            {
-                bangNhanVien[i].Stt = i + 1;
-            }
-
             string nvXuatSac = bangNhanVien.FirstOrDefault(n => n.TongNam > 0)?.TenNhanVien ?? "Chưa có";
-            double dtNvXuatSac = bangNhanVien.FirstOrDefault(n => n.TongNam > 0)?.TongNam ?? 0;
 
-            // BẢNG 3: DOANH THU THEO MÓN ĂN (KÈM SO SÁNH 3 NĂM: nam-2, nam-1, nam)
-            int nam1 = nam - 2;
-            int nam2 = nam - 1;
-            int nam3 = nam;
-
-            var start3Years = new DateTime(nam1, 1, 1);
-            var end3Years = new DateTime(nam3 + 1, 1, 1);
-
-            var hoaDon3Nam = await _service.Query<HoaDon>()
-                .Include(h => h.ChiTietHoaDon)
-                    .ThenInclude(ct => ct.MaMonNavigation)
-                        .ThenInclude(m => m.MaLoaiMonNavigation)
-                .Where(h => (h.NgayHoanTat ?? h.NgayDat) >= start3Years
-                            && (h.NgayHoanTat ?? h.NgayDat) < end3Years
-                            && (h.TrangThai == "Completed" || h.TrangThai == "Hoàn thành"))
-                .AsNoTracking()
-                .ToListAsync();
-
-            // Trải phẳng chi tiết 3 năm kèm doanh thu thực thu đã phân bổ voucher đúng phạm vi
-            var dong3Nam = new List<(string MaMon, string TenMon, string DanhMuc, DateTime Ngay, int SoLuong, double DoanhThu)>();
-            foreach (var hd in hoaDon3Nam)
+            // BẢNG 3: DOANH THU THEO MÓN ĂN TRONG NĂM CHỌN (tái sử dụng hoaDonsTrongNam đã tải)
+            var dongTrongNam = new List<(string MaMon, string TenMon, string DanhMuc, int Quy, int SoLuong, double DoanhThu)>();
+            foreach (var hd in hoaDonsTrongNam)
             {
                 var ngay = NgayGhiNhan(hd);
                 if (!ngay.HasValue) continue;
+                int quy = getQuarter(ngay);
                 var dtTheoDong = TinhDoanhThuThucThuTheoDong(hd);
                 foreach (var ct in hd.ChiTietHoaDon)
                 {
                     string maMon = ct.MaMon ?? string.Empty;
                     string tenMon = ct.MaMonNavigation?.TenMon ?? ct.TenMon ?? "Không xác định";
                     string danhMuc = ct.MaMonNavigation?.MaLoaiMonNavigation?.TenLoaiMon ?? "Khác";
-                    dong3Nam.Add((maMon, tenMon, danhMuc, ngay.Value, ct.SoLuong ?? 1, dtTheoDong.GetValueOrDefault(ct.MaChiTiet, 0)));
+                    dongTrongNam.Add((maMon, tenMon, danhMuc, quy, ct.SoLuong ?? 1, dtTheoDong.GetValueOrDefault(ct.MaChiTiet, 0)));
                 }
             }
 
@@ -622,78 +564,65 @@ namespace RestaurantCRM.API.Controllers
                 .AsNoTracking()
                 .ToListAsync();
 
-            // Danh sách món gồm toàn bộ thực đơn + các món cũ đã bị xóa nhưng có doanh thu trong 3 năm
+            // Danh sách món gồm toàn bộ thực đơn + các món cũ đã bị xóa nhưng có doanh thu trong năm
             var danhSachMon = tatCaMonAn
-                .Select(m => (MaMon: m.MaMon, TenMon: m.TenMon ?? "Không xác định", DanhMuc: m.MaLoaiMonNavigation?.TenLoaiMon ?? "Khác"))
+                .Select(m => (MaMon: m.MaMon ?? string.Empty, TenMon: m.TenMon ?? "Không xác định", DanhMuc: m.MaLoaiMonNavigation?.TenLoaiMon ?? "Khác"))
                 .ToList();
             var maMonHienCo = new HashSet<string>(danhSachMon.Select(m => m.MaMon), StringComparer.OrdinalIgnoreCase);
 
-            foreach (var extra in dong3Nam.Where(d => !maMonHienCo.Contains(d.MaMon)).GroupBy(d => d.MaMon, StringComparer.OrdinalIgnoreCase))
+            foreach (var extra in dongTrongNam.Where(d => !maMonHienCo.Contains(d.MaMon)).GroupBy(d => d.MaMon, StringComparer.OrdinalIgnoreCase))
             {
                 var first = extra.First();
                 danhSachMon.Add((extra.Key, first.TenMon, first.DanhMuc));
             }
 
-            var bangMonAn = new List<DongMonAnDoanhThuDto>();
+            var dongTheoMon = dongTrongNam
+                .GroupBy(d => d.MaMon, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+            var bangMonAn = new List<DongMonAnDoanhThuDto>(danhSachMon.Count);
             foreach (var mon in danhSachMon)
             {
-                var ctMon = dong3Nam.Where(c => string.Equals(c.MaMon, mon.MaMon, StringComparison.OrdinalIgnoreCase)).ToList();
+                dongTheoMon.TryGetValue(mon.MaMon, out var ctMon);
+                double mQ1 = 0, mQ2 = 0, mQ3 = 0, mQ4 = 0;
+                int slQ1 = 0, slQ2 = 0, slQ3 = 0, slQ4 = 0;
 
-                // Theo quý của năm chọn
-                var ctNamNay = ctMon.Where(c => c.Ngay.Year == nam).ToList();
-                double mQ1 = ctNamNay.Where(c => getQuarter(c.Ngay) == 1).Sum(c => c.DoanhThu);
-                double mQ2 = ctNamNay.Where(c => getQuarter(c.Ngay) == 2).Sum(c => c.DoanhThu);
-                double mQ3 = ctNamNay.Where(c => getQuarter(c.Ngay) == 3).Sum(c => c.DoanhThu);
-                double mQ4 = ctNamNay.Where(c => getQuarter(c.Ngay) == 4).Sum(c => c.DoanhThu);
-                double mTongNamNay = mQ1 + mQ2 + mQ3 + mQ4;
+                if (ctMon != null)
+                {
+                    foreach (var c in ctMon)
+                    {
+                        switch (c.Quy)
+                        {
+                            case 1: mQ1 += c.DoanhThu; slQ1 += c.SoLuong; break;
+                            case 2: mQ2 += c.DoanhThu; slQ2 += c.SoLuong; break;
+                            case 3: mQ3 += c.DoanhThu; slQ3 += c.SoLuong; break;
+                            case 4: mQ4 += c.DoanhThu; slQ4 += c.SoLuong; break;
+                        }
+                    }
+                }
 
-                int slQ1 = ctNamNay.Where(c => getQuarter(c.Ngay) == 1).Sum(c => c.SoLuong);
-                int slQ2 = ctNamNay.Where(c => getQuarter(c.Ngay) == 2).Sum(c => c.SoLuong);
-                int slQ3 = ctNamNay.Where(c => getQuarter(c.Ngay) == 3).Sum(c => c.SoLuong);
-                int slQ4 = ctNamNay.Where(c => getQuarter(c.Ngay) == 4).Sum(c => c.SoLuong);
-                int slNamNay = slQ1 + slQ2 + slQ3 + slQ4;
-
-                // Theo 3 năm
-                double mNam1 = ctMon.Where(c => c.Ngay.Year == nam1).Sum(c => c.DoanhThu);
-                double mNam2 = ctMon.Where(c => c.Ngay.Year == nam2).Sum(c => c.DoanhThu);
-                double mNam3 = mTongNamNay;
-
-                int slNam1 = ctMon.Where(c => c.Ngay.Year == nam1).Sum(c => c.SoLuong);
-                int slNam2 = ctMon.Where(c => c.Ngay.Year == nam2).Sum(c => c.SoLuong);
-                int slNam3 = slNamNay;
-                int slTong3Nam = slNam1 + slNam2 + slNam3;
+                double mTongNam = mQ1 + mQ2 + mQ3 + mQ4;
+                int slNam = slQ1 + slQ2 + slQ3 + slQ4;
 
                 bangMonAn.Add(new DongMonAnDoanhThuDto
                 {
                     MaMon = mon.MaMon,
                     TenMon = mon.TenMon,
                     DanhMuc = mon.DanhMuc,
-                    TongSoLuongBan = slTong3Nam,
-                    SoLuongNam = slNamNay,
+                    SoLuongNam = slNam,
                     SoLuongQ1 = slQ1,
                     SoLuongQ2 = slQ2,
                     SoLuongQ3 = slQ3,
                     SoLuongQ4 = slQ4,
-                    SoLuongNam1 = slNam1,
-                    SoLuongNam2 = slNam2,
-                    SoLuongNam3 = slNam3,
                     Quy1 = Math.Round(mQ1, 0),
                     Quy2 = Math.Round(mQ2, 0),
                     Quy3 = Math.Round(mQ3, 0),
                     Quy4 = Math.Round(mQ4, 0),
-                    DoanhThuNam1 = Math.Round(mNam1, 0),
-                    DoanhThuNam2 = Math.Round(mNam2, 0),
-                    DoanhThuNam3 = Math.Round(mNam3, 0),
-                    TongDoanhThu = Math.Round(mTongNamNay, 0),
-                    TyLeDongGop = tongThuNam > 0 ? Math.Round((mTongNamNay / tongThuNam) * 100, 1) : 0
+                    TongDoanhThu = Math.Round(mTongNam, 0)
                 });
             }
 
-            bangMonAn = bangMonAn.OrderByDescending(x => x.TongDoanhThu).ToList();
-            for (int i = 0; i < bangMonAn.Count; i++)
-            {
-                bangMonAn[i].Stt = i + 1;
-            }
+            bangMonAn = bangMonAn.OrderByDescending(x => x.TongDoanhThu).ThenByDescending(x => x.SoLuongNam).ToList();
 
             // Món bán chạy nhất trong năm xếp theo số lượng bán thực tế (tie-break theo doanh thu)
             var topMonBanChay = bangMonAn
@@ -702,7 +631,6 @@ namespace RestaurantCRM.API.Controllers
                 .ThenByDescending(m => m.TongDoanhThu)
                 .FirstOrDefault();
             string monBanChayNhat = topMonBanChay?.TenMon ?? "Chưa có";
-            double dtMonBanChay = topMonBanChay?.TongDoanhThu ?? 0;
 
             var result = new BaoCaoDoanhThuTheoQuyDto
             {
@@ -710,20 +638,15 @@ namespace RestaurantCRM.API.Controllers
                 DanhSachNam = allYears,
                 TongThuNam = Math.Round(tongThuNam, 0),
                 TongChiNam = Math.Round(tongChiNam, 0),
-                TongGiaVonNam = Math.Round(tongGiaVonNam, 0),
                 TongHaoHutNam = Math.Round(tongHaoHutNam, 0),
-                TongNhapKhoNam = Math.Round(tongNhapKhoNam, 0),
                 LoiNhuanNam = Math.Round(tongLnNam, 0),
                 TyLeLoiNhuanNam = Math.Round(tyLeLnNam, 1),
                 TongDonNam = hoaDonsTrongNam.Count,
                 NhanVienXuatSac = nvXuatSac,
-                DoanhThuNhanVienXuatSac = Math.Round(dtNvXuatSac, 0),
                 MonBanChayNhat = monBanChayNhat,
-                DoanhThuMonBanChayNhat = Math.Round(dtMonBanChay, 0),
                 BangTaiChinhQuy = bangTaiChinh,
                 BangNhanVien = bangNhanVien,
-                BangMonAn = bangMonAn,
-                CacNamSoSanhMonAn = new List<int> { nam1, nam2, nam3 }
+                BangMonAn = bangMonAn
             };
 
             return Ok(result);

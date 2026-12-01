@@ -19,6 +19,9 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
         private readonly ComboBox _cboPhuongThuc = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly ComboBox _cboMucTien = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly Label _lblCount = new Label { Text = "" };
+        private readonly Label _lblDangGiao = new Label { Text = "Đang giao: 0 đơn" };
+        private readonly Label _lblHoanThanh = new Label { Text = "Hoàn thành: 0 đơn" };
+        private readonly Label _lblDaHuy = new Label { Text = "Đã hủy: 0 đơn" };
 
         // Chi tiết đơn tải sẵn ở nền: dùng cho khung bên phải và tìm kiếm theo tên món
         private readonly Dictionary<string, HoaDonDetailDto> _detailCache = new Dictionary<string, HoaDonDetailDto>();
@@ -87,15 +90,14 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
             _cboPhuongThuc.SelectedIndexChanged += (s, e) => FilterData();
             _cboMucTien.SelectedIndexChanged += (s, e) => FilterData();
 
-            // Bố cục giống trang Phản hồi: danh sách bên trái, khung chi tiết bên phải, 2 ô số liệu ở trên
+            // Bố cục chuẩn: hàng KPI trải đều ở trên, danh sách và khung chi tiết ngang hàng nhau bên dưới
             PageKit.BuildListPage(this, new ListPageSpec
             {
                 Title = lblTieuDe,
                 Subtitle = lblSub,
                 HeaderActions = new Control[] { btnLamMoi },
-                KpiLabels = new[] { lblTongDon, lblChoXuLy },
+                KpiLabels = new[] { lblTongDon, lblChoXuLy, _lblDangGiao, _lblHoanThanh, _lblDaHuy },
                 Search = txtTimKiem,
-                SearchIcon = lblTimKiem,
                 SearchPlaceholder = "Tìm mã đơn, tên/SĐT khách, NV, địa chỉ...",
                 SearchScopes = _scopes,
                 Filters = new[]
@@ -108,9 +110,7 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
                 CountLabel = _lblCount,
                 Grid = dgvHoaDon,
                 SidePanel = _side,
-                SideWidth = 400,
-                SideFullHeight = true,
-                KpiSlots = 5
+                SideWidth = 380
             });
 
             // Nút "Chi tiết" nằm trong khung bên phải (mở hộp thoại xử lý đơn như cũ)
@@ -119,7 +119,7 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
             // Click 1 lần: xem ở khung bên phải; double-click: mở hộp thoại chi tiết
             dgvHoaDon.SelectionChanged += (s, e) => ShowSide(SelectedHoaDon());
             dgvHoaDon.CellDoubleClick += dgvHoaDon_CellDoubleClick;
-            dgvHoaDon.DataBindingComplete += (s, e) => { ApplyPendingSelection(); ColorGridRows(); };
+            dgvHoaDon.DataBindingComplete += (s, e) => ApplyPendingSelection();
             // Người dùng đã thao tác trên lưới: không tự bỏ chọn nữa
             dgvHoaDon.CellMouseDown += (s, e) => _bindingPending = false;
             dgvHoaDon.KeyDown += (s, e) => _bindingPending = false;
@@ -127,7 +127,7 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
 
         private void SetupGridColumns()
         {
-            // Bảng hẹp vì có khung bên phải: chỉ giữ trường quan trọng, khách hàng xem ở khung bên phải
+            // Bảng gọn cân đối bên trái khung chi tiết: 5 cột chính rõ ràng, thông tin đầy đủ xem trong hộp thoại "Chi tiết ↗"
             dgvHoaDon.AutoGenerateColumns = false;
             dgvHoaDon.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvHoaDon.ScrollBars = ScrollBars.Vertical;
@@ -139,8 +139,8 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
                 Name = "MaHoaDon",
                 DataPropertyName = "MaHoaDon",
                 HeaderText = "Mã Đơn",
-                FillWeight = 14,
-                MinimumWidth = 70,
+                FillWeight = 20,
+                MinimumWidth = 105,
                 DefaultCellStyle = new DataGridViewCellStyle
                 {
                     Font = new Font(ThemeManager.FontFamily, 9F, FontStyle.Bold)
@@ -152,57 +152,51 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
                 Name = "NgayDat",
                 DataPropertyName = "NgayDat",
                 HeaderText = "Ngày Đặt",
-                FillWeight = 19,
-                MinimumWidth = 100,
+                FillWeight = 20,
+                MinimumWidth = 108,
                 DefaultCellStyle = new DataGridViewCellStyle { Format = "dd/MM/yy HH:mm", NullValue = "-" }
             });
 
-            dgvHoaDon.Columns.Add(new DataGridViewTextBoxColumn
+            var colTongTien = new DataGridViewTextBoxColumn
             {
                 Name = "TongTienHienThi",
                 DataPropertyName = "TongTienHienThi",
                 HeaderText = "Tổng Tiền",
-                FillWeight = 17,
-                MinimumWidth = 90,
+                FillWeight = 19,
+                MinimumWidth = 102,
                 DefaultCellStyle = new DataGridViewCellStyle
                 {
                     Alignment = DataGridViewContentAlignment.MiddleRight,
                     Font = new Font(ThemeManager.FontFamily, 9F, FontStyle.Bold),
                     ForeColor = ThemeManager.Primary
                 }
-            });
+            };
+            colTongTien.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            dgvHoaDon.Columns.Add(colTongTien);
 
-            dgvHoaDon.Columns.Add(new DataGridViewTextBoxColumn
+            var colTrangThai = new DataGridViewTextBoxColumn
             {
                 Name = "TrangThai",
                 DataPropertyName = "TrangThai",
                 HeaderText = "Trạng Thái",
-                FillWeight = 16,
-                MinimumWidth = 90,
+                FillWeight = 21,
+                MinimumWidth = 108,
                 DefaultCellStyle = new DataGridViewCellStyle
                 {
                     Alignment = DataGridViewContentAlignment.MiddleCenter,
                     Font = new Font(ThemeManager.FontFamily, 9F, FontStyle.Bold)
                 }
-            });
+            };
+            colTrangThai.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            dgvHoaDon.Columns.Add(colTrangThai);
 
             dgvHoaDon.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "PhuongThucThanhToan",
                 DataPropertyName = "PhuongThucThanhToan",
                 HeaderText = "Thanh Toán",
-                FillWeight = 17,
-                MinimumWidth = 80
-            });
-
-            dgvHoaDon.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "TenNhanVien",
-                DataPropertyName = "TenNhanVien",
-                HeaderText = "Nhân Viên",
-                FillWeight = 17,
-                MinimumWidth = 80,
-                DefaultCellStyle = new DataGridViewCellStyle { NullValue = "—" }
+                FillWeight = 20,
+                MinimumWidth = 100
             });
 
             // Trạng thái hiển thị tiếng Việt (Pending -> Chờ xử lý ...)
@@ -254,9 +248,15 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
         {
             int tongDon = _allHoaDon.Count;
             int choXuLy = _allHoaDon.Count(x => IsPending(x.TrangThai));
+            int dangGiao = _allHoaDon.Count(x => IsDelivering(x.TrangThai));
+            int hoanThanh = _allHoaDon.Count(x => IsCompleted(x.TrangThai));
+            int daHuy = _allHoaDon.Count(x => IsCancelled(x.TrangThai));
 
-            lblTongDon.Text = $"Tổng số: {tongDon} đơn";
-            lblChoXuLy.Text = $"Chờ xử lý: {choXuLy} đơn";
+            lblTongDon.Text = $"Tổng số: {tongDon:N0} đơn";
+            lblChoXuLy.Text = $"Chờ xử lý: {choXuLy:N0} đơn";
+            _lblDangGiao.Text = $"Đang giao: {dangGiao:N0} đơn";
+            _lblHoanThanh.Text = $"Hoàn thành: {hoanThanh:N0} đơn";
+            _lblDaHuy.Text = $"Đã hủy: {daHuy:N0} đơn";
         }
 
         private bool IsPending(string st)
@@ -365,7 +365,6 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
             _lblCount.Text = filtered.Count == _allHoaDon.Count
                 ? $"Hiển thị {filtered.Count} đơn"
                 : $"Hiển thị {filtered.Count} / {_allHoaDon.Count} đơn";
-            ColorGridRows();
             ApplyPendingSelection();
         }
 
@@ -399,34 +398,6 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
         private HoaDonDto SelectedHoaDon()
         {
             return dgvHoaDon.SelectedRows.Count > 0 ? dgvHoaDon.SelectedRows[0].DataBoundItem as HoaDonDto : null;
-        }
-
-        private void ColorGridRows()
-        {
-            int trangThaiColIndex = dgvHoaDon.Columns["TrangThai"]?.Index ?? -1;
-            foreach (DataGridViewRow row in dgvHoaDon.Rows)
-            {
-                var item = row.DataBoundItem as HoaDonDto;
-                if (item != null && trangThaiColIndex >= 0 && trangThaiColIndex < row.Cells.Count)
-                {
-                    if (IsCompleted(item.TrangThai))
-                    {
-                        row.Cells[trangThaiColIndex].Style.ForeColor = Color.FromArgb(22, 163, 74);
-                    }
-                    else if (IsCancelled(item.TrangThai))
-                    {
-                        row.Cells[trangThaiColIndex].Style.ForeColor = Color.FromArgb(225, 29, 72);
-                    }
-                    else if (IsDelivering(item.TrangThai))
-                    {
-                        row.Cells[trangThaiColIndex].Style.ForeColor = Color.FromArgb(2, 132, 199);
-                    }
-                    else
-                    {
-                        row.Cells[trangThaiColIndex].Style.ForeColor = Color.FromArgb(217, 119, 6);
-                    }
-                }
-            }
         }
 
         private void txtTimKiem_TextChanged(object sender, EventArgs e)
@@ -538,7 +509,6 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
             if (ck > 0) lines.Add(DetailSidePanel.Field("Chiết khấu món", "-" + DetailSidePanel.Money(ck)));
             if ((d.TienGiamVoucher ?? 0) > 0) lines.Add(DetailSidePanel.Field("Giảm voucher", "-" + DetailSidePanel.Money(d.TienGiamVoucher.Value)));
             _side.SetTotals(lines, "Tổng thanh toán", DetailSidePanel.Money(d.TongThanhToan ?? item.TongThanhToan ?? 0));
-            // Thông tin khách / địa chỉ: xem trong hộp thoại "Chi tiết ↗"
         }
 
         // ── Sắp xếp mã đơn theo số ───────────────────────────────────

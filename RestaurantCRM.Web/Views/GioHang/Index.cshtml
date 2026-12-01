@@ -130,12 +130,23 @@ else
                     <div class="cart-item-actions" style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
                         @if (!unavailable)
                         {
-                            <form asp-action="CapNhat" method="post" class="qty">
+                            var maxQty = item.SoLuongToiDa > 0 ? item.SoLuongToiDa : 99;
+                            <form asp-action="CapNhat" method="post" class="qty js-qty-form" novalidate>
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="MaMon" value="@item.MaMon" />
-                                <button type="submit" name="SoLuong" value="@(item.SoLuong - 1)" aria-label="Giảm số lượng">−</button>
-                                <strong>@item.SoLuong</strong>
-                                <button type="submit" name="SoLuong" value="@(item.SoLuong + 1)" aria-label="Tăng số lượng">＋</button>
+                                <button type="button" class="js-qty-dec" aria-label="Giảm số lượng">−</button>
+                                <input type="number"
+                                       name="SoLuong"
+                                       class="qty-field js-qty-input"
+                                       value="@item.SoLuong"
+                                       data-original-qty="@item.SoLuong"
+                                       min="1"
+                                       max="@maxQty"
+                                       step="1"
+                                       inputmode="numeric"
+                                       aria-label="Số lượng @item.TenMon"
+                                       title="Nhập số lượng trực tiếp (tối đa @maxQty)" />
+                                <button type="button" class="js-qty-inc" aria-label="Tăng số lượng">＋</button>
                             </form>
                         }
                         <form asp-action="Xoa" method="post" style="margin:0;" data-preserve-scroll>
@@ -396,6 +407,82 @@ else
                 saveScroll();
                 form.submit();
             });
+        });
+
+        // Cập nhật số lượng món: hỗ trợ nhập trực tiếp + nút − / ＋
+        document.querySelectorAll('.js-qty-form').forEach(function (form) {
+            const input = form.querySelector('.js-qty-input');
+            const decBtn = form.querySelector('.js-qty-dec');
+            const incBtn = form.querySelector('.js-qty-inc');
+            if (!input) return;
+
+            function submitQty(val) {
+                if (form.dataset.submitting === '1') return;
+                form.dataset.submitting = '1';
+                input.value = String(val);
+                saveScroll();
+                form.submit();
+            }
+
+            function commitTypedQty() {
+                if (form.dataset.submitting === '1') return;
+                const original = parseInt(input.dataset.originalQty || '1', 10);
+                const raw = input.value.trim();
+                if (raw === '') {
+                    input.value = String(original);
+                    return;
+                }
+                let val = parseInt(raw, 10);
+                if (isNaN(val)) {
+                    input.value = String(original);
+                    return;
+                }
+                if (val < 1) val = 1;
+                if (val > 9999) val = 9999;
+                input.value = String(val);
+                if (val === original) return;
+                submitQty(val);
+            }
+
+            input.addEventListener('focus', function () {
+                input.select();
+            });
+
+            input.addEventListener('keydown', function (e) {
+                if (['e', 'E', '+', '-', '.', ','].includes(e.key)) {
+                    e.preventDefault();
+                    return;
+                }
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    commitTypedQty();
+                } else if (e.key === 'Escape') {
+                    input.value = input.dataset.originalQty || '1';
+                    input.blur();
+                }
+            });
+
+            input.addEventListener('blur', commitTypedQty);
+
+            form.addEventListener('submit', function (e) {
+                if (form.dataset.submitting === '1') return;
+                e.preventDefault();
+                commitTypedQty();
+            });
+
+            if (decBtn) {
+                decBtn.addEventListener('click', function () {
+                    const original = parseInt(input.dataset.originalQty || input.value || '1', 10);
+                    submitQty(Math.max(0, original - 1));
+                });
+            }
+
+            if (incBtn) {
+                incBtn.addEventListener('click', function () {
+                    const original = parseInt(input.dataset.originalQty || input.value || '1', 10);
+                    submitQty(Math.min(9999, original + 1));
+                });
+            }
         });
         function quickApplyVoucher(code) {
             saveScroll();

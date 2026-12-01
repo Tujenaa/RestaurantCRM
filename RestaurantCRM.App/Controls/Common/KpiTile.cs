@@ -24,7 +24,7 @@ namespace RestaurantCRM.AdminApp.Controls
             BorderColor = Color.FromArgb(120, ThemeManager.Line);
             Margin = new Padding(0);
             DoubleBuffered = true;
-            _accent = accent ?? Color.Empty;
+            _accent = accent ?? (source != null && source.Tag is Color ? (Color)source.Tag : Color.Empty);
             if (source != null)
             {
                 source.Visible = false;

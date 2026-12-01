@@ -1,12 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Models;
 using RestaurantCRM.AdminApp.Services;
 
@@ -40,7 +38,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             dgvNhaCungCap.CellFormatting += dgvNhaCungCap_CellFormatting;
             dgvNhaCungCap.SelectionChanged += dgvNhaCungCap_SelectionChanged;
 
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
             var httpClient = ApiHttp.Create();
             _nccService = new NhaCungCapService(httpClient);
 
@@ -57,7 +54,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
                 HeaderActions = new Control[] { btnLamMoi },
                 PrimaryActions = new[] { btnThem },
                 Search = txtTimKiem,
-                SearchIcon = lblTimKiem,
                 SearchPlaceholder = "Tìm mã, tên NCC, SĐT, email, địa chỉ...",
                 SearchScopes = _scopes,
                 Filters = new[] { new FilterSpec(_cboTrangThai, new Label { Text = "Trạng thái" }) },

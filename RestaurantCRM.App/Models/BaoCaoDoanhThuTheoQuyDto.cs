@@ -20,9 +20,6 @@ namespace RestaurantCRM.AdminApp.Models
         [JsonPropertyName("tongHaoHutNam")]
         public double TongHaoHutNam { get; set; }
 
-        [JsonPropertyName("tongNhapKhoNam")]
-        public double TongNhapKhoNam { get; set; }
-
         [JsonPropertyName("loiNhuanNam")]
         public double LoiNhuanNam { get; set; }
 
@@ -46,9 +43,6 @@ namespace RestaurantCRM.AdminApp.Models
 
         [JsonPropertyName("bangMonAn")]
         public List<DongMonAnDoanhThuDto> BangMonAn { get; set; } = new List<DongMonAnDoanhThuDto>();
-
-        [JsonPropertyName("cacNamSoSanhMonAn")]
-        public List<int> CacNamSoSanhMonAn { get; set; } = new List<int>();
     }
 
     public class DongTaiChinhQuyDto
@@ -107,9 +101,6 @@ namespace RestaurantCRM.AdminApp.Models
         [JsonPropertyName("danhMuc")]
         public string DanhMuc { get; set; }
 
-        [JsonPropertyName("tongSoLuongBan")]
-        public int TongSoLuongBan { get; set; }
-
         [JsonPropertyName("soLuongNam")]
         public int SoLuongNam { get; set; }
 
@@ -125,15 +116,6 @@ namespace RestaurantCRM.AdminApp.Models
         [JsonPropertyName("soLuongQ4")]
         public int SoLuongQ4 { get; set; }
 
-        [JsonPropertyName("soLuongNam1")]
-        public int SoLuongNam1 { get; set; }
-
-        [JsonPropertyName("soLuongNam2")]
-        public int SoLuongNam2 { get; set; }
-
-        [JsonPropertyName("soLuongNam3")]
-        public int SoLuongNam3 { get; set; }
-
         [JsonPropertyName("quy1")]
         public double Quy1 { get; set; }
 
@@ -145,15 +127,6 @@ namespace RestaurantCRM.AdminApp.Models
 
         [JsonPropertyName("quy4")]
         public double Quy4 { get; set; }
-
-        [JsonPropertyName("doanhThuNam1")]
-        public double DoanhThuNam1 { get; set; }
-
-        [JsonPropertyName("doanhThuNam2")]
-        public double DoanhThuNam2 { get; set; }
-
-        [JsonPropertyName("doanhThuNam3")]
-        public double DoanhThuNam3 { get; set; }
 
         [JsonPropertyName("tongDoanhThu")]
         public double TongDoanhThu { get; set; }

@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Forms.Kho;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Models;
@@ -23,7 +21,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
         public PhieuNhapDialog(string defaultMaNguyenLieu = null) {
             InitializeComponent();
             _initialMaNL = defaultMaNguyenLieu;
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
             var httpClient = ApiHttp.Create();
             _pnService = new PhieuNhapService(httpClient);
             _nccService = new NhaCungCapService(httpClient);

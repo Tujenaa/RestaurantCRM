@@ -51,7 +51,6 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
                 Subtitle = lblSub,
                 HeaderActions = new Control[] { btnLamMoi },
                 Search = txtTimKiem,
-                SearchIcon = lblTimKiem,
                 SearchPlaceholder = "Tìm theo mã hoặc tên loại món...",
                 SearchScopes = _scopes,
                 Filters = new[] { new FilterSpec(_cboTinhTrang, new Label { Text = "Món ăn" }) },

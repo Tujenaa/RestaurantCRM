@@ -65,6 +65,7 @@ public class GioHangItemViewModel
     // Trạng thái khả dụng thực tế, được làm mới mỗi lần tải trang giỏ hàng / thanh toán
     [JsonIgnore] public bool KhaDung { get; set; } = true;
     [JsonIgnore] public string? TrangThaiMon { get; set; }
+    [JsonIgnore] public int SoLuongToiDa { get; set; } = 99;
 }
 
 public class GioHangViewModel
@@ -104,7 +105,7 @@ public class CapNhatSoLuongViewModel
 {
     [Required]
     public string MaMon { get; set; } = "";
-    [Range(0, 99)]
+    [Range(0, 9999)]
     public int SoLuong { get; set; }
 }
 

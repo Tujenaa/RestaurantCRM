@@ -250,11 +250,13 @@ public class GioHangService
             {
                 it.KhaDung = false;
                 it.TrangThaiMon = "Ngừng kinh doanh";
+                it.SoLuongToiDa = 0;
             }
             else
             {
                 it.KhaDung = dish.ConHang;
                 it.TrangThaiMon = dish.ConHang ? null : (dish.NgungKinhDoanh ? "Ngừng kinh doanh" : "Hết hàng");
+                it.SoLuongToiDa = dish.ConHang ? Math.Min(99, Math.Max(0, dish.SoLuong)) : 0;
                 it.DonGiaGoc = dish.DonGia;
                 it.DonGiaSauGiam = (dish.DonGiaSauGiam > 0 && dish.DonGiaSauGiam < dish.DonGia) ? dish.DonGiaSauGiam : dish.DonGia;
                 it.DonGia = it.DonGiaSauGiam;
@@ -479,7 +481,10 @@ public class GioHangService
         {
             item.SoLuong = maxQty;
             Save(session, cart);
-            return (false, $"Món '{dish.TenMon}' hiện chỉ còn tối đa {maxQty} phần.");
+            var msg = dish.SoLuong > 99
+                ? $"Mỗi món chỉ được đặt tối đa {maxQty} phần trong một đơn hàng."
+                : $"Món '{dish.TenMon}' hiện chỉ còn tối đa {maxQty} phần.";
+            return (false, msg);
         }
 
         item.SoLuong = quantity;

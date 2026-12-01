@@ -196,14 +196,18 @@ public class GioHangController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CapNhat(CapNhatSoLuongViewModel model)
     {
-        if (ModelState.IsValid)
+        if (!ModelState.IsValid)
         {
-            var (ok, message) = await _gioHangService.SetQuantityAsync(HttpContext.Session, model.MaMon, model.SoLuong);
-            if (!ok && !string.IsNullOrWhiteSpace(message))
-            {
-                TempData["ThongBao"] = message;
-                TempData["IsError"] = true;
-            }
+            TempData["ThongBao"] = "Số lượng món ăn không hợp lệ.";
+            TempData["IsError"] = true;
+            return RedirectToAction(nameof(Index));
+        }
+
+        var (ok, message) = await _gioHangService.SetQuantityAsync(HttpContext.Session, model.MaMon, model.SoLuong);
+        if (!ok && !string.IsNullOrWhiteSpace(message))
+        {
+            TempData["ThongBao"] = message;
+            TempData["IsError"] = true;
         }
         return RedirectToAction(nameof(Index));
     }

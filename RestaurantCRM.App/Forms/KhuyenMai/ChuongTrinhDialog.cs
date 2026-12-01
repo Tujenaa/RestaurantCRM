@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Models;
@@ -15,7 +16,6 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
         private DateTimePicker _dtpEnd;
         private CheckBox _chkNoEnd;
         private Button _btnSave;
-        private Button _btnCancel;
 
         public ChuongTrinhDialog(KhuyenMaiService service, ChuongTrinhDto editingItem = null) {
             _service = service;
@@ -109,7 +109,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
             _btnSave.FlatAppearance.BorderSize = 0;
             _btnSave.Click += async (s, e) => await SaveAsync();
 
-            _btnCancel = new Button {
+            var btnCancel = new Button {
                 Text = "Đóng",
                 DialogResult = DialogResult.Cancel,
                 Location = new Point(left + 310, top),
@@ -119,15 +119,15 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand
             };
-            _btnCancel.FlatAppearance.BorderSize = 0;
+            btnCancel.FlatAppearance.BorderSize = 0;
 
             Controls.Add(_btnSave);
-            Controls.Add(_btnCancel);
+            Controls.Add(btnCancel);
             AcceptButton = _btnSave;
-            CancelButton = _btnCancel;
+            CancelButton = btnCancel;
         }
 
-        private async System.Threading.Tasks.Task SaveAsync() {
+        private async Task SaveAsync() {
             var ten = _txtTen.Text.Trim();
             if (string.IsNullOrEmpty(ten)) {
                 MessageBox.Show(this, "Vui lòng nhập tên chương trình khuyến mãi.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);

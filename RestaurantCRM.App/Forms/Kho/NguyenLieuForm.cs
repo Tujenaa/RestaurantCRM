@@ -2,12 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Models;
 using RestaurantCRM.AdminApp.Services;
 
@@ -46,7 +44,6 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             dgvNguyenLieu.ScrollBars = ScrollBars.Both;
             dgvNguyenLieu.DataSource = _bindingSource;
 
-            var baseUrl = (ApiConfig.BaseUrl ?? "http://localhost:5275").TrimEnd('/') + "/";
             var httpClient = ApiHttp.Create();
             _nguyenLieuService = new NguyenLieuService(httpClient);
 
@@ -90,7 +87,6 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 PrimaryActions = new[] { btnThem },
                 KpiLabels = new[] { lblTongSo, lblDangNhap, lblNgungNhap },
                 Search = txtTimKiem,
-                SearchIcon = lblTimKiem,
                 SearchPlaceholder = "Tìm theo mã, tên nguyên liệu, ĐVT...",
                 SearchScopes = _scopes,
                 Filters = new[]

@@ -4,10 +4,8 @@ namespace RestaurantCRM.AdminApp.Services.KhuyenMai
 {
     public enum MarginHealth
     {
-        NoRecipe,
-        NegativeMargin,
-        ThinMargin,
-        SafeMargin
+        SafeMargin,
+        NegativeMargin
     }
 
     public class VoucherMarginResult
@@ -17,14 +15,13 @@ namespace RestaurantCRM.AdminApp.Services.KhuyenMai
     }
 
     /// <summary>
-    /// Bộ tính toán biên lợi nhuận, chi phí nguyên liệu (Food Cost) và đánh giá độ an toàn tài chính của Voucher ưu đãi theo món.
-    /// Tính toán chuẩn xác có xét đến cả Mức giảm tối đa (Trần giảm giá).
+    /// Kiểm tra mức giảm của Voucher theo món có làm giá bán sau giảm thấp hơn giá vốn định lượng hay không.
     /// </summary>
     public static class VoucherMarginCalculator
     {
         public static VoucherMarginResult Calculate(double goc, double giaVon, int loaiGiamIndex, double giam, double giamToiDa = 0)
         {
-            double tienGiam = 0;
+            double tienGiam;
             if (loaiGiamIndex == 0) // % (Phần trăm)
             {
                 tienGiam = goc * (giam / 100.0);
@@ -33,41 +30,24 @@ namespace RestaurantCRM.AdminApp.Services.KhuyenMai
                     tienGiam = giamToiDa;
                 }
             }
-            else // VND (Tiền mặt / Giảm tối đa)
+            else // VND (Tiền mặt)
             {
                 double discountAmt = giamToiDa > 0 ? giamToiDa : giam;
                 tienGiam = Math.Min(goc, discountAmt);
             }
 
             double sauGiam = Math.Max(0, goc - tienGiam);
-            double laiGop = sauGiam - giaVon;
-            double tyLeLai = sauGiam > 0 ? (laiGop / sauGiam) * 100.0 : 0;
-
-            var result = new VoucherMarginResult();
-
-            if (giaVon <= 0)
-            {
-                result.Health = MarginHealth.NoRecipe;
-                result.WarningText = "[CHƯA THIẾT LẬP ĐỊNH LƯỢNG]: Món này chưa có công thức định lượng nguyên liệu.\nHãy cập nhật định lượng trong Thực đơn để kiểm soát giá vốn chính xác.";
-            }
-            else if (sauGiam < giaVon)
+            if (giaVon > 0 && sauGiam < giaVon)
             {
                 double tienLo = giaVon - sauGiam;
-                result.Health = MarginHealth.NegativeMargin;
-                result.WarningText = $"[BÁN LỖ TRỰC TIẾP]: Giá sau ưu đãi ({sauGiam:N0} đ) THẤP HƠN Giá vốn ({giaVon:N0} đ)!\nNhà hàng sẽ chịu lỗ {tienLo:N0} đ trên mỗi đĩa bán ra. Hệ thống sẽ chặn lưu ưu đãi này.";
-            }
-            else if (tyLeLai < 25.0)
-            {
-                result.Health = MarginHealth.ThinMargin;
-                result.WarningText = $"[CẢNH BÁO BIÊN LÃI MỎNG]: Tỷ suất lãi gộp chỉ đạt {tyLeLai:N1}% (+{laiGop:N0} đ/đĩa).\nKhoản lời này khó bù đủ chi phí vận hành. Nên giới hạn số lượng hoặc giờ áp dụng.";
-            }
-            else
-            {
-                result.Health = MarginHealth.SafeMargin;
-                result.WarningText = $"[AN TOÀN DOANH THU]: Biên lợi nhuận gộp đạt {tyLeLai:N1}% (+{laiGop:N0} đ/đĩa).\nĐảm bảo bù đắp chi phí vận hành và giữ mức doanh thu có lời ổn định.";
+                return new VoucherMarginResult
+                {
+                    Health = MarginHealth.NegativeMargin,
+                    WarningText = $"[BÁN LỖ TRỰC TIẾP]: Giá sau ưu đãi ({sauGiam:N0} đ) THẤP HƠN Giá vốn ({giaVon:N0} đ)!\nNhà hàng sẽ chịu lỗ {tienLo:N0} đ trên mỗi đĩa bán ra. Hệ thống sẽ chặn lưu ưu đãi này."
+                };
             }
 
-            return result;
+            return new VoucherMarginResult { Health = MarginHealth.SafeMargin };
         }
     }
 }

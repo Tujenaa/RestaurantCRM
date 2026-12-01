@@ -405,13 +405,14 @@ namespace RestaurantCRM.AdminApp.Helpers
             string text = Convert.ToString(e.FormattedValue ?? col.HeaderText ?? "").ToUpper();
             var style = e.CellStyle;
             var pad = style.Padding;
-            var tr = new Rectangle(r.X + pad.Left, r.Y, Math.Max(0, r.Width - pad.Left - pad.Right - 14), r.Height);
+            var sort = col.HeaderCell.SortGlyphDirection;
+            int sortSpace = sort != SortOrder.None ? 14 : 0;
+            var tr = new Rectangle(r.X + pad.Left, r.Y, Math.Max(0, r.Width - pad.Left - pad.Right - sortSpace), r.Height);
             var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
             var al = style.Alignment;
             if (al == DataGridViewContentAlignment.MiddleRight || al == DataGridViewContentAlignment.TopRight || al == DataGridViewContentAlignment.BottomRight) flags |= TextFormatFlags.Right;
             else if (al == DataGridViewContentAlignment.MiddleCenter || al == DataGridViewContentAlignment.TopCenter || al == DataGridViewContentAlignment.BottomCenter) flags |= TextFormatFlags.HorizontalCenter;
 
-            var sort = col.HeaderCell.SortGlyphDirection;
             Color fc = sort != SortOrder.None ? ThemeManager.Ink : ThemeManager.Muted;
             using (var f = new Font(ThemeManager.FontFamily, 7.5F, FontStyle.Bold))
                 TextRenderer.DrawText(e.Graphics, text, f, tr, fc, flags);

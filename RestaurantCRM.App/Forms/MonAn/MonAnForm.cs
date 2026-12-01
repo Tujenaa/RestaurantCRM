@@ -78,7 +78,6 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
                 PrimaryActions = new[] { btnThem },
                 KpiHost = pnlKpis,
                 Search = txtTimKiem,
-                SearchIcon = lblTimKiem,
                 SearchPlaceholder = "Tìm theo tên món...",
                 SearchScopes = _scopes,
                 Filters = new[]

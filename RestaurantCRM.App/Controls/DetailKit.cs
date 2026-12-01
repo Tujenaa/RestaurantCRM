@@ -16,10 +16,10 @@ namespace RestaurantCRM.AdminApp.Controls
     }
 
     /// <summary>
-    /// Khung chi tiết đặt bên phải danh sách (dùng với ListPageSpec.SidePanel), cùng kiểu trang Phản hồi:
+    /// Khung chi tiết đặt bên phải danh sách (dùng với ListPageSpec.SidePanel):
     ///   ┌ #MÃ   [pill]        [Chi tiết ↗] ┐  tiêu đề mảnh
-    ///   │ Món ăn (n)                       │
-    ///   │ lưới mặt hàng (vùng chính)       │  ưu tiên
+    ///   │ Món ăn / Nguyên liệu (n)         │
+    ///   │ lưới mặt hàng (vùng chính)       │
     ///   │ Tiền món · Voucher · TỔNG        │
     ///   └──────────────────────────────────┘
     /// </summary>
@@ -42,19 +42,18 @@ namespace RestaurantCRM.AdminApp.Controls
         private List<KeyValuePair<string, string>> _totalLines = new List<KeyValuePair<string, string>>();
         private string _totalCaption, _totalValue;
 
-        public string EmptyText { get => _empty.Text; set => _empty.Text = value; }
-
         public DetailSidePanel(string emptyText, string nameHeader, string qtyHeader, string amountHeader)
         {
-            Width = 340;
+            Width = 320;
             BackColor = Color.White;
             SkinUtil.EnableDoubleBuffer(_title);
             SkinUtil.EnableDoubleBuffer(_totals);
             _title.Paint += PaintTitle;
             _title.Resize += (s, e) => LayoutButton();
             _totals.Paint += PaintTotals;
+            _totals.Resize += (s, e) => _totals.Invalidate();
 
-            _itemsCaption.Font = new Font(ThemeManager.FontFamily, 10F, FontStyle.Bold);
+            _itemsCaption.Font = new Font(ThemeManager.FontFamily, 9.5F, FontStyle.Bold);
             _itemsCaption.ForeColor = ThemeManager.Ink;
             _itemsCaption.BackColor = Color.White;
 
@@ -66,11 +65,14 @@ namespace RestaurantCRM.AdminApp.Controls
             g.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             g.ScrollBars = ScrollBars.Vertical;
             UiStyler.StyleGrid(g);
-            g.RowTemplate.Height = 46;
-            g.Columns.Add(Col("Name", nameHeader, 58, DataGridViewContentAlignment.MiddleLeft));
-            g.Columns.Add(Col("Qty", qtyHeader, 16, DataGridViewContentAlignment.MiddleCenter));
-            g.Columns.Add(Col("Amount", amountHeader, 30, DataGridViewContentAlignment.MiddleRight));
-            g.Columns["Qty"].DefaultCellStyle.Font = new Font(ThemeManager.FontFamily, 10F, FontStyle.Bold);
+            g.RowTemplate.Height = 44;
+            var colName = Col("Name", nameHeader, 52, DataGridViewContentAlignment.MiddleLeft, 110, new Padding(8, 0, 4, 0));
+            var colQty = Col("Qty", qtyHeader, 21, DataGridViewContentAlignment.MiddleCenter, 58, new Padding(4, 0, 4, 0));
+            var colAmt = Col("Amount", amountHeader, 27, DataGridViewContentAlignment.MiddleRight, 82, new Padding(4, 0, 8, 0));
+            g.Columns.Add(colName);
+            g.Columns.Add(colQty);
+            g.Columns.Add(colAmt);
+            g.Columns["Qty"].DefaultCellStyle.Font = new Font(ThemeManager.FontFamily, 9.5F, FontStyle.Bold);
             g.Columns["Amount"].DefaultCellStyle.Font = new Font(ThemeManager.FontFamily, 9.5F, FontStyle.Bold);
             g.Columns["Amount"].DefaultCellStyle.ForeColor = ThemeManager.Ink;
             g.CellPainting += PaintNameWithCode;
@@ -99,11 +101,13 @@ namespace RestaurantCRM.AdminApp.Controls
             ShowEmpty();
         }
 
-        private static DataGridViewTextBoxColumn Col(string name, string header, float weight, DataGridViewContentAlignment align)
+        private static DataGridViewTextBoxColumn Col(string name, string header, float weight, DataGridViewContentAlignment align, int minWidth, Padding pad)
         {
-            var c = new DataGridViewTextBoxColumn { Name = name, HeaderText = header, FillWeight = weight, SortMode = DataGridViewColumnSortMode.NotSortable, MinimumWidth = 40 };
+            var c = new DataGridViewTextBoxColumn { Name = name, HeaderText = header, FillWeight = weight, SortMode = DataGridViewColumnSortMode.NotSortable, MinimumWidth = minWidth };
             c.DefaultCellStyle.Alignment = align;
+            c.DefaultCellStyle.Padding = pad;
             c.HeaderCell.Style.Alignment = align;
+            c.HeaderCell.Style.Padding = pad;
             return c;
         }
 
@@ -155,7 +159,8 @@ namespace RestaurantCRM.AdminApp.Controls
             _gridEmpty.Visible = false;
             _totalLines = new List<KeyValuePair<string, string>>();
             _totalCaption = _totalValue = null;
-            Refresh2();
+            _title.Invalidate();
+            _totals.Invalidate();
         }
 
         /// <summary>Mã chứng từ + pill trạng thái (màu tự nhận diện theo chữ).</summary>
@@ -200,12 +205,6 @@ namespace RestaurantCRM.AdminApp.Controls
             _totals.Invalidate();
         }
 
-        private void Refresh2()
-        {
-            _title.Invalidate();
-            _totals.Invalidate();
-        }
-
         // ── Vẽ ──────────────────────────────────────────────────────────
 
         private void PaintTitle(object sender, PaintEventArgs e)
@@ -213,19 +212,29 @@ namespace RestaurantCRM.AdminApp.Controls
             var g = e.Graphics;
             g.Clear(Color.White);
             if (_code == null) return;
-            int right = _button != null && _button.Visible ? _button.Left - 10 : _title.Width;
-            int x = 0;
-            using (var f = new Font(ThemeManager.FontFamily, 12.5F, FontStyle.Bold))
-            {
-                var sz = TextRenderer.MeasureText(g, _code, f, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
-                int w = Math.Min(sz.Width, Math.Max(40, right - 110));
-                TextRenderer.DrawText(g, _code, f, new Rectangle(0, 8, w, sz.Height), ThemeManager.Ink, F);
-                x = w + 10;
-            }
+            int right = _button != null && _button.Visible ? _button.Left - 8 : _title.Width;
+            int pillW = 0;
             if (!string.IsNullOrEmpty(_pillText))
             {
-                if (_autoPill) CrmPaint.StatusPill(g, _pillText, x, 11);
-                else CrmPaint.Pill(g, _pillText, x, 11, _pillFore, _pillBack);
+                string pillLabel = _autoPill ? ThemeManager.CleanStatus(_pillText) : _pillText;
+                using (var fPill = new Font(ThemeManager.FontFamily, 8F, FontStyle.Bold))
+                    pillW = TextRenderer.MeasureText(g, pillLabel, fPill, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + 18;
+            }
+            int x = 0;
+            using (var f = new Font(ThemeManager.FontFamily, 12F, FontStyle.Bold))
+            {
+                var sz = TextRenderer.MeasureText(g, _code, f, Size.Empty, TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
+                int maxCodeW = pillW > 0 ? Math.Max(48, right - pillW - 8) : Math.Max(48, right);
+                int w = Math.Min(sz.Width, maxCodeW);
+                int top = Math.Max(4, (_title.Height - 6 - sz.Height) / 2);
+                TextRenderer.DrawText(g, _code, f, new Rectangle(0, top, w, sz.Height), ThemeManager.Ink, F);
+                x = w + 8;
+            }
+            if (!string.IsNullOrEmpty(_pillText) && x + 28 < right)
+            {
+                int pillTop = Math.Max(6, (_title.Height - 6 - 22) / 2);
+                if (_autoPill) CrmPaint.StatusPill(g, _pillText, x, pillTop, 8F);
+                else CrmPaint.Pill(g, _pillText, x, pillTop, _pillFore, _pillBack, 8F);
             }
             using (var p = new Pen(ThemeManager.Line)) g.DrawLine(p, 0, _title.Height - 1, _title.Width, _title.Height - 1);
         }
@@ -263,9 +272,9 @@ namespace RestaurantCRM.AdminApp.Controls
             string code = grid.Rows[e.RowIndex].Cells[0].Tag as string;
             e.PaintBackground(e.CellBounds, false);
             var b = e.CellBounds;
-            int x = b.X + 12, w = b.Width - 16;
+            int x = b.X + 8, w = b.Width - 12;
             bool hasCode = !string.IsNullOrWhiteSpace(code);
-            using (var fName = new Font(ThemeManager.FontFamily, 9.5F, FontStyle.Bold))
+            using (var fName = new Font(ThemeManager.FontFamily, 9F, FontStyle.Bold))
             using (var fCode = new Font(ThemeManager.FontFamily, 7.5F))
             {
                 int nameH = fName.Height, codeH = hasCode ? fCode.Height : 0;
