@@ -6,7 +6,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
         private System.Windows.Forms.TextBox txtTimKiem;
         private System.Windows.Forms.Button btnLamMoi;
         private System.Windows.Forms.Button btnTaoPhieuNhap;
-        private System.Windows.Forms.Button btnXemChiTiet;
         private System.Windows.Forms.DataGridView dgvPhieuNhap;
         private System.Windows.Forms.DataGridViewTextBoxColumn colMaPhieu;
         private System.Windows.Forms.DataGridViewTextBoxColumn colNhaCungCap;
@@ -29,7 +28,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.txtTimKiem = new System.Windows.Forms.TextBox();
             this.btnLamMoi = new System.Windows.Forms.Button();
             this.btnTaoPhieuNhap = new System.Windows.Forms.Button();
-            this.btnXemChiTiet = new System.Windows.Forms.Button();
             this.dgvPhieuNhap = new System.Windows.Forms.DataGridView();
             this.colMaPhieu = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colNhaCungCap = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -97,18 +95,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.btnTaoPhieuNhap.UseVisualStyleBackColor = false;
             this.btnTaoPhieuNhap.Click += new System.EventHandler(this.btnTaoPhieuNhap_Click);
             // 
-            // btnXemChiTiet
-            // 
-            this.btnXemChiTiet.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnXemChiTiet.Font = new System.Drawing.Font("Segoe UI", 9F);
-            this.btnXemChiTiet.Location = new System.Drawing.Point(715, 70);
-            this.btnXemChiTiet.Name = "btnXemChiTiet";
-            this.btnXemChiTiet.Size = new System.Drawing.Size(100, 28);
-            this.btnXemChiTiet.TabIndex = 6;
-            this.btnXemChiTiet.Text = "Xem Chi Tiết";
-            this.btnXemChiTiet.UseVisualStyleBackColor = true;
-            this.btnXemChiTiet.Click += new System.EventHandler(this.btnXemChiTiet_Click);
-            // 
             // dgvPhieuNhap
             // 
             this.dgvPhieuNhap.AllowUserToAddRows = false;
@@ -136,7 +122,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.dgvPhieuNhap.SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect;
             this.dgvPhieuNhap.Size = new System.Drawing.Size(797, 395);
             this.dgvPhieuNhap.TabIndex = 7;
-            this.dgvPhieuNhap.DoubleClick += new System.EventHandler(this.dgvPhieuNhap_DoubleClick);
             // 
             // colMaPhieu
             // 
@@ -196,7 +181,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(250)))), ((int)(((byte)(252)))));
             this.ClientSize = new System.Drawing.Size(834, 521);
             this.Controls.Add(this.dgvPhieuNhap);
-            this.Controls.Add(this.btnXemChiTiet);
             this.Controls.Add(this.btnTaoPhieuNhap);
             this.Controls.Add(this.btnLamMoi);
             this.Controls.Add(this.txtTimKiem);

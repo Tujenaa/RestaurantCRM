@@ -261,6 +261,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\ModuleFormBase.cs" />
+    <Compile Include="Helpers\HoaDonPrinter.cs" />
     <Compile Include="Helpers\PermissionHelper.cs" />
     <Compile Include="Helpers\ThemeManager.cs" />
     <Compile Include="Helpers\UiStyler.cs" />
@@ -382,12 +383,6 @@
     </Compile>
     <Compile Include="Forms\NhaCungCap\PhieuNhapDialog.Designer.cs">
       <DependentUpon>PhieuNhapDialog.cs</DependentUpon>
-    </Compile>
-    <Compile Include="Forms\NhaCungCap\ChiTietPhieuNhapDialog.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Forms\NhaCungCap\ChiTietPhieuNhapDialog.Designer.cs">
-      <DependentUpon>ChiTietPhieuNhapDialog.cs</DependentUpon>
     </Compile>
     <Compile Include="Models\BaoCaoDoanhThuTheoQuyDto.cs" />
     <Compile Include="Services\BaoCaoService.cs" />

@@ -28,12 +28,13 @@ namespace RestaurantCRM.AdminApp.Controls
         private const TextFormatFlags F = TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
 
         private readonly Panel _title = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.White };
+        private readonly Panel _info = new Panel { Dock = DockStyle.Top, Height = 0, BackColor = Color.White, Visible = false };   // dòng thông tin dưới tiêu đề (tùy chọn)
         private readonly Label _itemsCaption = new Label { Dock = DockStyle.Top, Height = 30, UseMnemonic = false, TextAlign = ContentAlignment.MiddleLeft };
         private readonly DataGridView _grid = new DataGridView();
         private readonly Panel _totals = new Panel { Dock = DockStyle.Bottom, BackColor = Color.White };
         private readonly Label _empty = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, UseMnemonic = false };
         private readonly Label _gridEmpty = new Label { TextAlign = ContentAlignment.MiddleCenter, UseMnemonic = false, Visible = false };
-        private Button _button;
+        private readonly List<Button> _buttons = new List<Button>();   // xếp từ phải sang trái theo thứ tự gắn
 
         // Dữ liệu Hiển thị
         private string _code, _pillText;
@@ -41,6 +42,14 @@ namespace RestaurantCRM.AdminApp.Controls
         private bool _autoPill = true;
         private List<KeyValuePair<string, string>> _totalLines = new List<KeyValuePair<string, string>>();
         private string _totalCaption, _totalValue;
+        private List<KeyValuePair<string, string>> _infoLines = new List<KeyValuePair<string, string>>();
+        // Bố cục từng dòng thông tin: giá trị dài tự xuống dòng (tối đa InfoMaxLines), quá nữa thì "…" + rê chuột xem đủ
+        private const int InfoRowH = 20, InfoMaxLines = 3;
+        private readonly List<Rectangle> _infoRows = new List<Rectangle>();
+        private readonly List<bool> _infoCut = new List<bool>();
+        private readonly ToolTip _infoTip = new ToolTip { AutoPopDelay = 30000, InitialDelay = 300, ReshowDelay = 100 };
+        private int _infoTipRow = -1;
+        private bool _layingInfo;
 
         public DetailSidePanel(string emptyText, string nameHeader, string qtyHeader, string amountHeader)
         {
@@ -50,6 +59,11 @@ namespace RestaurantCRM.AdminApp.Controls
             SkinUtil.EnableDoubleBuffer(_totals);
             _title.Paint += PaintTitle;
             _title.Resize += (s, e) => LayoutButton();
+            SkinUtil.EnableDoubleBuffer(_info);
+            _info.Paint += PaintInfo;
+            _info.Resize += (s, e) => { LayoutInfo(); _info.Invalidate(); };
+            _info.MouseMove += InfoMouseMove;
+            _info.MouseLeave += (s, e) => { _infoTipRow = -1; _infoTip.Hide(_info); };
             _totals.Paint += PaintTotals;
             _totals.Resize += (s, e) => _totals.Invalidate();
 
@@ -93,6 +107,7 @@ namespace RestaurantCRM.AdminApp.Controls
             // Thứ tự Dock: Fill (lưới) thêm trước, các khối Top/Bottom thêm sau
             Controls.Add(_grid);
             Controls.Add(_itemsCaption);
+            Controls.Add(_info);
             Controls.Add(_title);
             Controls.Add(_totals);
             Controls.Add(_empty);
@@ -114,7 +129,7 @@ namespace RestaurantCRM.AdminApp.Controls
         /// <summary>Gắn nút "Chi tiết" (nút có sẵn của form, giữ nguyên sự kiện Click) vào góc phải dòng tiêu đề.</summary>
         public void AttachButton(Button button, string text)
         {
-            _button = button;
+            if (!_buttons.Contains(button)) _buttons.Add(button);
             button.Parent?.Controls.Remove(button);
             button.Text = text;
             button.Anchor = AnchorStyles.None;
@@ -129,8 +144,14 @@ namespace RestaurantCRM.AdminApp.Controls
 
         private void LayoutButton()
         {
-            if (_button == null) return;
-            _button.Location = new Point(_title.ClientSize.Width - _button.Width, Math.Max(0, (_title.Height - 8 - _button.Height) / 2));
+            int x = _title.ClientSize.Width;
+            foreach (var b in _buttons)
+            {
+                x -= b.Width;
+                b.Location = new Point(x, Math.Max(0, (_title.Height - 8 - b.Height) / 2));
+                x -= 6;
+            }
+            _title.Invalidate();
         }
 
         // ── Trạng thái hiển thị ─────────────────────────────────────────
@@ -138,8 +159,9 @@ namespace RestaurantCRM.AdminApp.Controls
         public void ShowEmpty()
         {
             _code = null;
+            _infoLines = new List<KeyValuePair<string, string>>();
             SetContentVisible(false);
-            if (_button != null) _button.Visible = false;
+            foreach (var b in _buttons) b.Visible = false;
         }
 
         /// <summary>Trống: chỉ hiện dòng hướng dẫn. Có dữ liệu: hiện các khối nội dung.</summary>
@@ -147,6 +169,7 @@ namespace RestaurantCRM.AdminApp.Controls
         {
             SuspendLayout();
             _title.Visible = _itemsCaption.Visible = _grid.Visible = _totals.Visible = visible;
+            _info.Visible = visible && _infoLines.Count > 0;
             _empty.Visible = !visible;
             ResumeLayout(true);
         }
@@ -154,6 +177,7 @@ namespace RestaurantCRM.AdminApp.Controls
         public void ShowLoading(string code)
         {
             SetHeader(code, null);
+            SetInfo(null);
             _itemsCaption.Text = "Đang tải...";
             _grid.Rows.Clear();
             _gridEmpty.Visible = false;
@@ -170,7 +194,7 @@ namespace RestaurantCRM.AdminApp.Controls
             _pillText = status;
             _autoPill = true;
             if (_empty.Visible) SetContentVisible(true);
-            if (_button != null) _button.Visible = true;
+            foreach (var b in _buttons) b.Visible = true;
             _title.Invalidate();
         }
 
@@ -196,6 +220,68 @@ namespace RestaurantCRM.AdminApp.Controls
             _gridEmpty.Visible = items.Count == 0;
         }
 
+        /// <summary>Các dòng "Nhãn ..... Giá trị" ngay dưới tiêu đề (null / rỗng: ẩn khối).</summary>
+        public void SetInfo(IList<KeyValuePair<string, string>> lines)
+        {
+            _infoLines = lines != null ? new List<KeyValuePair<string, string>>(lines) : new List<KeyValuePair<string, string>>();
+            bool show = _infoLines.Count > 0 && _code != null;
+            _infoTipRow = -1;
+            _infoTip.Hide(_info);
+            LayoutInfo();
+            if (_info.Visible != show) _info.Visible = show;
+            _info.Invalidate();
+        }
+
+        private int InfoCaptionWidth { get { return Math.Min(120, _info.Width * 2 / 5); } }
+
+        /// <summary>Đo chiều cao từng dòng theo bề ngang hiện tại; giá trị dài được xuống dòng.</summary>
+        private void LayoutInfo()
+        {
+            if (_layingInfo) return;
+            _layingInfo = true;
+            try
+            {
+                _infoRows.Clear();
+                _infoCut.Clear();
+                if (_infoLines.Count == 0) { if (_info.Height != 0) _info.Height = 0; return; }
+                int w = Math.Max(160, _info.Width);
+                int capW = Math.Min(120, w * 2 / 5), valW = w - capW;
+                int y = 8;
+                using (var fv = new Font(ThemeManager.FontFamily, 9F, FontStyle.Bold))
+                {
+                    int lineH = TextRenderer.MeasureText("Ag", fv, Size.Empty, TextFormatFlags.NoPadding).Height;
+                    foreach (var kv in _infoLines)
+                    {
+                        string v = kv.Value ?? "";
+                        int need = TextRenderer.MeasureText(v, fv, new Size(valW, int.MaxValue),
+                            TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.TextBoxControl).Height;
+                        int lines = Math.Max(1, (int)Math.Ceiling(need / (double)lineH));
+                        int shown = Math.Min(lines, InfoMaxLines);
+                        int h = Math.Max(InfoRowH, shown * lineH + 2);
+                        _infoRows.Add(new Rectangle(0, y, w, h));
+                        _infoCut.Add(lines > InfoMaxLines);
+                        y += h + 2;
+                    }
+                }
+                int total = y + 6;
+                if (_info.Height != total) _info.Height = total;
+            }
+            finally { _layingInfo = false; }
+        }
+
+        private void InfoMouseMove(object sender, MouseEventArgs e)
+        {
+            int row = -1;
+            for (int i = 0; i < _infoRows.Count && i < _infoLines.Count; i++)
+                if (_infoRows[i].Contains(e.Location)) { row = i; break; }
+            if (row == _infoTipRow) return;
+            _infoTipRow = row;
+            if (row >= 0 && _infoCut[row])
+                _infoTip.Show(_infoLines[row].Key + ":\n" + _infoLines[row].Value, _info, e.X + 12, e.Y + 18, 30000);
+            else
+                _infoTip.Hide(_info);
+        }
+
         public void SetTotals(IList<KeyValuePair<string, string>> lines, string totalCaption, string totalValue)
         {
             _totalLines = new List<KeyValuePair<string, string>>(lines);
@@ -212,7 +298,8 @@ namespace RestaurantCRM.AdminApp.Controls
             var g = e.Graphics;
             g.Clear(Color.White);
             if (_code == null) return;
-            int right = _button != null && _button.Visible ? _button.Left - 8 : _title.Width;
+            int right = _title.Width;
+            foreach (var b in _buttons) if (b.Visible) right = Math.Min(right, b.Left - 8);
             int pillW = 0;
             if (!string.IsNullOrEmpty(_pillText))
             {
@@ -237,6 +324,34 @@ namespace RestaurantCRM.AdminApp.Controls
                 else CrmPaint.Pill(g, _pillText, x, pillTop, _pillFore, _pillBack, 8F);
             }
             using (var p = new Pen(ThemeManager.Line)) g.DrawLine(p, 0, _title.Height - 1, _title.Width, _title.Height - 1);
+        }
+
+        private void PaintInfo(object sender, PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(Color.White);
+            if (_code == null || _infoLines.Count == 0) return;
+            int w = _info.Width;
+            int capW = InfoCaptionWidth;
+            using (var f = new Font(ThemeManager.FontFamily, 9F))
+            using (var fv = new Font(ThemeManager.FontFamily, 9F, FontStyle.Bold))
+            {
+                for (int i = 0; i < _infoLines.Count && i < _infoRows.Count; i++)
+                {
+                    var kv = _infoLines[i];
+                    var r = _infoRows[i];
+                    bool multi = r.Height > InfoRowH;
+                    TextRenderer.DrawText(g, kv.Key, f, new Rectangle(0, r.Y, capW, InfoRowH), ThemeManager.Muted, F | TextFormatFlags.VerticalCenter);
+                    var valRect = new Rectangle(capW, r.Y + (multi ? 1 : 0), w - capW, r.Height);
+                    if (multi)
+                        // Nhiều dòng: căn trái cho dễ đọc, dòng cuối cắt "…" nếu vẫn chưa hết
+                        TextRenderer.DrawText(g, kv.Value, fv, valRect, ThemeManager.Ink2,
+                            TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding | TextFormatFlags.TextBoxControl | TextFormatFlags.EndEllipsis);
+                    else
+                        TextRenderer.DrawText(g, kv.Value, fv, new Rectangle(capW, r.Y, w - capW, InfoRowH), ThemeManager.Ink2, F | TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+                }
+            }
+            using (var p = new Pen(ThemeManager.Line)) g.DrawLine(p, 0, _info.Height - 1, w, _info.Height - 1);
         }
 
         private void PaintTotals(object sender, PaintEventArgs e)

@@ -22,6 +22,7 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
         private readonly Label _lblDangGiao = new Label { Text = "Đang giao: 0 đơn" };
         private readonly Label _lblHoanThanh = new Label { Text = "Hoàn thành: 0 đơn" };
         private readonly Label _lblDaHuy = new Label { Text = "Đã hủy: 0 đơn" };
+        private readonly Button btnInHoaDon = new Button { Text = "🖨  In hóa đơn" };
 
         // Chi tiết đơn tải sẵn ở nền: dùng cho khung bên phải và tìm kiếm theo tên món
         private readonly Dictionary<string, HoaDonDetailDto> _detailCache = new Dictionary<string, HoaDonDetailDto>();
@@ -90,13 +91,23 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
             _cboPhuongThuc.SelectedIndexChanged += (s, e) => FilterData();
             _cboMucTien.SelectedIndexChanged += (s, e) => FilterData();
 
-            // Bố cục chuẩn: hàng KPI trải đều ở trên, danh sách và khung chi tiết ngang hàng nhau bên dưới
+            // Màu từng chip thống kê
+            lblTongDon.ForeColor = ThemeManager.Ink2;
+            lblChoXuLy.ForeColor = ThemeManager.Amber;
+            _lblDangGiao.ForeColor = ThemeManager.Sky;
+            _lblHoanThanh.ForeColor = ThemeManager.Green;
+            _lblDaHuy.ForeColor = ThemeManager.Red;
+
+            btnInHoaDon.Click += btnInHoaDon_Click;
+
+            // Bố cục: thống kê gọn 1 dòng chip, danh sách + khung chi tiết cao tối đa
             PageKit.BuildListPage(this, new ListPageSpec
             {
                 Title = lblTieuDe,
                 Subtitle = lblSub,
                 HeaderActions = new Control[] { btnLamMoi },
                 KpiLabels = new[] { lblTongDon, lblChoXuLy, _lblDangGiao, _lblHoanThanh, _lblDaHuy },
+                KpiCompact = true,
                 Search = txtTimKiem,
                 SearchPlaceholder = "Tìm mã đơn, tên/SĐT khách, NV, địa chỉ...",
                 SearchScopes = _scopes,
@@ -113,8 +124,10 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
                 SideWidth = 380
             });
 
-            // Nút "Chi tiết" nằm trong khung bên phải (mở hộp thoại xử lý đơn như cũ)
+            // Đầu khung chi tiết bên phải: [🖨 In] [Chi tiết ↗] (Chi tiết mở hộp thoại xử lý đơn như cũ)
             _side.AttachButton(btnChiTiet, "Chi tiết ↗");
+            _side.AttachButton(btnInHoaDon, "🖨 In");
+            new ToolTip().SetToolTip(btnInHoaDon, "In hóa đơn (khổ K80)");
 
             // Click 1 lần: xem ở khung bên phải; double-click: mở hộp thoại chi tiết
             dgvHoaDon.SelectionChanged += (s, e) => ShowSide(SelectedHoaDon());
@@ -252,11 +265,11 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
             int hoanThanh = _allHoaDon.Count(x => IsCompleted(x.TrangThai));
             int daHuy = _allHoaDon.Count(x => IsCancelled(x.TrangThai));
 
-            lblTongDon.Text = $"Tổng số: {tongDon:N0} đơn";
-            lblChoXuLy.Text = $"Chờ xử lý: {choXuLy:N0} đơn";
-            _lblDangGiao.Text = $"Đang giao: {dangGiao:N0} đơn";
-            _lblHoanThanh.Text = $"Hoàn thành: {hoanThanh:N0} đơn";
-            _lblDaHuy.Text = $"Đã hủy: {daHuy:N0} đơn";
+            lblTongDon.Text = $"Tổng: {tongDon:N0} đơn";
+            lblChoXuLy.Text = $"Chờ xử lý: {choXuLy:N0}";
+            _lblDangGiao.Text = $"Đang giao: {dangGiao:N0}";
+            _lblHoanThanh.Text = $"Hoàn thành: {hoanThanh:N0}";
+            _lblDaHuy.Text = $"Đã hủy: {daHuy:N0}";
         }
 
         private bool IsPending(string st)
@@ -420,6 +433,48 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
             OpenChiTietDialog();
         }
 
+        private async void btnInHoaDon_Click(object sender, EventArgs e)
+        {
+            var item = SelectedHoaDon();
+            if (item == null || string.IsNullOrEmpty(item.MaHoaDon))
+            {
+                MessageBox.Show("Vui lòng chọn một đơn hàng để in hóa đơn.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            HoaDonDetailDto detail;
+            if (!_detailCache.TryGetValue(item.MaHoaDon, out detail) || detail == null)
+            {
+                btnInHoaDon.Enabled = false;
+                try
+                {
+                    detail = await _hoaDonService.GetByIdAsync(item.MaHoaDon);
+                    if (IsDisposed) return;
+                    if (detail != null) _detailCache[item.MaHoaDon] = detail;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Không tải được chi tiết đơn để in: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+                finally
+                {
+                    if (!IsDisposed) btnInHoaDon.Enabled = SelectedHoaDon() != null;
+                }
+                if (detail == null)
+                {
+                    MessageBox.Show("Không tìm thấy chi tiết đơn " + item.MaHoaDon + ".", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+            }
+
+            try { HoaDonPrinter.Preview(this, item, detail); }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Không in được hóa đơn: " + ex.Message, "Lỗi in", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
         // Double-click vào dòng: mở màn hình xử lý đơn
         private void dgvHoaDon_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
@@ -450,6 +505,14 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
         // ── Khung chi tiết bên phải ──────────────────────────────────
         private void ShowSide(HoaDonDto item)
         {
+            // Đơn còn đang chạy: "Xử lý"; đã hoàn thành / đã hủy: chỉ còn xem "Chi tiết"
+            if (item != null)
+            {
+                bool daKetThuc = IsCompleted(item.TrangThai) || IsCancelled(item.TrangThai);
+                string text = daKetThuc ? "Chi tiết ↗" : "Xử lý ↗";
+                if (btnChiTiet.Text != text) btnChiTiet.Text = text;
+            }
+
             if (item == null || string.IsNullOrEmpty(item.MaHoaDon))
             {
                 _sideMa = null;

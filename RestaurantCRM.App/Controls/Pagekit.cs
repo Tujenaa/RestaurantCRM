@@ -36,6 +36,7 @@ namespace RestaurantCRM.AdminApp.Controls
         public ISearchScopes SearchScopes;   // lựa chọn "Tìm theo" (nút nhỏ đầu ô tìm kiếm)
         public bool SideFullHeight;          // khối bên phải cao từ dưới tiêu đề tới đáy (hàng KPI chỉ nằm bên trái)
         public int KpiSlots;                 // > số ô KPI: mỗi ô rộng = bề ngang trang / KpiSlots, xếp sát trái
+        public bool KpiCompact;              // true: KPI thành 1 dòng chip nhỏ (tiết kiệm chiều cao) thay vì thẻ 96px
     }
 
     /// <summary>
@@ -140,7 +141,36 @@ namespace RestaurantCRM.AdminApp.Controls
 
             // 4. Thẻ KPI
             Control kpiRow = null;
-            if (spec.KpiLabels != null && spec.KpiLabels.Length > 0)
+            if (spec.KpiCompact && spec.KpiLabels != null && spec.KpiLabels.Length > 0)
+            {
+                // Một dòng chip nhỏ: "Tổng: 120 · Chờ xử lý: 5 ..." – nhãn gốc giữ nguyên nên code cập nhật .Text vẫn chạy
+                var strip = new FlowLayoutPanel
+                {
+                    Dock = DockStyle.Top,
+                    Height = 34,
+                    FlowDirection = FlowDirection.LeftToRight,
+                    WrapContents = false,
+                    BackColor = ThemeManager.Bg,
+                    Padding = new Padding(2, 2, 0, 6),
+                    Margin = new Padding(0)
+                };
+                foreach (var l in spec.KpiLabels)
+                {
+                    Color fg = l.Tag is Color ? (Color)l.Tag : l.ForeColor;
+                    if (fg.ToArgb() == SystemColors.ControlText.ToArgb() || fg.ToArgb() == Color.Black.ToArgb()) fg = ThemeManager.Ink2;
+                    l.AutoSize = true;
+                    l.UseMnemonic = false;
+                    l.Font = new Font(ThemeManager.FontFamily, 8.5F, FontStyle.Bold);
+                    l.ForeColor = fg;
+                    l.BackColor = ThemeManager.SoftFor(fg);
+                    l.Padding = new Padding(10, 4, 10, 4);
+                    l.Margin = new Padding(0, 0, 8, 0);
+                    l.Dock = DockStyle.None;
+                    strip.Controls.Add(l);
+                }
+                kpiRow = strip;
+            }
+            else if (spec.KpiLabels != null && spec.KpiLabels.Length > 0)
             {
                 int n = spec.KpiLabels.Length;
                 bool fixedSlots = spec.KpiSlots > n;

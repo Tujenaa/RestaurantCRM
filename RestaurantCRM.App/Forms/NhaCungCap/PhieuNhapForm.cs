@@ -30,11 +30,11 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             .Add("Nhân viên", "NV", "Tìm theo nhân viên lập...", p => new[] { p.TenNhanVien, p.MaNhanVien })
             .Add("Ghi chú", "Ghi chú", "Tìm trong ghi chú...", p => new[] { p.GhiChu });
 
-        // 4 ô số liệu ở trên
-        private readonly Label _kTongPhieu = new Label { Text = "Tổng phiếu: —" };
-        private readonly Label _kTongGiaTri = new Label { Text = "Tổng giá trị: —", Tag = ThemeManager.Green };
-        private readonly Label _kThangNay = new Label { Text = "Nhập tháng này: —", Tag = ThemeManager.Sky };
-        private readonly Label _kNhaCungCap = new Label { Text = "Nhà cung cấp: —", Tag = ThemeManager.Amber };
+        // 4 số liệu ở trên (gọn 1 dòng chip)
+        private readonly Label _kTongPhieu = new Label { Text = "Tổng: —", Tag = ThemeManager.Ink2 };
+        private readonly Label _kTongGiaTri = new Label { Text = "Giá trị: —", Tag = ThemeManager.Green };
+        private readonly Label _kThangNay = new Label { Text = "Tháng này: —", Tag = ThemeManager.Sky };
+        private readonly Label _kNhaCungCap = new Label { Text = "NCC: —", Tag = ThemeManager.Amber };
 
         // Khung chi tiết bên phải (click 1 lần vào dòng để xem)
         private readonly DetailSidePanel _side = new DetailSidePanel(
@@ -78,7 +78,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             _cboThoiGian.SelectedIndexChanged += (s, e) => FilterData();
             _cboMucTien.SelectedIndexChanged += (s, e) => FilterData();
 
-            // Bố cục chuẩn: hàng KPI trải đều ở trên, danh sách và khung chi tiết ngang hàng nhau bên dưới
+            // Bố cục: số liệu gọn 1 dòng chip, danh sách + khung chi tiết bên phải cao tối đa
             PageKit.BuildListPage(this, new ListPageSpec
             {
                 Title = lblTieuDe,
@@ -86,6 +86,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
                 HeaderActions = new Control[] { btnLamMoi },
                 PrimaryActions = new[] { btnTaoPhieuNhap },
                 KpiLabels = new[] { _kTongPhieu, _kTongGiaTri, _kThangNay, _kNhaCungCap },
+                KpiCompact = true,
                 Search = txtTimKiem,
                 SearchPlaceholder = "Tìm mã phiếu, NCC, nhân viên, ghi chú...",
                 SearchScopes = _scopes,
@@ -101,8 +102,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
                 SideWidth = 380
             });
 
-            // Nút "Chi tiết" nằm trong khung bên phải; double-click dòng vẫn mở hộp thoại chi tiết
-            _side.AttachButton(btnXemChiTiet, "Chi tiết ↗");
+            // Toàn bộ chi tiết phiếu (NCC, NV lập, ngày, ghi chú, nguyên liệu, tổng) hiện ở khung bên phải
             dgvPhieuNhap.SelectionChanged += (s, e) => ShowSide(GetSelected());
             dgvPhieuNhap.DataBindingComplete += (s, e) => ApplyPendingSelection();
             // Người dùng đã thao tác trên lưới: không tự bỏ chọn nữa
@@ -164,10 +164,10 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
                     .Where(s => !string.IsNullOrWhiteSpace(s))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .Count();
-                _kTongPhieu.Text = "Tổng phiếu: " + _allPhieuNhap.Count.ToString("N0") + " phiếu";
-                _kTongGiaTri.Text = "Tổng giá trị: " + DetailSidePanel.Money(_allPhieuNhap.Sum(p => p.TongTien ?? 0m));
-                _kThangNay.Text = "Nhập tháng này: " + phieuThangNay.ToString("N0") + " phiếu";
-                _kNhaCungCap.Text = "Nhà cung cấp: " + soNcc.ToString("N0") + " NCC";
+                _kTongPhieu.Text = "Tổng: " + _allPhieuNhap.Count.ToString("N0") + " phiếu";
+                _kTongGiaTri.Text = "Giá trị: " + DetailSidePanel.Money(_allPhieuNhap.Sum(p => p.TongTien ?? 0m));
+                _kThangNay.Text = "Tháng này: " + phieuThangNay.ToString("N0") + " phiếu";
+                _kNhaCungCap.Text = "NCC: " + soNcc.ToString("N0");
                 PopulateSupplierFilter();
                 FilterData(keep);
             }
@@ -318,6 +318,15 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
         {
             _side.SetHeader(p.MaPhieuNhap, "Đã nhập kho", ThemeManager.Green, ThemeManager.GreenSoft);
 
+            // Thông tin phiếu (trước đây chỉ có trong hộp thoại "Chi tiết")
+            _side.SetInfo(new[]
+            {
+                DetailSidePanel.Field("Nhà cung cấp", DetailSidePanel.Or(p.TenNhaCungCap)),
+                DetailSidePanel.Field("Nhân viên lập", DetailSidePanel.Or(p.TenNhanVien)),
+                DetailSidePanel.Field("Ngày nhập", p.NgayNhap.HasValue ? p.NgayNhap.Value.ToString("dd/MM/yyyy HH:mm") : "—"),
+                DetailSidePanel.Field("Ghi chú", DetailSidePanel.Or(p.GhiChu))
+            });
+
             // Nguyên liệu – ưu tiên hiển thị đầu tiên
             var chiTiet = p.ChiTietPhieuNhaps ?? new List<ChiTietPhieuNhapDto>();
             var items = chiTiet.Select(c => new DetailItem
@@ -354,41 +363,6 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
                     await LoadData();
                 }
             }
-        }
-
-        private async void btnXemChiTiet_Click(object sender, EventArgs e)
-        {
-            var selected = GetSelected();
-            if (selected == null)
-            {
-                MessageBox.Show("Vui lòng chọn một phiếu nhập để xem chi tiết.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            try
-            {
-                var detail = await _pnService.GetByIdAsync(selected.MaPhieuNhap);
-                if (detail != null)
-                {
-                    using (var dialog = new ChiTietPhieuNhapDialog(detail))
-                    {
-                        dialog.ShowDialog(this);
-                    }
-                }
-                else
-                {
-                    MessageBox.Show("Không tìm thấy thông tin chi tiết của phiếu nhập này.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Lỗi khi tải chi tiết phiếu nhập: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void dgvPhieuNhap_DoubleClick(object sender, EventArgs e)
-        {
-            btnXemChiTiet_Click(sender, e);
         }
 
         private PhieuNhapDto GetSelected()

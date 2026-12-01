@@ -49,6 +49,29 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
 
         // ───────────────────────────── Bố cục ─────────────────────────────
 
+        /// <summary>
+        /// Form thiết kế 1000×660 và được Windows phóng to theo tỉ lệ màn hình (125%, 150%...),
+        /// nên có thể tràn xuống thanh Taskbar. Thu lại cho vừa vùng làm việc của màn hình và căn giữa.
+        /// </summary>
+        protected override void OnLoad(EventArgs e) {
+            base.OnLoad(e);
+            var screen = Screen.FromControl(Owner as Control ?? this);
+            Rectangle wa = screen.WorkingArea;   // đã trừ Taskbar
+            int margin = 12;
+            int maxW = wa.Width - margin * 2, maxH = wa.Height - margin * 2;
+            if (Width > maxW || Height > maxH) {
+                Size = new Size(Math.Min(Width, maxW), Math.Min(Height, maxH));
+            }
+            // Căn giữa theo form cha nhưng luôn nằm trọn trong vùng làm việc
+            var center = Owner != null
+                ? new Point(Owner.Left + Owner.Width / 2, Owner.Top + Owner.Height / 2)
+                : new Point(wa.Left + wa.Width / 2, wa.Top + wa.Height / 2);
+            int x = Math.Max(wa.Left + margin, Math.Min(center.X - Width / 2, wa.Right - margin - Width));
+            int y = Math.Max(wa.Top + margin, Math.Min(center.Y - Height / 2, wa.Bottom - margin - Height));
+            StartPosition = FormStartPosition.Manual;
+            Location = new Point(x, y);
+        }
+
         private void BuildLayout() {
             SuspendLayout();
             int w = ClientSize.Width;
@@ -60,13 +83,20 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
 
             // Ba thẻ thông tin
             var cards = new Panel { Dock = DockStyle.Top, Size = new Size(w, 178), BackColor = Color.White };
-            int gap = 16, cardW = (w - Gutter * 2 - gap * 2) / 3, cardH = 160;
-            _cardKhach = new InfoCard("Khách hàng") { Bounds = new Rectangle(Gutter, 0, cardW, cardH) };
-            _cardXuLy = new InfoCard("Xử lý đơn") { Bounds = new Rectangle(Gutter + cardW + gap, 0, cardW, cardH) };
-            _cardThanhToan = new InfoCard("Thanh toán") {
-                Bounds = new Rectangle(Gutter + (cardW + gap) * 2, 0, w - Gutter * 2 - (cardW + gap) * 2, cardH),
-                Fill = PayFill, Border = PayBorder, RightAlignValues = true
+            int gap = 16, cardH = 160;
+            _cardKhach = new InfoCard("Khách hàng");
+            _cardXuLy = new InfoCard("Xử lý đơn");
+            _cardThanhToan = new InfoCard("Thanh toán") { Fill = PayFill, Border = PayBorder, RightAlignValues = true };
+            // Chia 3 thẻ theo bề ngang thật (form có thể bị thu lại cho vừa màn hình)
+            Action layoutCards = () => {
+                int cw = cards.ClientSize.Width;
+                int cardW = (cw - Gutter * 2 - gap * 2) / 3;
+                _cardKhach.Bounds = new Rectangle(Gutter, 0, cardW, cardH);
+                _cardXuLy.Bounds = new Rectangle(Gutter + cardW + gap, 0, cardW, cardH);
+                _cardThanhToan.Bounds = new Rectangle(Gutter + (cardW + gap) * 2, 0, cw - Gutter * 2 - (cardW + gap) * 2, cardH);
             };
+            layoutCards();
+            cards.Resize += (s, e) => layoutCards();
             cards.Controls.Add(_cardKhach);
             cards.Controls.Add(_cardXuLy);
             cards.Controls.Add(_cardThanhToan);
