@@ -1,14 +1,15 @@
 TRƯỜNG ĐẠI HỌC SÀI GÒN - KHOA CÔNG NGHỆ THÔNG TIN
-Học phần: Hệ thống thông tin doanh nghiệp (Mã HP: 841065)
-Giáo viên hướng dẫn: Lê Nhị Lãm Thúy
+Học phần: Công nghệ phần mềm
+Giáo viên hướng dẫn: Phùng Thái Thiên Trang
 
-Nhóm: 9
-Đề tài: Hệ thống quản lý quan hệ khách hàng chuỗi nhà hàng lẩu
+Lớp: DCT123C1
+
+Nhóm: 8
+Đề tài: Hệ thống quản lý bán Lẩu
 
 THÀNH VIÊN NHÓM
-STT  MSSV         Họ tên                     Tỷ lệ tham gia
-1    3123411014   Nguyễn Hoàng Vân Anh       100%
-2    3123411196   Hoàng Kim Ngân             100%
-3    3123411336   Lê Đỗ Tâm Uyên             100%
-4    3123411215   Trịnh Tâm Như              100%
-5    3123411316   Nguyễn Lương Tấn Trung     100%
+STT  MSSV         Họ tên                     Tỷ lệ tham gia	SĐT			Email
+1    3123411014   Nguyễn Hoàng Vân Anh       100%		0909249083		vananhlinh9303@gmail.com
+2    3123411196   Hoàng Kim Ngân             100%		0867836131		hoangkimngan2005@gmail.com
+3    3123411336   Lê Đỗ Tâm Uyên             100%		0765946821		tamuyen2k5@gmail.com
+4    3123411215   Trịnh Tâm Như              100%		0937826706		tnhuu154@gmail.com
