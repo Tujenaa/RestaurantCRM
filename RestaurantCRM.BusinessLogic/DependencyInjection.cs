@@ -12,6 +12,8 @@ public static class DependencyInjection
         services.AddScoped<RestaurantCRM.BusinessLogic.Services.IAdminMonAnService, RestaurantCRM.BusinessLogic.Services.AdminMonAnService>();
         services.AddScoped<RestaurantCRM.BusinessLogic.Services.INhaCungCapService, RestaurantCRM.BusinessLogic.Services.NhaCungCapService>();
         services.AddScoped<RestaurantCRM.BusinessLogic.Services.INguyenLieuService, RestaurantCRM.BusinessLogic.Services.NguyenLieuService>();
+        services.AddScoped<RestaurantCRM.BusinessLogic.Services.IKhoService, RestaurantCRM.BusinessLogic.Services.KhoService>();
+        services.AddScoped<RestaurantCRM.BusinessLogic.Services.IPhieuNhapService, RestaurantCRM.BusinessLogic.Services.PhieuNhapService>();
         return services;
     }
 }

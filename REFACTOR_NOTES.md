@@ -234,6 +234,27 @@ Anonymous `{ Message }` dùng chung record `ThongBaoKetQua`.
 | `AdminNguyenLieuController.DeleteNguyenLieu` | `INguyenLieuService.XoaAsync` (anonymous `{ Message }` → `ThongBaoKetQua`) |
 | `AdminNguyenLieuController.TrangThaiHopLe` (static) | `NguyenLieuService.TrangThaiHopLe` (static) |
 
+### 5.5 Kho / PhieuNhap — `IKhoService` / `KhoService`, `IPhieuNhapService` / `PhieuNhapService` (`Services/Kho/`)
+
+`KhoService` (trước là static class trong `API/Services`) chuyển thành `partial class KhoService : IKhoService`:
+- Hàm thuần **giữ `public static`**: `GiaVonNguyenLieu`, `GiaVonMon`, `TinhSoSuatKhaDung`, `TaoMaChungTu`, `TaoMaLichSu` (private).
+- **`private static int _demMa` + `Interlocked.Increment` giữ nguyên static** (dùng chung toàn ứng dụng như cũ).
+- Hàm truy cập CSDL thành instance, thân hàm nguyên văn, chỉ bỏ tham số `IRestaurantService s` (dùng trường `_service` — cùng instance scoped, nên cùng DbContext/transaction với service gọi):
+  `TimMaNhanVienAsync`, `KhoaHoaDonAsync`, `KhoaVaDocAsync`, `GhiAsync`, `XuatChoHoaDonAsync`, `HoanTheoHoaDonAsync`, `NhapAsync`, `KiemKeAsync`. Thứ tự khóa theo mã tăng dần không đổi.
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `AdminKhoController.GetTonKho` | `IKhoService.DanhSachTonKhoAsync` (anonymous trong `Select` EF → `TonKhoDto`, MemberInit, cùng thứ tự cột) |
+| `AdminKhoController.KiemKe` | `IKhoService.LapPhieuKiemKeAsync` (`List<object>` giữ nguyên, phần tử → `KiemKeDongKetQua`; body → `KiemKeKetQua`) |
+| `AdminKhoController.TheKho` | `IKhoService.TheKhoAsync` (→ `TheKhoDto`, `TheKhoDongDto`) |
+| `AdminKhoController.DoiSoat` | `IKhoService.DoiSoatAsync` (truy vấn giữ nguyên anonymous vì có `.Where` sau `.Select`; đổi sang `DoiSoatDongDto` sau `ToListAsync`) |
+| `AdminKhoController.SoLuongToiDa` (const) | `KhoService.SoLuongToiDa` (const, file `KhoService.ManHinhKho.cs`) |
+| `AdminPhieuNhapController.GetAll` | `IPhieuNhapService.DanhSachAsync` (→ `PhieuNhapDto`) |
+| `AdminPhieuNhapController.GetById` | `IPhieuNhapService.ChiTietAsync` (→ `PhieuNhapChiTietDto`, `ChiTiet` vẫn là `IEnumerable` lười `OrderBy().Select()`) |
+| `AdminPhieuNhapController.Create` | `IPhieuNhapService.LapPhieuAsync` → `Created`; controller giữ `CreatedAtAction(nameof(GetById), ...)` |
+
+Tạm thời (đến module HoaDon): `HoaDonController`, `AdminHoaDonController` được inject `IKhoService` thay cho lời gọi static `KhoService.X(_service, ...)`.
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_

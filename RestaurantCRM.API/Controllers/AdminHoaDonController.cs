@@ -11,10 +11,12 @@ namespace RestaurantCRM.API.Controllers
     public class AdminHoaDonController : ControllerBase
     {
         private readonly RestaurantCRM.BusinessLogic.Services.IRestaurantService _service;
+        private readonly RestaurantCRM.BusinessLogic.Services.IKhoService _khoService;
 
-        public AdminHoaDonController(RestaurantCRM.BusinessLogic.Services.IRestaurantService service)
+        public AdminHoaDonController(RestaurantCRM.BusinessLogic.Services.IRestaurantService service, RestaurantCRM.BusinessLogic.Services.IKhoService khoService)
         {
             _service = service;
+            _khoService = khoService;
         }
 
         // GET: api/AdminHoaDon - Lấy toàn bộ danh sách đơn hàng
@@ -180,7 +182,7 @@ namespace RestaurantCRM.API.Controllers
                 }
             }
 
-            string? maNhanVienXuLy = await RestaurantCRM.BusinessLogic.Services.KhoService.TimMaNhanVienAsync(_service, request.MaNhanVien);
+            string? maNhanVienXuLy = await _khoService.TimMaNhanVienAsync(request.MaNhanVien);
             if (!string.IsNullOrEmpty(request.MaNhanVien) && maNhanVienXuLy == null)
             {
                 return BadRequest($"Không tìm thấy nhân viên '{request.MaNhanVien}'.");
@@ -189,7 +191,7 @@ namespace RestaurantCRM.API.Controllers
             using var transaction = await _service.BeginTransactionAsync();
 
             // Khóa đơn rồi so trạng thái mới nhất trong CSDL: 2 người cùng xử lý 1 đơn thì người sau phải tải lại
-            var trangThaiMoiNhat = await RestaurantCRM.BusinessLogic.Services.KhoService.KhoaHoaDonAsync(_service, id);
+            var trangThaiMoiNhat = await _khoService.KhoaHoaDonAsync(id);
             if (NormalizeStatus(trangThaiMoiNhat) != curNorm)
             {
                 await transaction.RollbackAsync();
@@ -205,7 +207,7 @@ namespace RestaurantCRM.API.Controllers
                 bool chuaCheBien = curNorm == "Pending" || curNorm == "Confirmed";
                 if (chuaCheBien || request.HoanKho == true)
                 {
-                    await RestaurantCRM.BusinessLogic.Services.KhoService.HoanTheoHoaDonAsync(_service, id, maNhanVienXuLy,
+                    await _khoService.HoanTheoHoaDonAsync(id, maNhanVienXuLy,
                         $"Hoàn kho do hủy hóa đơn {id} (trạng thái trước khi hủy: {curNorm})");
                     ghiChuKho = "đã hoàn nguyên liệu về kho";
                 }

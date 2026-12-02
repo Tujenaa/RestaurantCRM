@@ -14,11 +14,13 @@ namespace RestaurantCRM.API.Controllers
     public class HoaDonController : ControllerBase
     {
         private readonly RestaurantCRM.BusinessLogic.Services.IRestaurantService _service;
+        private readonly RestaurantCRM.BusinessLogic.Services.IKhoService _khoService;
         private readonly ILogger<HoaDonController> _logger;
 
-        public HoaDonController(RestaurantCRM.BusinessLogic.Services.IRestaurantService service, ILogger<HoaDonController> logger)
+        public HoaDonController(RestaurantCRM.BusinessLogic.Services.IRestaurantService service, RestaurantCRM.BusinessLogic.Services.IKhoService khoService, ILogger<HoaDonController> logger)
         {
             _service = service;
+            _khoService = khoService;
             _logger = logger;
         }
 
@@ -632,7 +634,7 @@ namespace RestaurantCRM.API.Controllers
             string? resolvedMaNhanVien = null;
             if (!string.IsNullOrEmpty(request.MaNhanVien))
             {
-                resolvedMaNhanVien = await RestaurantCRM.BusinessLogic.Services.KhoService.TimMaNhanVienAsync(_service, request.MaNhanVien);
+                resolvedMaNhanVien = await _khoService.TimMaNhanVienAsync(request.MaNhanVien);
                 if (resolvedMaNhanVien == null)
                 {
                     return BadRequest($"Tài khoản nhân viên '{request.MaNhanVien}' không tồn tại hoặc đã bị khóa.");
@@ -696,7 +698,7 @@ namespace RestaurantCRM.API.Controllers
 
                 // Bước 1-3: Xuất kho qua KhoService: khóa từng nguyên liệu (mã tăng dần), kiểm tra đủ tồn,
                 // trừ tồn và ghi sổ kho XUAT_BAN. Thiếu thì rollback toàn bộ.
-                var xuatKho = await RestaurantCRM.BusinessLogic.Services.KhoService.XuatChoHoaDonAsync(_service, maHoaDon, pt.CanDung, resolvedMaNhanVien);
+                var xuatKho = await _khoService.XuatChoHoaDonAsync(maHoaDon, pt.CanDung, resolvedMaNhanVien);
                 if (xuatKho.Loi != null)
                 {
                     await transaction.RollbackAsync();
@@ -919,7 +921,7 @@ namespace RestaurantCRM.API.Controllers
             try
             {
                 // Khóa đơn rồi đọc lại trạng thái mới nhất: nhân viên có thể vừa xác nhận đơn, hoặc khách bấm hủy 2 lần
-                var trangThaiMoiNhat = await RestaurantCRM.BusinessLogic.Services.KhoService.KhoaHoaDonAsync(_service, id);
+                var trangThaiMoiNhat = await _khoService.KhoaHoaDonAsync(id);
                 if (trangThaiMoiNhat != "Pending")
                 {
                     await transaction.RollbackAsync();
@@ -927,7 +929,7 @@ namespace RestaurantCRM.API.Controllers
                 }
 
                 // Hoàn kho theo sổ kho: cộng lại đúng số đã xuất cho đơn này
-                await RestaurantCRM.BusinessLogic.Services.KhoService.HoanTheoHoaDonAsync(_service, id, null, $"Hoàn kho do khách tự hủy đơn {id}");
+                await _khoService.HoanTheoHoaDonAsync(id, null, $"Hoàn kho do khách tự hủy đơn {id}");
                 hoaDon.TrangThai = "Cancelled";
 
                 // Đồng bộ trạng thái thanh toán khi hủy đơn (Pending -> Failed, Paid -> Refunded theo CK_THANH_TOAN_trangThai)
