@@ -481,3 +481,19 @@ Biến static dùng chung toàn ứng dụng giữ nguyên static: `KhoService._
 | Controller | Không còn `Query<`, `using Microsoft.EntityFrameworkCore`, `IRestaurantService` hay LINQ trong `RestaurantCRM.API/Controllers`. |
 
 Các luồng được chụp: KiemTraGioHang (giỏ rỗng, mã sai, SL 0/1000, ngừng bán, hết NL, dùng chung NL), TinhTienGioHang (có/không voucher, KM theo món/loại, hết suất, voucher sai/hết hạn/chưa đạt tối thiểu, mã tầng 1), tạo đơn nhân viên & khách, thiếu nguyên liệu, voucher sai/hết hạn/hết lượt, lệch `TongThanhToanDuKien` (409), không token (401), khách bị khóa; hủy đơn của khách; cập nhật trạng thái đi tới/đi lùi/hủy có & không hoàn kho; nhập kho, kiểm kê; CRUD khuyến mãi & voucher; gửi/sửa đánh giá, trả lời/ẩn/xử lý; trả lời khảo sát, hồ sơ sở thích; thống kê theo tháng/quý/dashboard; danh mục món, loại món, nhà cung cấp, nguyên liệu, khách hàng, nhân viên, vai trò; backup (chỉ các nhánh không ghi file).
+
+## 9. Sắp xếp lại cấu trúc thư mục (sau refactor)
+
+Chỉ di chuyển/đổi tên file, namespace, `using`, `<Compile Include>`, đường dẫn view. Không đổi logic, API, SQL, giao diện. Sơ đồ 8.1 ở trên là trạng thái ngay sau refactor; vị trí mới như sau.
+
+| Bước | Thay đổi |
+|---|---|
+| 0 – .gitignore | Mẫu `Backup*/` (dành cho thư mục backup của Visual Studio) đã chặn luôn `BusinessLogic/Services/Backup/` nên `BackupService.cs` chưa từng được commit (clone về build lỗi). Đã đổi thành `/Backup*/` (chỉ ở gốc repo), thêm `Database/Backups/`, và commit file (`8330b02`, `98217c9`). Rà lại: không còn file mã nguồn nào bị bỏ qua; clone sạch build 0 lỗi. |
+| 1 – BusinessLogic | `Services/IRestaurantService.cs` → `Abstractions/IRestaurantService.cs` (namespace `RestaurantCRM.BusinessLogic.Abstractions`). `Services/CodeGenerator.cs` → `Helpers/CodeGenerator.cs` (namespace `RestaurantCRM.BusinessLogic.Helpers`). Thêm `using` tương ứng; các lời gọi viết đầy đủ `RestaurantCRM.BusinessLogic.Services.CodeGenerator.X` đổi thành `...Helpers.CodeGenerator.X`. Service nghiệp vụ giữ namespace `RestaurantCRM.BusinessLogic.Services` (mục 4). |
+| 2 – App | `DTOs/{KhachHang,KhaoSat,PhanHoi}` → `Models/{KhachHang,KhaoSat,PhanHoi}` (namespace `RestaurantCRM.AdminApp.Models.<Thư mục>`); `DTOs/PhanHoi/PhanHoi.cs` → `Models/PhanHoi/PhanHoiDto.cs`. Tên file theo class chính: `Services/PhanHoi.cs` → `PhanHoiService.cs`, `Helpers/TokenHelper.cs` → `UserSession.cs`, `Controls/UcCurrentMembersTable.cs` → `UcTopList.cs`, `UcGrowthChart.cs` → `UcLineChart.cs`, `UcRightPanel.cs` → `UcActivityFeed.cs`, `Pagekit.cs` → `PageKit.cs`, và các dialog `KhachHangDialog`, `KhachHangChiTietDialog`, `CauHoiKhaoSatDialog`, `KhaoSatDialog`, `KhaoSatXemTruocDialog`, `TuyChonCauHoiDialog` (trước viết thường lẫn lộn). Giữ tên các file gom nhiều class không có class trùng tên: `BaoCaoUi.cs`, `DetailKit.cs`, `Dialogkit.cs`, `Skins/ContainerSkins.cs`, `Models/KhuyenMaiDto.cs`, `Models/NhanVienVaiTroModels.cs`, `Models/SoKhoDto.cs`. |
+| 3 – Web | `Shared/_Layout`, `_Header`, `_Footer`, `_ValidationScriptsPartial` → `Views/Shared/`; `Shared/_ViewImports.cshtml` giống hệt `Views/_ViewImports.cshtml` nên bỏ. Đường dẫn `"/Shared/X.cshtml"` → `"~/Views/Shared/X.cshtml"` (19 `Layout`, 5 `<partial>`). `DTOs/KhaoSatDto.cs` → `Models/KhaoSatDto.cs` (namespace `RestaurantCRM.Web.Models`). |
+
+Kiểm chứng:
+- Build DataAccess / BusinessLogic / API / Web: 0 lỗi, warning giữ nguyên (21 / 21 / 21 / 0).
+- App build bằng MSBuild: 0 lỗi, 2 × CS1998 như cũ.
+- HTML của 7 trang Web (`/`, `/Menu`, `/Menu/ChiTiet/MA002`, `/GioHang`, `/TaiKhoan/DangNhap`, và `/DonHang`, `/PhanHoi` khi đã đăng nhập khách mẫu) giống hệt trước/sau, chỉ khác giá trị `__RequestVerificationToken`.

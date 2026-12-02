@@ -13,3 +13,37 @@ STT  MSSV         Họ tên                     Tỷ lệ tham gia	SĐT			Email
 2    3123411196   Hoàng Kim Ngân             100%		0867836131		hoangkimngan2005@gmail.com
 3    3123411336   Lê Đỗ Tâm Uyên             100%		0765946821		tamuyen2k5@gmail.com
 4    3123411215   Trịnh Tâm Như              100%		0937826706		tnhuu154@gmail.com
+
+KIẾN TRÚC
+Solution gồm 5 project, tổ chức theo 3 lớp:
+  - Presentation : RestaurantCRM.App (WinForms .NET 4.7.2 – phần mềm quản lý cho nhân viên)
+                   RestaurantCRM.Web (ASP.NET Core MVC .NET 8 – trang đặt món cho khách hàng)
+                   Controllers của RestaurantCRM.API (ASP.NET Core Web API .NET 8)
+  - Business     : RestaurantCRM.BusinessLogic (.NET 8 – nghiệp vụ, DTO, entity, kết quả KetQua<T>)
+  - Data         : RestaurantCRM.DataAccess (.NET 8 – EF Core, DbContext, repository)
+
+Chiều tham chiếu:
+  RestaurantCRM.API         -> BusinessLogic, DataAccess (DataAccess chỉ dùng trong Program.cs: AddDataAccess, EnsureSchemaPatches)
+  RestaurantCRM.DataAccess  -> BusinessLogic (cài đặt IRepository khai báo trong BusinessLogic/Abstractions)
+  RestaurantCRM.BusinessLogic: không tham chiếu project nào
+  RestaurantCRM.App, RestaurantCRM.Web: không tham chiếu project nào, gọi API qua HTTP (http://localhost:5275)
+
+Thư mục chính:
+  RestaurantCRM.API/            Controllers/ (controller mỏng, gọi service), Helpers/ (JWT, ánh xạ KetQua -> HTTP), Program.cs
+  RestaurantCRM.BusinessLogic/  Abstractions/ (IRepository, IAppTransaction, IRestaurantService)
+                                Common/ (KetQua<T>), DTOs/ (+ DTOs/Responses/), Helpers/ (CodeGenerator, PasswordVerifier...)
+                                Models/ (entity), Services/<Module>/ (service nghiệp vụ), DependencyInjection.cs
+  RestaurantCRM.DataAccess/     Data/ (RestaurantCrmContext), Repositories/ (EfRepository), SchemaPatches.cs, DependencyInjection.cs
+  RestaurantCRM.App/            Forms/<Module>/, Controls/, Services/ (gọi API), Models/ (DTO), Helpers/, Config/ApiConfig.cs
+  RestaurantCRM.Web/            Controllers/, Services/ (gọi API), Models/ (ViewModel, DTO), Helpers/,
+                                Views/<Controller>/, Views/Shared/ (_Layout, _Header, _Footer, partial), wwwroot/
+  Database/                     RestaurantCRM.sql (tạo CSDL), SampleData.sql (dữ liệu mẫu), script sao lưu
+
+Cách chạy (theo thứ tự):
+  1. Tạo CSDL trên SQL Server (.\SQLEXPRESS): chạy Database/RestaurantCRM.sql, sau đó Database/SampleData.sql.
+     Chuỗi kết nối ở RestaurantCRM.API/appsettings.json (ConnectionStrings:DefaultConnection).
+  2. Chạy RestaurantCRM.API (profile "http", cổng 5275).
+  3. Chạy RestaurantCRM.Web (profile "http", cổng 5134) và/hoặc RestaurantCRM.App.
+     Địa chỉ API: Web lấy ở appsettings.json (Api:BaseUrl), App lấy ở Config/ApiConfig.cs
+     (có thể đổi bằng biến môi trường RESTAURANTCRM_API_URL).
+  Tài khoản mẫu (nhân viên và khách hàng) trong SampleData.sql dùng mật khẩu 123456.
