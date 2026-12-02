@@ -17,6 +17,34 @@ namespace RestaurantCRM.AdminApp.Helpers
     /// </summary>
     public static class UiStyler
     {
+        /// <summary>
+        /// Thu form lại cho vừa vùng làm việc của màn hình (đã trừ Taskbar) và căn giữa theo form cha.
+        /// Gọi trong OnLoad / Load: lúc đó kích thước đã được Windows phóng theo tỉ lệ (125%, 150%...).
+        /// </summary>
+        public static void FitToScreen(Form form, int margin = 12)
+        {
+            if (form == null || form.WindowState != FormWindowState.Normal) return;
+            Control anchor = (Control)form.Owner ?? form;
+            Rectangle wa = Screen.FromControl(anchor).WorkingArea;
+            int maxW = Math.Max(200, wa.Width - margin * 2), maxH = Math.Max(200, wa.Height - margin * 2);
+
+            // MinimumSize lớn hơn màn hình sẽ chặn việc thu nhỏ -> hạ xuống
+            var min = form.MinimumSize;
+            if (min.Width > maxW || min.Height > maxH)
+                form.MinimumSize = new Size(Math.Min(min.Width, maxW), Math.Min(min.Height, maxH));
+
+            if (form.Width > maxW || form.Height > maxH)
+                form.Size = new Size(Math.Min(form.Width, maxW), Math.Min(form.Height, maxH));
+
+            var center = form.Owner != null
+                ? new Point(form.Owner.Left + form.Owner.Width / 2, form.Owner.Top + form.Owner.Height / 2)
+                : new Point(wa.Left + wa.Width / 2, wa.Top + wa.Height / 2);
+            int x = Math.Max(wa.Left + margin, Math.Min(center.X - form.Width / 2, wa.Right - margin - form.Width));
+            int y = Math.Max(wa.Top + margin, Math.Min(center.Y - form.Height / 2, wa.Bottom - margin - form.Height));
+            form.StartPosition = FormStartPosition.Manual;
+            form.Location = new Point(x, y);
+        }
+
         /// <summary>Bật DoubleBuffered (thuộc tính protected) cho control, ví dụ DataGridView, để cuộn không nháy.</summary>
         public static void EnableDoubleBuffered(Control control)
         {

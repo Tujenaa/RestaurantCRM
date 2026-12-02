@@ -79,6 +79,8 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             SetupContextMenu();
 
             // Bố cục hiện đại thống nhất (giữ nguyên toàn bộ control & sự kiện của Designer)
+            // Màu chip số liệu theo bảng màu chung
+            lblTongSo.Tag = ThemeManager.Ink2; lblDangNhap.Tag = ThemeManager.Green; lblNgungNhap.Tag = ThemeManager.Red;
             PageKit.BuildListPage(this, new ListPageSpec
             {
                 Title = lblTieuDe,
@@ -86,6 +88,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 HeaderActions = new Control[] { btnLamMoi },
                 PrimaryActions = new[] { btnThem },
                 KpiLabels = new[] { lblTongSo, lblDangNhap, lblNgungNhap },
+                KpiCompact = true,
                 Search = txtTimKiem,
                 SearchPlaceholder = "Tìm theo mã, tên nguyên liệu, ĐVT...",
                 SearchScopes = _scopes,
@@ -146,9 +149,9 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             int dangNhap = _allNguyenLieu.Count(x => x.IsActive);
             int ngungNhap = tongSo - dangNhap;
 
-            lblTongSo.Text = $"Tổng số: {tongSo} nguyên liệu";
-            lblDangNhap.Text = $"Đang nhập: {dangNhap} loại";
-            lblNgungNhap.Text = $"Ngừng nhập: {ngungNhap} loại";
+            lblTongSo.Text = $"Tổng: {tongSo} nguyên liệu";
+            lblDangNhap.Text = $"Đang nhập: {dangNhap}";
+            lblNgungNhap.Text = $"Ngừng nhập: {ngungNhap}";
         }
 
         private void PopulateUnitFilter()

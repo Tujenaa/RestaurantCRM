@@ -829,6 +829,22 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
         public Color Back;
         public bool Bold;
         public bool IsMoney;
+        public string Sub;                 // dòng phụ nhỏ dưới chữ chính (tùy chọn)
+        public string TipLabel, TipText;   // tooltip riêng khi rê chuột (tùy chọn)
+
+        /// <summary>Ô doanh thu quý: số gọn trên bảng, rê chuột xem số tiền đủ + số phần bán.</summary>
+        public static BcCell Q(double revenue, int qty, string quarterName)
+        {
+            bool zero = Math.Abs(revenue) < 0.5;
+            return new BcCell
+            {
+                Text = zero ? "—" : BcTheme.MoneyCompact(revenue),
+                Fore = zero ? BcTheme.Zero : (Color?)null,
+                IsMoney = true,
+                TipLabel = quarterName + " · " + qty.ToString(BcTheme.Num) + " phần",
+                TipText = zero ? "0 đ" : BcTheme.Money(revenue)
+            };
+        }
 
         public static BcCell T(string text, Color? fore = null, bool bold = false)
         {
@@ -1028,6 +1044,15 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
                 ? _cols[colIdx].Header
                 : (rowName + " · " + _cols[colIdx].Header);
 
+            // Ô có tooltip riêng (vd. ô doanh thu quý): luôn hiện khi rê chuột
+            if (!string.IsNullOrEmpty(cell.TipText))
+            {
+                string tl = cell.TipLabel ?? _cols[colIdx].Header;
+                label = string.IsNullOrEmpty(rowName) || rowName == fullText ? tl : rowName + " · " + tl;
+                fullText = cell.TipText;
+                return true;
+            }
+
             switch (cell.Kind)
             {
                 case BcCellKind.Rank:
@@ -1147,6 +1172,18 @@ namespace RestaurantCRM.AdminApp.Controls.BaoCao
                     break;
                 }
                 default:
+                    if (!string.IsNullOrEmpty(cell.Sub))
+                    {
+                        // 2 dòng: chữ chính + dòng phụ nhỏ (vd. tên món + mã món)
+                        var fMain = (cell.Bold || total) ? CellBold : CellFont;
+                        var fSub = BcTheme.F(7.5F);
+                        int hMain = fMain.Height, hSub = fSub.Height;
+                        int top = r.Y + (r.Height - hMain - hSub) / 2;
+                        var align = (right ? TextFormatFlags.Right : TextFormatFlags.Left) | TextFormatFlags.EndEllipsis | TextFormatFlags.Top;
+                        BcTheme.DrawText(g, cell.Text, fMain, new Rectangle(r.X, top, r.Width, hMain), cell.Fore ?? BcTheme.Text, align);
+                        BcTheme.DrawText(g, cell.Sub, fSub, new Rectangle(r.X, top + hMain, r.Width, hSub), BcTheme.Muted, align);
+                        break;
+                    }
                     BcTheme.DrawText(g, cell.Text, (cell.Bold || total) ? CellBold : CellFont, r, cell.Fore ?? BcTheme.Text,
                         (right ? TextFormatFlags.Right : TextFormatFlags.Left) | TextFormatFlags.EndEllipsis);
                     break;

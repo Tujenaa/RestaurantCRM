@@ -63,6 +63,9 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
 
             InitFormLayout();
             LoadVouchersAsync();
+
+            // Vừa màn hình: không tràn xuống Taskbar trên laptop / màn hình phóng to 125–150%
+            Load += (s, e) => UiStyler.FitToScreen(this);
         }
 
         private void InitFormLayout()
@@ -146,26 +149,17 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             fitHeaderText();
 
             // ── 2. Thẻ KPI Thống kê voucher của chương trình ─────────────
-            var kpis = new TableLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                Height = 96,
-                ColumnCount = 4,
-                RowCount = 1,
-                BackColor = ThemeManager.Bg
-            };
-            kpis.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            for (int i = 0; i < 4; i++) kpis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-
+            // Gọn 1 dòng chip (giống Đơn hàng)
             _lblStatTong = new Label { Text = "0" };
             _lblStatVoucherDon = new Label { Text = "0" };
             _lblStatVoucherLoai = new Label { Text = "0" };
             _lblStatVoucherMon = new Label { Text = "0" };
 
-            kpis.Controls.Add(new KpiTile(_lblStatTong, "Tổng Voucher CT", ThemeManager.Primary) { Dock = DockStyle.Fill }, 0, 0);
-            kpis.Controls.Add(new KpiTile(_lblStatVoucherDon, "Voucher toàn đơn", ThemeManager.Violet) { Dock = DockStyle.Fill }, 1, 0);
-            kpis.Controls.Add(new KpiTile(_lblStatVoucherLoai, "Voucher theo loại món", ThemeManager.Amber) { Dock = DockStyle.Fill }, 2, 0);
-            kpis.Controls.Add(new KpiTile(_lblStatVoucherMon, "Voucher theo món ăn", ThemeManager.Green) { Dock = DockStyle.Fill }, 3, 0);
+            var kpis = KpiStrip.Create(
+                new KpiChip(_lblStatTong, "Tổng voucher CT", ThemeManager.Primary),
+                new KpiChip(_lblStatVoucherDon, "Toàn đơn", ThemeManager.Violet),
+                new KpiChip(_lblStatVoucherLoai, "Theo loại món", ThemeManager.Amber),
+                new KpiChip(_lblStatVoucherMon, "Theo món ăn", ThemeManager.Green));
 
             // ── 3. Khung Card chứa 3 Tab Voucher ─────────────────────────
             var card = PageKit.NewCard();

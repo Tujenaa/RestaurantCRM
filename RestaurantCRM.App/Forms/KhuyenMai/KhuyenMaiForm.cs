@@ -114,26 +114,17 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             actions.SizeChanged += (s, e) => lblSub.Width = Math.Max(120, actions.Left - lblSub.Left - 16);
 
             // ── 2. Thẻ KPI Thống kê ──────────────────────────────────────
-            var kpis = new TableLayoutPanel
-            {
-                Dock = DockStyle.Top,
-                Height = 96,
-                ColumnCount = 4,
-                RowCount = 1,
-                BackColor = ThemeManager.Bg
-            };
-            kpis.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            for (int i = 0; i < 4; i++) kpis.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-
+            // Gọn 1 dòng chip (giống Đơn hàng)
             _lblStatTongCT = new Label { Text = "0" };
             _lblStatDangApDung = new Label { Text = "0" };
             _lblStatChuaDienRa = new Label { Text = "0" };
             _lblStatTongVoucher = new Label { Text = "0" };
 
-            kpis.Controls.Add(new KpiTile(_lblStatTongCT, "Tổng chương trình", ThemeManager.Primary) { Dock = DockStyle.Fill }, 0, 0);
-            kpis.Controls.Add(new KpiTile(_lblStatDangApDung, "Đang áp dụng", ThemeManager.Green) { Dock = DockStyle.Fill }, 1, 0);
-            kpis.Controls.Add(new KpiTile(_lblStatChuaDienRa, "Chưa diễn ra", ThemeManager.Amber) { Dock = DockStyle.Fill }, 2, 0);
-            kpis.Controls.Add(new KpiTile(_lblStatTongVoucher, "Tổng số Voucher", ThemeManager.Violet) { Dock = DockStyle.Fill }, 3, 0);
+            var kpis = KpiStrip.Create(
+                new KpiChip(_lblStatTongCT, "Tổng chương trình", ThemeManager.Primary),
+                new KpiChip(_lblStatDangApDung, "Đang áp dụng", ThemeManager.Green),
+                new KpiChip(_lblStatChuaDienRa, "Chưa diễn ra", ThemeManager.Amber),
+                new KpiChip(_lblStatTongVoucher, "Tổng số voucher", ThemeManager.Violet));
 
             // ── 3. Khung Card chứa Danh sách chương trình khuyến mãi ─────
             var card = PageKit.NewCard();

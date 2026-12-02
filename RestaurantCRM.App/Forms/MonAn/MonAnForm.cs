@@ -76,7 +76,8 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
                 Subtitle = lblPhuDe,
                 HeaderActions = new Control[] { btnLamMoi, btnLoaiMon },
                 PrimaryActions = new[] { btnThem },
-                KpiHost = pnlKpis,
+                KpiHost = _kpiStrip,
+                KpiCompact = true,
                 Search = txtTimKiem,
                 SearchPlaceholder = "Tìm theo tên món...",
                 SearchScopes = _scopes,
@@ -112,34 +113,25 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
             };
         }
 
+        // Hàng số liệu gọn 1 dòng chip (thay cho 4 thẻ cao trong pnlKpis)
+        private FlowLayoutPanel _kpiStrip;
+
         private void SetupKpiCards()
         {
             pnlKpis.Controls.Clear();
-
-            // Card 1: Tổng thực đơn
-            var card1 = CreateKpiCard("", "TỔNG THỰC ĐƠN", "0 món", "Món ăn trong hệ thống", ThemeManager.Ink, out lblKpiTongMon);
-            pnlKpis.Controls.Add(card1, 0, 0);
-
-            // Card 2: Đang kinh doanh
-            var card2 = CreateKpiCard("", "ĐANG KINH DOANH", "0 món", "Sẵn sàng phục vụ khách", Color.FromArgb(5, 150, 105), out lblKpiKinhDoanh);
-            pnlKpis.Controls.Add(card2, 1, 0);
-
-            // Card 3: Hết hàng
-            var card3 = CreateKpiCard("", "HẾT NGUYÊN LIỆU", "0 món", "Khả dụng = 0 suất", Color.FromArgb(217, 119, 6), out lblKpiHetHang);
-            pnlKpis.Controls.Add(card3, 2, 0);
-
-            // Card 4: Ngừng kinh doanh
-            var card4 = CreateKpiCard("", "NGỪNG KINH DOANH", "0 món", "Đã tạm dừng trên menu", Color.FromArgb(220, 38, 38), out lblKpiNgungKD);
-            pnlKpis.Controls.Add(card4, 3, 0);
+            _kpiStrip = KpiStrip.Create(
+                CreateKpiChip("Tổng thực đơn", "0 món", ThemeManager.Ink2, out lblKpiTongMon),
+                CreateKpiChip("Đang kinh doanh", "0 món", ThemeManager.Green, out lblKpiKinhDoanh),
+                CreateKpiChip("Hết nguyên liệu", "0 món", ThemeManager.Amber, out lblKpiHetHang),
+                CreateKpiChip("Ngừng kinh doanh", "0 món", ThemeManager.Red, out lblKpiNgungKD));
         }
 
-        private Panel CreateKpiCard(string icon, string title, string initialValue, string sub, Color valueColor, out Label lblValueRef)
+        private Control CreateKpiChip(string title, string initialValue, Color accent, out Label lblValueRef)
         {
-            // Nhãn giá trị ẩn: code cũ vẫn gán .Text như trước, thẻ KPI tự cập nhật theo
+            // Nhãn giá trị ẩn: code cũ vẫn gán .Text như trước, chip tự cập nhật theo
             var lblValue = new Label { Text = initialValue };
             lblValueRef = lblValue;
-            Color accent = valueColor == ThemeManager.Ink ? ThemeManager.Primary : UiStyler.Remap(valueColor);
-            return new KpiTile(lblValue, title, accent) { Dock = DockStyle.Fill };
+            return new KpiChip(lblValue, title, accent);
         }
 
         private void SetupSearchAndFilter()

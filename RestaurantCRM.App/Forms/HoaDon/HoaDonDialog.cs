@@ -55,21 +55,7 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
         /// </summary>
         protected override void OnLoad(EventArgs e) {
             base.OnLoad(e);
-            var screen = Screen.FromControl(Owner as Control ?? this);
-            Rectangle wa = screen.WorkingArea;   // đã trừ Taskbar
-            int margin = 12;
-            int maxW = wa.Width - margin * 2, maxH = wa.Height - margin * 2;
-            if (Width > maxW || Height > maxH) {
-                Size = new Size(Math.Min(Width, maxW), Math.Min(Height, maxH));
-            }
-            // Căn giữa theo form cha nhưng luôn nằm trọn trong vùng làm việc
-            var center = Owner != null
-                ? new Point(Owner.Left + Owner.Width / 2, Owner.Top + Owner.Height / 2)
-                : new Point(wa.Left + wa.Width / 2, wa.Top + wa.Height / 2);
-            int x = Math.Max(wa.Left + margin, Math.Min(center.X - Width / 2, wa.Right - margin - Width));
-            int y = Math.Max(wa.Top + margin, Math.Min(center.Y - Height / 2, wa.Bottom - margin - Height));
-            StartPosition = FormStartPosition.Manual;
-            Location = new Point(x, y);
+            UiStyler.FitToScreen(this);
         }
 
         private void BuildLayout() {

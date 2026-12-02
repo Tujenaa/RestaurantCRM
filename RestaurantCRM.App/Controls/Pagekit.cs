@@ -36,7 +36,7 @@ namespace RestaurantCRM.AdminApp.Controls
         public ISearchScopes SearchScopes;   // lựa chọn "Tìm theo" (nút nhỏ đầu ô tìm kiếm)
         public bool SideFullHeight;          // khối bên phải cao từ dưới tiêu đề tới đáy (hàng KPI chỉ nằm bên trái)
         public int KpiSlots;                 // > số ô KPI: mỗi ô rộng = bề ngang trang / KpiSlots, xếp sát trái
-        public bool KpiCompact;              // true: KPI thành 1 dòng chip nhỏ (tiết kiệm chiều cao) thay vì thẻ 96px
+        public bool KpiCompact;              // true: KPI thành 1 dòng chip nhỏ (KpiChip/KpiStrip) thay vì thẻ 96px
     }
 
     /// <summary>
@@ -144,31 +144,9 @@ namespace RestaurantCRM.AdminApp.Controls
             if (spec.KpiCompact && spec.KpiLabels != null && spec.KpiLabels.Length > 0)
             {
                 // Một dòng chip nhỏ: "Tổng: 120 · Chờ xử lý: 5 ..." – nhãn gốc giữ nguyên nên code cập nhật .Text vẫn chạy
-                var strip = new FlowLayoutPanel
-                {
-                    Dock = DockStyle.Top,
-                    Height = 34,
-                    FlowDirection = FlowDirection.LeftToRight,
-                    WrapContents = false,
-                    BackColor = ThemeManager.Bg,
-                    Padding = new Padding(2, 2, 0, 6),
-                    Margin = new Padding(0)
-                };
-                foreach (var l in spec.KpiLabels)
-                {
-                    Color fg = l.Tag is Color ? (Color)l.Tag : l.ForeColor;
-                    if (fg.ToArgb() == SystemColors.ControlText.ToArgb() || fg.ToArgb() == Color.Black.ToArgb()) fg = ThemeManager.Ink2;
-                    l.AutoSize = true;
-                    l.UseMnemonic = false;
-                    l.Font = new Font(ThemeManager.FontFamily, 8.5F, FontStyle.Bold);
-                    l.ForeColor = fg;
-                    l.BackColor = ThemeManager.SoftFor(fg);
-                    l.Padding = new Padding(10, 4, 10, 4);
-                    l.Margin = new Padding(0, 0, 8, 0);
-                    l.Dock = DockStyle.None;
-                    strip.Controls.Add(l);
-                }
-                kpiRow = strip;
+                var chips = new Control[spec.KpiLabels.Length];
+                for (int i = 0; i < chips.Length; i++) chips[i] = new KpiChip(spec.KpiLabels[i]);
+                kpiRow = KpiStrip.Create(chips);
             }
             else if (spec.KpiLabels != null && spec.KpiLabels.Length > 0)
             {
@@ -196,6 +174,13 @@ namespace RestaurantCRM.AdminApp.Controls
                     form.Resize += (s, e) => fitKpi();
                 }
                 kpiRow = tl;
+            }
+            else if (spec.KpiHost != null && spec.KpiCompact)
+            {
+                // Khối chip có sẵn (KpiStrip): giữ nguyên chiều cao gọn
+                spec.KpiHost.Dock = DockStyle.Top;
+                if (spec.KpiHost.Height > KpiStrip.Height) spec.KpiHost.Height = KpiStrip.Height;
+                kpiRow = spec.KpiHost;
             }
             else if (spec.KpiHost != null)
             {

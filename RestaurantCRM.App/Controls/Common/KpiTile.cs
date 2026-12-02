@@ -49,7 +49,7 @@ namespace RestaurantCRM.AdminApp.Controls
             Invalidate();
         }
 
-        private static Color AutoAccent(string caption)
+        internal static Color AutoAccent(string caption)
         {
             string c = (caption ?? "").ToLowerInvariant();
             if (c.Contains("hủy") || c.Contains("hết") || c.Contains("ngừng")) return ThemeManager.Red;

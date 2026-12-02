@@ -646,7 +646,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             string qName = BcTheme.QuarterNames[qIdx];
 
             // --- Phần trái: Danh sách món ăn xếp hạng theo tổng doanh thu năm ---
-            _cardDishLeft.Subtitle = "Xếp hạng theo tổng doanh thu năm " + year + " · Đơn vị: VNĐ";
+            _cardDishLeft.Subtitle = "Xếp hạng theo tổng doanh thu năm " + year + " · Rê chuột ô quý để xem chi tiết";
 
             var orderedAll = _data.BangMonAn
                 .OrderByDescending(m => m.TongDoanhThu)
@@ -671,14 +671,16 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 .Take(_pagerDish.PageSize)
                 .ToList();
 
+            // Q1–Q4: số gọn, rê chuột xem số tiền đủ + số phần; cột quý đang chọn ở khung Top 5 có dấu "•"
             var cols = new List<BcColumn>
             {
-                new BcColumn("Hạng", false, 0.45f),
-                new BcColumn("Mã món", false, 0.72f),
-                new BcColumn("Tên món", false, 1.85f, true),
-                new BcColumn("SL", true, 0.45f),
-                new BcColumn("Tổng năm", true, 1.28f)
+                new BcColumn("Hạng", false, 0.42f),
+                new BcColumn("Tên món", false, 1.6f, true),
+                new BcColumn("SL", true, 0.42f)
             };
+            for (int q = 0; q < 4; q++)
+                cols.Add(new BcColumn((q == qIdx ? "• Q" : "Q") + (q + 1), true, 0.62f));
+            cols.Add(new BcColumn("Tổng năm", true, 1.05f));
 
             var rows = new List<BcRow>(pageItems.Count);
             for (int i = 0; i < pageItems.Count; i++)
@@ -688,17 +690,24 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                     ? rankMap[m.MaMon]
                     : (_pagerDish.Page - 1) * _pagerDish.PageSize + i + 1;
 
-                rows.Add(new BcRow
+                var nameCell = BcCell.T(BcTheme.Clean(m.TenMon), null, true);
+                nameCell.Sub = m.MaMon;   // mã món nhỏ dưới tên (thay cho cột Mã món)
+
+                var cells = new List<BcCell>
                 {
-                    Cells = new[]
-                    {
-                        BcCell.Rank(rank),
-                        BcCell.T(m.MaMon, BcTheme.Text2),
-                        BcCell.T(BcTheme.Clean(m.TenMon), null, true),
-                        BcCell.T(m.SoLuongNam.ToString(BcTheme.Num), m.SoLuongNam == 0 ? BcTheme.Zero : BcTheme.Text2),
-                        BcCell.M(m.TongDoanhThu, true)
-                    }
-                });
+                    BcCell.Rank(rank),
+                    nameCell,
+                    BcCell.T(m.SoLuongNam.ToString(BcTheme.Num), m.SoLuongNam == 0 ? BcTheme.Zero : BcTheme.Text2)
+                };
+                for (int q = 0; q < 4; q++)
+                {
+                    var qc = BcCell.Q(DishQuarterRevenue(m, q), DishQuarterQty(m, q), BcTheme.QuarterNames[q]);
+                    if (q == qIdx && !qc.Fore.HasValue) qc.Fore = BcTheme.Brand;   // nhấn quý đang chọn
+                    cells.Add(qc);
+                }
+                cells.Add(BcCell.M(m.TongDoanhThu, true));
+
+                rows.Add(new BcRow { Cells = cells.ToArray() });
             }
             _tblDish.SetData(cols, rows);
 

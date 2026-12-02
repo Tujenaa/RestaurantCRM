@@ -80,6 +80,9 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             };
 
             // Bố cục hiện đại thống nhất (giữ nguyên toàn bộ control & sự kiện của Designer)
+            // Màu chip số liệu theo bảng màu chung
+            lblTongMon.Tag = ThemeManager.Ink2; lblDuHang.Tag = ThemeManager.Green;
+            lblSapHet.Tag = ThemeManager.Amber; lblHetHang.Tag = ThemeManager.Red;
             PageKit.BuildListPage(this, new ListPageSpec
             {
                 Title = lblTieuDe,
@@ -87,6 +90,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 HeaderActions = new Control[] { btnLamMoi, _btnKiemKe, btnLapPhieuNhap },
                 PrimaryActions = new[] { btnThemNguyenLieu },
                 KpiLabels = new[] { lblTongMon, lblDuHang, lblSapHet, lblHetHang },
+                KpiCompact = true,
                 Search = txtTimKiem,
                 SearchPlaceholder = "Tìm theo mã, tên nguyên liệu, đơn vị tính...",
                 SearchScopes = _scopes,
@@ -228,10 +232,10 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             int sapHet = _allTonKho.Count(x => MucCanhBao(x) == "SapHet");
             int duHang = _allTonKho.Count(x => MucCanhBao(x) == "DuHang");
 
-            lblTongMon.Text = $"Tổng số: {tongSo} loại NL";
-            lblDuHang.Text = $"Đủ hàng: {duHang} loại";
-            lblSapHet.Text = $"Sắp hết: {sapHet} loại";
-            lblHetHang.Text = $"Đã hết: {hetHang} loại";
+            lblTongMon.Text = $"Tổng: {tongSo} loại NL";
+            lblDuHang.Text = $"Đủ hàng: {duHang}";
+            lblSapHet.Text = $"Sắp hết: {sapHet}";
+            lblHetHang.Text = $"Đã hết: {hetHang}";
         }
 
         /// <summary>HetHang / SapHet / DuHang: lấy từ API; API cũ không trả thì tự tính theo tồn tối thiểu.</summary>
