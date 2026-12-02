@@ -270,6 +270,17 @@ Tạm thời (đến module HoaDon): `HoaDonController`, `AdminHoaDonController`
 | `AdminKhachHangController.CreateKhachHang` / `UpdateKhachHang` / `UpdateStatus` / `DeleteKhachHang` / `DoiMatKhau` | `ThemAsync` / `CapNhatAsync` / `CapNhatTrangThaiAsync` / `XoaAsync` / `DoiMatKhauAsync` |
 | `AdminKhachHangController` hằng số + `ChuanHoa`, `KiemTraDuLieu` (private) | giữ nguyên trong `AdminKhachHangService` |
 
+### 5.7 NhanVien / VaiTro / Auth — `INhanVienService`, `IVaiTroService`, `IAuthService` (`Services/NhanVien/`)
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `AdminNhanVienController.GetNhanViens` | `INhanVienService.DanhSachAsync` |
+| `AdminNhanVienController.CreateNhanVien` | `INhanVienService.ThemAsync` (→ `NhanVienMoiKetQua`; nhánh lỗi FK vẫn ném `DbUpdateException` → 500 như cũ) |
+| `AdminNhanVienController.UpdateNhanVien` / `ChangePassword` / `DeleteNhanVien` | `CapNhatAsync` / `DoiMatKhauAsync` / `KhoaAsync` (MD5 giữ nguyên) |
+| `AdminVaiTroController.GetAvailablePermissions` / `GetVaiTros` | `IVaiTroService.DanhMucQuyenAsync` / `DanhSachAsync` |
+| `AdminVaiTroController.CreateVaiTro` / `UpdateVaiTro` / `DeleteVaiTro` | `IVaiTroService.ThemAsync` (→ `VaiTroMoiKetQua`) / `CapNhatAsync` / `XoaAsync` |
+| `AdminAuthController.Login` | `IAuthService.DangNhapNhanVienAsync(request, taoToken)` — JWT tạo ở API qua delegate, gọi đúng vị trí thuộc tính `token` cũ (→ `DangNhapNhanVienKetQua`, `NhanVienDangNhapDto`) |
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
