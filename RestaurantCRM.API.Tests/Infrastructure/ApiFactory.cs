@@ -37,6 +37,9 @@ public sealed class ApiFactory : IDisposable
         return c;
     }
 
+    /// <summary>Khởi động host (chạy Program, gồm câu SQL bổ sung cột lúc start) nếu chưa chạy.</summary>
+    public void EnsureStarted() => _ = _app.Server;
+
     public HttpClient NhanVien(string ma = "NV01") => Client(VaiTroToken.NhanVien, ma);
     public HttpClient Khach(string ma) => Client(VaiTroToken.KhachHang, ma);
     public HttpClient AnDanh() => Client();

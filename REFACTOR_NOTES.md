@@ -22,6 +22,7 @@ Project `RestaurantCRM.API.Tests` (xUnit + WebApplicationFactory):
   Mảng có phần tử mang khóa ngẫu nhiên (thứ tự theo khóa Guid, vốn không ổn định ngay trên code cũ) được sắp lại theo nội dung trước khi so.
 - Bộ đếm tĩnh `CodeGenerator._lastHoaDonSeq/_lastHoaDonPrefix` được đưa về 0 (reflection, chỉ trong test) trước mỗi luồng để kết quả không phụ thuộc thứ tự chạy.
 - Dữ liệu mẫu có ngày tuyệt đối (CTKM05 hiệu lực 01/10–31/12/2026): snapshot phụ thuộc ngày chạy, phải ghi và so trong cùng ngày (hoặc ghi lại trên code cũ `411b3ae`).
+- **SQL**: `SqlCapture` nghe DiagnosticListener của EF Core, ghi nguyên văn mọi câu SQL theo thứ tự trong từng luồng (`Snapshots/Sql/*.sql`). Bản chuẩn được ghi trên **code cũ** (worktree tại commit baseline `170432e`, `SQL_RECORD=1`) và mọi lần chạy sau phải trùng từng ký tự — kiểm chứng trực tiếp ràng buộc “không đổi câu SQL do EF sinh ra” (878 câu SQL / 21 luồng).
 - `SwaggerExport` xuất `docs/swagger_after.json` và so `paths` + `components` với `swagger_before.json`.
 
 Chạy: `dotnet test RestaurantCRM.API.Tests` (cần SQL Server Express `.\SQLEXPRESS` và `sqlcmd`).

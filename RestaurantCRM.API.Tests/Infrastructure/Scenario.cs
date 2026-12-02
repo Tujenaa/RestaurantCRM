@@ -34,6 +34,9 @@ public sealed class Scenario
         TestDatabase.Recreate();
         ResetStatics();
         _truoc = DbState.Capture();
+        // Khởi động app trước (Program chạy câu SQL bổ sung cột lúc start) rồi mới bắt đầu ghi SQL của luồng
+        api.EnsureStarted();
+        SqlCapture.Start();
     }
 
     public static Scenario Start(ApiFactory api, string name) => new(api, name);
@@ -95,6 +98,8 @@ public sealed class Scenario
     public async Task Verify()
     {
         await Task.Yield();
+        var sql = SqlCapture.Stop();
+        VerifySql(sql);
         var root = new JsonObject
         {
             ["scenario"] = _name,
@@ -124,10 +129,44 @@ public sealed class Scenario
         }
 
         File.WriteAllText(actualFile, actual, new UTF8Encoding(false));
+        Fail(_name, expected, actual, actualFile);
+    }
+
+    /// <summary>
+    /// So nguyên văn các câu SQL EF đã gửi trong luồng (theo đúng thứ tự). Ghi mới khi SNAPSHOT_RECORD=1 hoặc SQL_RECORD=1.
+    /// </summary>
+    private void VerifySql(List<string> sql)
+    {
+        var actual = string.Join("\n;;\n", sql) + "\n";
+        var dir = Path.Combine(TestDatabase.RepoRoot, "RestaurantCRM.API.Tests", "Snapshots", "Sql");
+        Directory.CreateDirectory(dir);
+        var file = Path.Combine(dir, _name + ".sql");
+        var actualFile = Path.Combine(dir, _name + ".actual.sql");
+
+        if (Environment.GetEnvironmentVariable("SNAPSHOT_RECORD") == "1" || Environment.GetEnvironmentVariable("SQL_RECORD") == "1")
+        {
+            File.WriteAllText(file, actual, new UTF8Encoding(false));
+            if (File.Exists(actualFile)) File.Delete(actualFile);
+            return;
+        }
+
+        Assert.True(File.Exists(file), $"Chưa có snapshot SQL {file}. Ghi trên code cũ bằng SQL_RECORD=1.");
+        var expected = File.ReadAllText(file).Replace("\r\n", "\n");
+        if (expected == actual)
+        {
+            if (File.Exists(actualFile)) File.Delete(actualFile);
+            return;
+        }
+        File.WriteAllText(actualFile, actual, new UTF8Encoding(false));
+        Fail(_name + " (SQL)", expected, actual, actualFile);
+    }
+
+    private static void Fail(string name, string expected, string actual, string actualFile)
+    {
         var e = expected.Split('\n');
         var a = actual.Split('\n');
         int i = 0;
         while (i < e.Length && i < a.Length && e[i] == a[i]) i++;
-        Assert.Fail($"Snapshot '{_name}' lệch tại dòng {i + 1}:\n  expected: {(i < e.Length ? e[i] : "<EOF>")}\n  actual:   {(i < a.Length ? a[i] : "<EOF>")}\nXem {actualFile}");
+        Assert.Fail($"Snapshot '{name}' lệch tại dòng {i + 1}:\n  expected: {(i < e.Length ? e[i] : "<EOF>")}\n  actual:   {(i < a.Length ? a[i] : "<EOF>")}\nXem {actualFile}");
     }
 }
