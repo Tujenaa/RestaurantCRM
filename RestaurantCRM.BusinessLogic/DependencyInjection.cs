@@ -8,6 +8,8 @@ public static class DependencyInjection
     public static IServiceCollection AddBusinessLogic(this IServiceCollection services)
     {
         services.AddScoped<RestaurantCRM.BusinessLogic.Services.ILoaiMonService, RestaurantCRM.BusinessLogic.Services.LoaiMonService>();
+        services.AddScoped<RestaurantCRM.BusinessLogic.Services.IMonAnService, RestaurantCRM.BusinessLogic.Services.MonAnService>();
+        services.AddScoped<RestaurantCRM.BusinessLogic.Services.IAdminMonAnService, RestaurantCRM.BusinessLogic.Services.AdminMonAnService>();
         return services;
     }
 }

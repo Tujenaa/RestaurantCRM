@@ -195,6 +195,23 @@ Anonymous object trả JSON → record cùng tên/thứ tự/kiểu thuộc tín
 | `AdminLoaiMonController.DeleteLoaiMon` | `ILoaiMonService.XoaAsync` (anonymous `{ Message }` → `XoaLoaiMonKetQua`) |
 | `AdminLoaiMonController.LoaiMonExists` (private) | `LoaiMonService.LoaiMonExists` (private) |
 
+### 5.2 MonAn — `IMonAnService` / `MonAnService`, `IAdminMonAnService` / `AdminMonAnService` (`Services/MonAn/`)
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `MonAnController.GetMonAns` | `IMonAnService.DanhSachAsync(search, maLoai, sort)` (anonymous → `MonAnBanDto`) |
+| `MonAnController.GetMonAnsByLoai` | `IMonAnService.TheoLoaiAsync` |
+| `MonAnController.GetMonAn` | `IMonAnService.ChiTietAsync` (`NotFound()` không body giữ nguyên qua `KetQua.NotFound()`) |
+| `MonAnController.GetActiveLoaiPromosAsync`, `CalculateDonGiaSauGiam`, `RemoveDiacritics` (private) | cùng tên, private trong `MonAnService` |
+| `AdminMonAnController.GetMonAns` | `IAdminMonAnService.DanhSachAsync` (anonymous → `MonAnQuanTriDto`) |
+| `AdminMonAnController.GetMonAn` | `IAdminMonAnService.ChiTietAsync` |
+| `AdminMonAnController.PostMonAn` | `IAdminMonAnService.ThemAsync` → `KetQuaLoai.Created`; controller vẫn gọi `CreatedAtAction(nameof(GetMonAn), new { id }, body)` (cần thông tin route của MVC) |
+| `AdminMonAnController.PutMonAn` | `IAdminMonAnService.CapNhatAsync` |
+| `AdminMonAnController.DeleteMonAn` | `IAdminMonAnService.XoaAsync` |
+| `AdminMonAnController.KiemTraDinhLuongAsync`, `ChuanHoaTrangThaiMon`, `TrungCongThucAsync` (private) | cùng tên, private trong `AdminMonAnService` |
+
+Anonymous `{ Message }` dùng chung record `ThongBaoKetQua`.
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
