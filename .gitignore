@@ -506,3 +506,6 @@ $RECYCLE.BIN/
 # Postman
 postman/
 .postman/
+
+# File sao lưu CSDL (không đưa lên git)
+Database/Backups/
