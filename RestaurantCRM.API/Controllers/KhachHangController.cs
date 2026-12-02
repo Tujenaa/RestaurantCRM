@@ -2,13 +2,14 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.API.DTOs;
+using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.API.Helpers;
-using RestaurantCRM.API.Services;
+using RestaurantCRM.BusinessLogic.Services;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using RestaurantCRM.BusinessLogic.Helpers;
 
 namespace RestaurantCRM.API.Controllers
 {

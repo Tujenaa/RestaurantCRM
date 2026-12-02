@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.API.DTOs;
+using RestaurantCRM.BusinessLogic.DTOs;
 
 namespace RestaurantCRM.API.Controllers
 {
@@ -180,7 +180,7 @@ namespace RestaurantCRM.API.Controllers
                 }
             }
 
-            string? maNhanVienXuLy = await RestaurantCRM.API.Services.KhoService.TimMaNhanVienAsync(_service, request.MaNhanVien);
+            string? maNhanVienXuLy = await RestaurantCRM.BusinessLogic.Services.KhoService.TimMaNhanVienAsync(_service, request.MaNhanVien);
             if (!string.IsNullOrEmpty(request.MaNhanVien) && maNhanVienXuLy == null)
             {
                 return BadRequest($"Không tìm thấy nhân viên '{request.MaNhanVien}'.");
@@ -189,7 +189,7 @@ namespace RestaurantCRM.API.Controllers
             using var transaction = await _service.BeginTransactionAsync();
 
             // Khóa đơn rồi so trạng thái mới nhất trong CSDL: 2 người cùng xử lý 1 đơn thì người sau phải tải lại
-            var trangThaiMoiNhat = await RestaurantCRM.API.Services.KhoService.KhoaHoaDonAsync(_service, id);
+            var trangThaiMoiNhat = await RestaurantCRM.BusinessLogic.Services.KhoService.KhoaHoaDonAsync(_service, id);
             if (NormalizeStatus(trangThaiMoiNhat) != curNorm)
             {
                 await transaction.RollbackAsync();
@@ -205,7 +205,7 @@ namespace RestaurantCRM.API.Controllers
                 bool chuaCheBien = curNorm == "Pending" || curNorm == "Confirmed";
                 if (chuaCheBien || request.HoanKho == true)
                 {
-                    await RestaurantCRM.API.Services.KhoService.HoanTheoHoaDonAsync(_service, id, maNhanVienXuLy,
+                    await RestaurantCRM.BusinessLogic.Services.KhoService.HoanTheoHoaDonAsync(_service, id, maNhanVienXuLy,
                         $"Hoàn kho do hủy hóa đơn {id} (trạng thái trước khi hủy: {curNorm})");
                     ghiChuKho = "đã hoàn nguyên liệu về kho";
                 }

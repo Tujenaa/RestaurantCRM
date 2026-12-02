@@ -3,9 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.API.DTOs;
+using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.API.Helpers;
-using RestaurantCRM.API.Services;
+using RestaurantCRM.BusinessLogic.Services;
+using RestaurantCRM.BusinessLogic.Helpers;
 
 namespace RestaurantCRM.API.Controllers
 {

@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.API.DTOs;
+using RestaurantCRM.BusinessLogic.DTOs;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -382,7 +382,7 @@ namespace RestaurantCRM.API.Controllers
 
                 if (monCheck != null && monCheck.DonGia.HasValue)
                 {
-                    double giaVon = Math.Round(RestaurantCRM.API.Services.KhoService.GiaVonMon(monCheck.DinhLuong), 0);
+                    double giaVon = Math.Round(RestaurantCRM.BusinessLogic.Services.KhoService.GiaVonMon(monCheck.DinhLuong), 0);
                     double donGia = monCheck.DonGia.Value;
                     double tienGiam = req.LoaiGiam == "%"
                         ? ((req.GiamToiDa.HasValue && req.GiamToiDa.Value > 0) ? Math.Min(donGia * req.GiaTriGiam / 100.0, req.GiamToiDa.Value) : donGia * req.GiaTriGiam / 100.0)
@@ -563,7 +563,7 @@ namespace RestaurantCRM.API.Controllers
 
                 if (monCheck != null && monCheck.DonGia.HasValue)
                 {
-                    double giaVon = Math.Round(RestaurantCRM.API.Services.KhoService.GiaVonMon(monCheck.DinhLuong), 0);
+                    double giaVon = Math.Round(RestaurantCRM.BusinessLogic.Services.KhoService.GiaVonMon(monCheck.DinhLuong), 0);
                     double donGia = monCheck.DonGia.Value;
                     double tienGiam = req.LoaiGiam == "%"
                         ? ((req.GiamToiDa.HasValue && req.GiamToiDa.Value > 0) ? Math.Min(donGia * req.GiaTriGiam / 100.0, req.GiamToiDa.Value) : donGia * req.GiaTriGiam / 100.0)
@@ -710,7 +710,7 @@ namespace RestaurantCRM.API.Controllers
 
             var result = dishes.Select(m =>
             {
-                double giaVon = RestaurantCRM.API.Services.KhoService.GiaVonMon(m.DinhLuong);
+                double giaVon = RestaurantCRM.BusinessLogic.Services.KhoService.GiaVonMon(m.DinhLuong);
                 return new
                 {
                     m.MaMon,

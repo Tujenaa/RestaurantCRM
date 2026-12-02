@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-using RestaurantCRM.API.DTOs;
-using RestaurantCRM.API.Services;
+using RestaurantCRM.BusinessLogic.DTOs;
+using RestaurantCRM.BusinessLogic.Services;
 using RestaurantCRM.BusinessLogic.Models;
 
 namespace RestaurantCRM.API.Controllers

@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-using RestaurantCRM.API.DTOs;
-using RestaurantCRM.API.Services;
+using RestaurantCRM.BusinessLogic.DTOs;
+using RestaurantCRM.BusinessLogic.Services;
 using RestaurantCRM.BusinessLogic.Models;
 
 namespace RestaurantCRM.API.Controllers
@@ -199,7 +199,7 @@ namespace RestaurantCRM.API.Controllers
                 }
 
                 // 3. Món mới đang bán: tự thêm vào đáp án câu "Món yêu thích" của hồ sơ sở thích
-                await RestaurantCRM.API.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_service, monAn);
+                await RestaurantCRM.BusinessLogic.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_service, monAn);
                 await _service.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -319,7 +319,7 @@ namespace RestaurantCRM.API.Controllers
                 }
 
                 // 3. Đồng bộ câu "Món yêu thích": đổi tên đáp án theo tên món; món bán lại mà chưa có đáp án thì thêm
-                await RestaurantCRM.API.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_service, monAn);
+                await RestaurantCRM.BusinessLogic.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_service, monAn);
 
                 await _service.SaveChangesAsync();
                 await transaction.CommitAsync();

@@ -6,7 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using RestaurantCRM.API.DTOs;
+using RestaurantCRM.BusinessLogic.DTOs;
 
 namespace RestaurantCRM.API.Controllers
 {
@@ -427,7 +427,7 @@ namespace RestaurantCRM.API.Controllers
                         var mon = ct.MaMonNavigation;
                         if (mon != null && mon.DinhLuong.Any())
                         {
-                            var gv1 = RestaurantCRM.API.Services.KhoService.GiaVonMon(mon.DinhLuong);
+                            var gv1 = RestaurantCRM.BusinessLogic.Services.KhoService.GiaVonMon(mon.DinhLuong);
                             cogs += gv1 * (ct.SoLuong ?? 1);
                         }
                     }

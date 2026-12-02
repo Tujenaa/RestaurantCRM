@@ -43,7 +43,7 @@ namespace RestaurantCRM.API.Controllers
 
             var result = dbList.Select(m => {
                 double giaSauGiam = CalculateDonGiaSauGiam(m, activeLoaiPromos, today);
-                int soSuatKhaDung = RestaurantCRM.API.Services.KhoService.TinhSoSuatKhaDung(m.DinhLuong);
+                int soSuatKhaDung = RestaurantCRM.BusinessLogic.Services.KhoService.TinhSoSuatKhaDung(m.DinhLuong);
 
                 return new {
                     m.MaMon, m.MaLoaiMon, m.TenMon, m.MoTa, m.DuongDanAnh, m.DonGia,
@@ -92,7 +92,7 @@ namespace RestaurantCRM.API.Controllers
 
             var result = list.Select(m => {
                 double giaSauGiam = CalculateDonGiaSauGiam(m, activeLoaiPromos, today);
-                int soSuatKhaDung = RestaurantCRM.API.Services.KhoService.TinhSoSuatKhaDung(m.DinhLuong);
+                int soSuatKhaDung = RestaurantCRM.BusinessLogic.Services.KhoService.TinhSoSuatKhaDung(m.DinhLuong);
 
                 return new {
                     m.MaMon, m.MaLoaiMon, m.TenMon, m.MoTa, m.DuongDanAnh, m.DonGia,
@@ -129,7 +129,7 @@ namespace RestaurantCRM.API.Controllers
 
             var activeLoaiPromos = await GetActiveLoaiPromosAsync(today);
             double giaSauGiam = CalculateDonGiaSauGiam(monAn, activeLoaiPromos, today);
-            int soSuatKhaDung = RestaurantCRM.API.Services.KhoService.TinhSoSuatKhaDung(monAn.DinhLuong);
+            int soSuatKhaDung = RestaurantCRM.BusinessLogic.Services.KhoService.TinhSoSuatKhaDung(monAn.DinhLuong);
 
             return Ok(new {
                 monAn.MaMon, monAn.MaLoaiMon, monAn.TenMon, monAn.MoTa, monAn.DuongDanAnh, monAn.DonGia,
@@ -209,7 +209,7 @@ namespace RestaurantCRM.API.Controllers
             }
 
             double giaVon = m.DinhLuong != null
-                ? Math.Round(RestaurantCRM.API.Services.KhoService.GiaVonMon(m.DinhLuong), 0)
+                ? Math.Round(RestaurantCRM.BusinessLogic.Services.KhoService.GiaVonMon(m.DinhLuong), 0)
                 : 0;
 
             double giaSauGiam = Math.Max(0, donGia - maxDiscount);

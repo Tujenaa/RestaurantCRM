@@ -164,6 +164,20 @@ Chạy: `dotnet test RestaurantCRM.API.Tests` (cần SQL Server Express `.\SQLEX
 _(cập nhật theo từng giai đoạn)_
 
 - `RestaurantCRM.API.csproj` thêm `<InternalsVisibleTo Include="RestaurantCRM.API.Tests" />` để `WebApplicationFactory<Program>` dùng được `Program` (internal). Không ảnh hưởng runtime.
+- **Package BusinessLogic** (cùng version đang resolve trong API/DataAccess, không đổi version package hiện có):
+  `Microsoft.EntityFrameworkCore` 8.0.0 + `Microsoft.EntityFrameworkCore.Relational` 8.0.0 (để service giữ nguyên `Include/AsNoTracking/ExecuteUpdateAsync/ToListAsync`),
+  `Microsoft.Data.SqlClient` 5.1.1 (`DbErrorHelper` đọc `SqlException.Number`), `BCrypt.Net-Next` 4.2.0 (`PasswordVerifier`).
+- **Namespace**: mọi service nghiệp vụ dùng chung namespace `RestaurantCRM.BusinessLogic.Services` (thư mục con theo module chỉ để tổ chức file).
+  Không đặt namespace theo module (`…Services.HoaDon`, `…Services.KhachHang`…) vì tên namespace sẽ che mất tên entity `HoaDon`, `KhachHang`… cho toàn bộ code trong `…Services`.
+- **DTO**: toàn bộ `RestaurantCRM.API/DTOs/*.cs` chuyển sang `RestaurantCRM.BusinessLogic/DTOs/`, namespace `RestaurantCRM.BusinessLogic.DTOs`; controller chỉ đổi `using`. Tên class giữ nguyên nên schema id của Swagger không đổi.
+- **Helper chuyển sang `RestaurantCRM.BusinessLogic.Helpers`** (thân hàm nguyên văn, vẫn static): `DbErrorHelper`, `KhachHangMoiHelper`, `PasswordVerifier`, `KhachHangValidator`.
+  `JwtHelper`, `VaiTroToken`, `ChiNhanVienConvention` ở lại API (phụ thuộc JWT/MVC).
+- **`KhoService`, `SoThichService`, `AdminKhaoSatService`** (static, trước ở `API/Services`) chuyển nguyên văn sang `BusinessLogic/Services/{Kho,KhaoSat}/`; được chuyển thành service instance + interface ở module tương ứng.
+- **Kết quả trung lập HTTP**: `BusinessLogic/Common/KetQua.cs` (`KetQuaLoai`, `KetQua<T>`, `KetQuaLoi`, factory `KetQua.Ok/BadRequest/NotFound/...`).
+  `KetQua<T>` phân biệt 3 dạng thân lỗi vì `[ApiController]` xử lý khác nhau: chuỗi (`ThongBao`), đối tượng (`NoiDungLoi`), không body (`KhongCoBody` → `NotFound()`/`BadRequest()` sinh ProblemDetails).
+  `API/Helpers/KetQuaExtensions.ToActionResult` ánh xạ ngược đúng lời gọi cũ (`Ok`, `StatusCode(201, x)`, `NoContent`, `BadRequest`, `NotFound`, `Conflict`, `Unauthorized`, `Forbid`, `StatusCode(500, x)`).
+- **DI**: `RestaurantCRM.BusinessLogic.DependencyInjection.AddBusinessLogic()` đăng ký service (Scoped), gọi trong `Program.cs` ngay sau `AddDataAccess`. Dòng `AddScoped<IRestaurantService, RestaurantService>()` giữ nguyên.
+- **Schema patch**: khối bổ sung cột `DANH_GIA.daXuLy` chuyển nguyên văn sang `DataAccess/SchemaPatches.EnsureSchemaPatches(IServiceProvider, ILogger)`, gọi tại đúng vị trí cũ với `app.Logger` (giữ category log, câu SQL, try/catch, message).
 
 ## 5. Bảng ánh xạ Controller → Service
 

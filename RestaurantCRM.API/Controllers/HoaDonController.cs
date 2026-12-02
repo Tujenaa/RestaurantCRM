@@ -3,8 +3,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.API.DTOs;
+using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.API.Helpers;
+using RestaurantCRM.BusinessLogic.Helpers;
 
 namespace RestaurantCRM.API.Controllers
 {
@@ -500,7 +501,7 @@ namespace RestaurantCRM.API.Controllers
                 var maMonKey = item.MaMon?.Trim() ?? "";
                 if (!pt.Mon.TryGetValue(maMonKey, out var monAn) || !monAn.DonGia.HasValue) continue;
 
-                double giaVonMon = Math.Round(RestaurantCRM.API.Services.KhoService.GiaVonMon(monAn.DinhLuong), 2);
+                double giaVonMon = Math.Round(RestaurantCRM.BusinessLogic.Services.KhoService.GiaVonMon(monAn.DinhLuong), 2);
                 var (allocatedLines, _) = PhanBoDongMonTang1(monAn, item.SoLuong, giaVonMon, item.MaVoucherMon, promoCtx, maHoaDon: null);
 
                 int soLuongDuocGiam = 0;
@@ -617,7 +618,7 @@ namespace RestaurantCRM.API.Controllers
             // Khách tự đặt đơn (không qua nhân viên) phải có tài khoản đang hoạt động
             if (string.IsNullOrEmpty(request.MaNhanVien) && !string.IsNullOrWhiteSpace(request.MaKhachHang))
             {
-                var loiKhach = await RestaurantCRM.API.Services.KhachHangValidator.KiemTraHoatDongAsync(_service, request.MaKhachHang);
+                var loiKhach = await RestaurantCRM.BusinessLogic.Helpers.KhachHangValidator.KiemTraHoatDongAsync(_service, request.MaKhachHang);
                 if (loiKhach != null) return BadRequest(loiKhach);
             }
 
@@ -631,7 +632,7 @@ namespace RestaurantCRM.API.Controllers
             string? resolvedMaNhanVien = null;
             if (!string.IsNullOrEmpty(request.MaNhanVien))
             {
-                resolvedMaNhanVien = await RestaurantCRM.API.Services.KhoService.TimMaNhanVienAsync(_service, request.MaNhanVien);
+                resolvedMaNhanVien = await RestaurantCRM.BusinessLogic.Services.KhoService.TimMaNhanVienAsync(_service, request.MaNhanVien);
                 if (resolvedMaNhanVien == null)
                 {
                     return BadRequest($"Tài khoản nhân viên '{request.MaNhanVien}' không tồn tại hoặc đã bị khóa.");
@@ -695,7 +696,7 @@ namespace RestaurantCRM.API.Controllers
 
                 // Bước 1-3: Xuất kho qua KhoService: khóa từng nguyên liệu (mã tăng dần), kiểm tra đủ tồn,
                 // trừ tồn và ghi sổ kho XUAT_BAN. Thiếu thì rollback toàn bộ.
-                var xuatKho = await RestaurantCRM.API.Services.KhoService.XuatChoHoaDonAsync(_service, maHoaDon, pt.CanDung, resolvedMaNhanVien);
+                var xuatKho = await RestaurantCRM.BusinessLogic.Services.KhoService.XuatChoHoaDonAsync(_service, maHoaDon, pt.CanDung, resolvedMaNhanVien);
                 if (xuatKho.Loi != null)
                 {
                     await transaction.RollbackAsync();
@@ -918,7 +919,7 @@ namespace RestaurantCRM.API.Controllers
             try
             {
                 // Khóa đơn rồi đọc lại trạng thái mới nhất: nhân viên có thể vừa xác nhận đơn, hoặc khách bấm hủy 2 lần
-                var trangThaiMoiNhat = await RestaurantCRM.API.Services.KhoService.KhoaHoaDonAsync(_service, id);
+                var trangThaiMoiNhat = await RestaurantCRM.BusinessLogic.Services.KhoService.KhoaHoaDonAsync(_service, id);
                 if (trangThaiMoiNhat != "Pending")
                 {
                     await transaction.RollbackAsync();
@@ -926,7 +927,7 @@ namespace RestaurantCRM.API.Controllers
                 }
 
                 // Hoàn kho theo sổ kho: cộng lại đúng số đã xuất cho đơn này
-                await RestaurantCRM.API.Services.KhoService.HoanTheoHoaDonAsync(_service, id, null, $"Hoàn kho do khách tự hủy đơn {id}");
+                await RestaurantCRM.BusinessLogic.Services.KhoService.HoanTheoHoaDonAsync(_service, id, null, $"Hoàn kho do khách tự hủy đơn {id}");
                 hoaDon.TrangThai = "Cancelled";
 
                 // Đồng bộ trạng thái thanh toán khi hủy đơn (Pending -> Failed, Paid -> Refunded theo CK_THANH_TOAN_trangThai)
