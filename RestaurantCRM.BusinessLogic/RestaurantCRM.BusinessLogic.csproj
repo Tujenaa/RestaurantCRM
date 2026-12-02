@@ -6,10 +6,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <!-- Cùng version với các package đang được API/DataAccess dùng (EF Core 8.0.0, SqlClient 5.1.1, BCrypt 4.2.0) -->
+  <!-- Cùng version với các package đang được API/DataAccess dùng (EF Core 8.0.0, BCrypt 4.2.0).
+       Microsoft.Data.SqlClient: nâng 5.1.1 -> 5.1.9 (bản vá cùng dòng 5.1) để vá lỗ hổng GHSA-98g6-xh36-x2p7;
+       NuGet dùng bản này cho cả DataAccess/API thay cho 5.1.1 kéo theo từ EF Core SqlServer 8.0.0. -->
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.1.1" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.1.9" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.0" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
