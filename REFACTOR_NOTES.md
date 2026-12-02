@@ -319,6 +319,21 @@ Logger: `ILogger<HoaDonController>` → `ILogger<HoaDonService>` (category đổ
 Lời gọi tạm `IKhoService` trong 2 controller (ghi ở 5.5) đã bỏ: controller giờ chỉ phụ thuộc `IHoaDonService` / `IAdminHoaDonService`.
 Warning giảm CS8619 ×1 (2 anonymous `KhachHang` lệch nullability → cùng record `KhachHangHoaDonDto`).
 
+### 5.10 DanhGia — `IDanhGiaService` / `DanhGiaService`, `IAdminDanhGiaService` / `AdminDanhGiaService` (`Services/DanhGia/`)
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `DanhGiaController.GetDanhGiaByMonAn` / `GetDanhGiaByKhachHang` | `IDanhGiaService.TheoMonAsync` / `TheoKhachHangAsync` (projection EF → `DanhGiaMonDto`, `DanhGiaKhachHangDto`, `HoiThoaiDanhGiaDto`; `HoiThoai` vẫn là `IEnumerable` như cũ) |
+| `DanhGiaController.GetDonHangDaDanhGia` / `KiemTraDonHang` | `DonHangDaDanhGiaAsync` / `KiemTraDonHangAsync` (→ `KiemTraDanhGiaDonHangKetQua`) |
+| `DanhGiaController.GetOrderReviewDetail` | `ChiTietDonHangAsync` (DTO `OrderReviewDetailDto` có sẵn) |
+| `DanhGiaController.CreateOrderReviewBatch` / `UpdateOrderReviewBatch` | `GuiDanhGiaAsync` (→ `GuiDanhGiaKetQua`) / `CapNhatDanhGiaAsync` (→ `CapNhatDanhGiaKetQua`) |
+| `DanhGiaController.GomMonChamRieng`, `TinhDiemMon`, `LayMonTrongDonAsync` (private) | nguyên văn trong `DanhGiaService` |
+| `AdminDanhGiaController.GetPhanTichMon` / `GetAllDanhGia` | `IAdminDanhGiaService.PhanTichMonAsync` (→ `PhanTichMonDto`, `NhanXetMonDto`) / `DanhSachAsync` (→ `DanhGiaQuanTriDto`, `ChiTietMonDanhGiaDto`, `HoiThoaiQuanTriDto`) |
+| `AdminDanhGiaController.CreateReply` / `UpdateReply` / `DeleteReply` | `TraLoiAsync` / `SuaTraLoiAsync` (→ `TraLoiDanhGiaKetQua`) / `XoaTraLoiAsync` |
+| `AdminDanhGiaController.CapNhatXuLy` | `CapNhatXuLyAsync(id, request?.DaXuLy)` — lớp lồng `CapNhatXuLyRequest` **giữ trong controller** (là kiểu request công khai, Swagger không đổi); service nhận `bool?` và kiểm tra theo đúng thứ tự cũ (404 trước, thiếu dữ liệu → 400 sau) |
+| `AdminDanhGiaController.UpdateTrangThai` | `CapNhatHienThiAsync` (→ `HienThiDanhGiaKetQua`) |
+| `AdminDanhGiaController.KiemTraNoiDungTraLoi`, `KiemTraNhanVienTraLoiAsync`, hằng số (private) | nguyên văn trong `AdminDanhGiaService` |
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
