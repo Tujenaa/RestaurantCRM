@@ -115,7 +115,7 @@
     <Compile Include="Controls\PhanHoi\ReviewHoverCard.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Controls\Pagekit.cs" />
+    <Compile Include="Controls\PageKit.cs" />
     <Compile Include="Controls\UcDataGridView.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -135,19 +135,19 @@
     <Compile Include="Controls\RoundedPanel.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Controls\UcGrowthChart.cs">
+    <Compile Include="Controls\UcLineChart.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Controls\UcRightPanel.cs" />
-    <Compile Include="Controls\UcCurrentMembersTable.cs">
+    <Compile Include="Controls\UcActivityFeed.cs" />
+    <Compile Include="Controls\UcTopList.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Controls\UcCustomerDemographics.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="DTOs\KhachHang\KhachHangDto.cs" />
-    <Compile Include="DTOs\KhaoSat\KhaoSatDto.cs" />
-    <Compile Include="DTOs\PhanHoi\PhanHoi.cs" />
+    <Compile Include="Models\KhachHang\KhachHangDto.cs" />
+    <Compile Include="Models\KhaoSat\KhaoSatDto.cs" />
+    <Compile Include="Models\PhanHoi\PhanHoiDto.cs" />
     <Compile Include="Forms\Auth\LoginForm.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -183,10 +183,10 @@
     <Compile Include="Forms\HoaDon\HoaDonForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\KhachHang\Khachhangchitietdialog.cs">
+    <Compile Include="Forms\KhachHang\KhachHangChiTietDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\KhachHang\KhachHangdialog.cs">
+    <Compile Include="Forms\KhachHang\KhachHangDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\KhachHang\KhachHangForm.cs">
@@ -195,13 +195,13 @@
     <Compile Include="Forms\KhachHang\KhachHangForm.Designer.cs">
       <DependentUpon>KhachHangForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\KhaoSat\Cauhoikhaosatdialog.cs">
+    <Compile Include="Forms\KhaoSat\CauHoiKhaoSatDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\KhaoSat\DoiTuongKhaoSatDialog.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="Forms\KhaoSat\KhaoSatdialog.cs">
+    <Compile Include="Forms\KhaoSat\KhaoSatDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\KhaoSat\KhaoSatForm.cs">
@@ -210,7 +210,7 @@
     <Compile Include="Forms\KhaoSat\KhaoSatForm.Designer.cs">
       <DependentUpon>KhaoSatForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\KhaoSat\Khaosatxemtruocdialog.cs">
+    <Compile Include="Forms\KhaoSat\KhaoSatXemTruocDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\KhaoSat\ThongKeKhaoSatForm.cs">
@@ -219,7 +219,7 @@
     <Compile Include="Forms\KhaoSat\ThongKeKhaoSatForm.Designer.cs">
       <DependentUpon>ThongKeKhaoSatForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Forms\KhaoSat\Tuychoncauhoidialog.cs">
+    <Compile Include="Forms\KhaoSat\TuyChonCauHoiDialog.cs">
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\KhuyenMai\KhuyenMaiForm.cs">
@@ -266,7 +266,7 @@
     <Compile Include="Helpers\PermissionHelper.cs" />
     <Compile Include="Helpers\ThemeManager.cs" />
     <Compile Include="Helpers\UiStyler.cs" />
-    <Compile Include="Helpers\TokenHelper.cs" />
+    <Compile Include="Helpers\UserSession.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Services\ApiService.cs" />
@@ -281,7 +281,7 @@
     <Compile Include="Models\BackupItemModel.cs" />
     <Compile Include="Models\NhanVienVaiTroModels.cs" />
     <Compile Include="Services\BackupService.cs" />
-    <Compile Include="Services\PhanHoi.cs" />
+    <Compile Include="Services\PhanHoiService.cs" />
     <Compile Include="Services\TaiKhoanService.cs" />
     <Compile Include="Services\VaiTroService.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">

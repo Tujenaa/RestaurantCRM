@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.DTOs.PhanHoi;
+using RestaurantCRM.AdminApp.Models.PhanHoi;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Services;
 

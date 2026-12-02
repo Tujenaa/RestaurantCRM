@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.DTOs.KhachHang;
+using RestaurantCRM.AdminApp.Models.KhachHang;
 
 namespace RestaurantCRM.AdminApp.Services
 {
@@ -33,9 +33,9 @@ namespace RestaurantCRM.AdminApp.Services
         }
 
         /// <summary>Sở thích khách tự khai báo, nhóm theo câu hỏi (câu dị ứng đứng đầu).</summary>
-        public Task<RestaurantCRM.AdminApp.DTOs.KhaoSat.SoThichCuaKhachDto> GetSoThichAsync(string maKhachHang)
+        public Task<RestaurantCRM.AdminApp.Models.KhaoSat.SoThichCuaKhachDto> GetSoThichAsync(string maKhachHang)
         {
-            return GetAsync<RestaurantCRM.AdminApp.DTOs.KhaoSat.SoThichCuaKhachDto>(Base + "/" + Uri.EscapeDataString(maKhachHang) + "/SoThich");
+            return GetAsync<RestaurantCRM.AdminApp.Models.KhaoSat.SoThichCuaKhachDto>(Base + "/" + Uri.EscapeDataString(maKhachHang) + "/SoThich");
         }
 
         public Task<ApiResult> CreateAsync(KhachHangRequest req)

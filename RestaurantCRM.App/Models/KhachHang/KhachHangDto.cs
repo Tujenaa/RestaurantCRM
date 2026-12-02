@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace RestaurantCRM.AdminApp.DTOs.KhachHang
+namespace RestaurantCRM.AdminApp.Models.KhachHang
 {
     /// <summary>Một dòng khách hàng trả về từ GET api/AdminKhachHang.</summary>
     public class KhachHangDto

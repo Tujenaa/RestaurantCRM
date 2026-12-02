@@ -4,7 +4,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.DTOs.KhachHang;
+using RestaurantCRM.AdminApp.Models.KhachHang;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Services;
 
@@ -27,7 +27,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhachHang
         private readonly DataGridView _surveys = new DataGridView();
         private readonly DataGridView _preferences = new DataGridView();
         private readonly DataGridView _soThich = new DataGridView();
-        private RestaurantCRM.AdminApp.DTOs.KhaoSat.SoThichCuaKhachDto _st;
+        private RestaurantCRM.AdminApp.Models.KhaoSat.SoThichCuaKhachDto _st;
         private readonly TabControl _historyTabs = new TabControl();
         private readonly TextBox _txtSearchHistory = new TextBox();
         private readonly PillSearch _searchHistory;

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.DTOs.PhanHoi;
+using RestaurantCRM.AdminApp.Models.PhanHoi;
 using RestaurantCRM.AdminApp.Helpers;
 
 namespace RestaurantCRM.AdminApp.Services

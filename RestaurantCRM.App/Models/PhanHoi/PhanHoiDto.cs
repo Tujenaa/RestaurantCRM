@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RestaurantCRM.AdminApp.DTOs.PhanHoi
+namespace RestaurantCRM.AdminApp.Models.PhanHoi
 {
     /// <summary>
     /// Phản hồi / góp ý của khách hàng (GET api/AdminDanhGia).

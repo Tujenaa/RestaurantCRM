@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.DTOs.PhanHoi;
+using RestaurantCRM.AdminApp.Models.PhanHoi;
 using RestaurantCRM.AdminApp.Helpers;
 
 namespace RestaurantCRM.AdminApp.Controls.PhanHoi

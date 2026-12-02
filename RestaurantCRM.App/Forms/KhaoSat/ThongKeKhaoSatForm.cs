@@ -8,7 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.DTOs.KhaoSat;
+using RestaurantCRM.AdminApp.Models.KhaoSat;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Services;
 

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace RestaurantCRM.AdminApp.DTOs.KhaoSat
+namespace RestaurantCRM.AdminApp.Models.KhaoSat
 {
     /// <summary>Giá trị trạng thái / loại câu hỏi lưu trong CSDL (khớp CHECK của KHAO_SAT, CAU_HOI_KHAO_SAT).</summary>
     public static class KhaoSatConst
