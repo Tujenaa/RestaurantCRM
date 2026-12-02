@@ -223,6 +223,17 @@ Anonymous `{ Message }` dùng chung record `ThongBaoKetQua`.
 | `AdminNhaCungCapController.ToggleStatus` | `INhaCungCapService.DoiTrangThaiAsync` (anonymous → `DoiTrangThaiNhaCungCapKetQua`) |
 | `AdminNhaCungCapController.NhaCungCapExists` (private) | `NhaCungCapService.NhaCungCapExists` (private) |
 
+### 5.4 NguyenLieu — `INguyenLieuService` / `NguyenLieuService` (`Services/NguyenLieu/`)
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `AdminNguyenLieuController.GetNguyenLieus` | `INguyenLieuService.DanhSachAsync(trangThai)` |
+| `AdminNguyenLieuController.GetNguyenLieu` | `INguyenLieuService.ChiTietAsync` (controller vẫn `return entity;` qua chuyển đổi ngầm của `ActionResult<NguyenLieu>`) |
+| `AdminNguyenLieuController.PostNguyenLieu` | `INguyenLieuService.ThemAsync` → `Created`; controller giữ `CreatedAtAction(nameof(GetNguyenLieu), ...)`; nhánh `throw;` giữ nguyên |
+| `AdminNguyenLieuController.PutNguyenLieu` | `INguyenLieuService.CapNhatAsync` |
+| `AdminNguyenLieuController.DeleteNguyenLieu` | `INguyenLieuService.XoaAsync` (anonymous `{ Message }` → `ThongBaoKetQua`) |
+| `AdminNguyenLieuController.TrangThaiHopLe` (static) | `NguyenLieuService.TrangThaiHopLe` (static) |
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
