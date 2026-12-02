@@ -1,7 +1,7 @@
 @model PhanHoiViewModel
 @{
     ViewData["Title"] = $"Chỉnh sửa đánh giá đơn hàng #{Model.MaDonHang} — Lẩu Phố";
-    Layout = "/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
 
     var dishes = Model.ChiTietMonDanhGia ?? new List<DishReviewInputItem>();
 }
@@ -96,7 +96,7 @@
 </div>
 
 @section Scripts {
-    <partial name="/Shared/_ValidationScriptsPartial.cshtml" />
+    <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
     <script src="~/js/cham-mon.js" asp-append-version="true"></script>
 }
 

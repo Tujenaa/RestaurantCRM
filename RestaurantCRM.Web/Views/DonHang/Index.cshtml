@@ -1,7 +1,7 @@
 @model DonHangDanhSachViewModel
 @{
     ViewData["Title"] = "Đơn hàng của tôi — Lẩu Phố";
-    Layout = "/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     var filters = new[] { ("all", "Tất cả"), ("active", "Đang xử lý"), ("done", "Đã hoàn tất"), ("cancel", "Đã hủy") };
     var steps = new[] { "Đã đặt", "Đã xác nhận", "Đang chuẩn bị", "Đang giao", "Hoàn tất" };
 }

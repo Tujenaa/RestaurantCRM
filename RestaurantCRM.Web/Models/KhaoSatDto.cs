@@ -1,4 +1,4 @@
-namespace RestaurantCRM.Web.DTOs;
+namespace RestaurantCRM.Web.Models;
 
 public class SurveyAnswerRequest
 {

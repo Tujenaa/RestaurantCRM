@@ -1,7 +1,7 @@
 @model DonHangViewModel
 @{
     ViewData["Title"] = $"Chi tiết đơn hàng #{Model.MaDonHang} — Lẩu Phố";
-    Layout = "/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     var steps = new[] { "Đã đặt", "Đã xác nhận", "Đang chuẩn bị", "Đang giao", "Hoàn tất" };
     var progress = Math.Clamp((Model.BuocHienTai - 1) * 20, 0, 80);
 }
