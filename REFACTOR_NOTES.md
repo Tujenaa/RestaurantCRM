@@ -212,6 +212,17 @@ Anonymous object trả JSON → record cùng tên/thứ tự/kiểu thuộc tín
 
 Anonymous `{ Message }` dùng chung record `ThongBaoKetQua`.
 
+### 5.3 NhaCungCap — `INhaCungCapService` / `NhaCungCapService` (`Services/NhaCungCap/`)
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `AdminNhaCungCapController.GetAll` | `INhaCungCapService.DanhSachAsync(trangThai)` |
+| `AdminNhaCungCapController.Create` | `INhaCungCapService.ThemAsync` (`StatusCode(201, x)` → `KetQua.Created`) |
+| `AdminNhaCungCapController.Update` | `INhaCungCapService.CapNhatAsync` (`NotFound()` không body + `throw;` giữ nguyên) |
+| `AdminNhaCungCapController.Delete` | `INhaCungCapService.XoaAsync` (anonymous → `XoaNhaCungCapKetQua`) |
+| `AdminNhaCungCapController.ToggleStatus` | `INhaCungCapService.DoiTrangThaiAsync` (anonymous → `DoiTrangThaiNhaCungCapKetQua`) |
+| `AdminNhaCungCapController.NhaCungCapExists` (private) | `NhaCungCapService.NhaCungCapExists` (private) |
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
