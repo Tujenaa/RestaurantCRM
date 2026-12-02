@@ -1,0 +1,50 @@
+{
+  "scenario": "AdminBackup_ChiDoc",
+  "steps": [
+    {
+      "step": "an danh",
+      "request": "GET /api/AdminBackup",
+      "status": 401,
+      "contentType": null,
+      "body": ""
+    },
+    {
+      "step": "khach",
+      "request": "GET /api/AdminBackup",
+      "status": 403,
+      "contentType": null,
+      "body": ""
+    },
+    {
+      "step": "download ten khong an toan",
+      "request": "GET /api/AdminBackup/download/..%2Fx.bak",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy file sao lưu."
+    },
+    {
+      "step": "download khong ton tai",
+      "request": "GET /api/AdminBackup/download/khong_co_file_nay.bak",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy file sao lưu."
+    },
+    {
+      "step": "xoa khong ton tai",
+      "request": "DELETE /api/AdminBackup/khong_co_file_nay.bak",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Đã xóa bản sao lưu thành công."
+      }
+    },
+    {
+      "step": "restore khong ton tai",
+      "request": "POST /api/AdminBackup/restore",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy file sao lưu trên máy chủ."
+    }
+  ],
+  "dbChanges": {}
+}

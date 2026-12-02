@@ -1,0 +1,185 @@
+# REFACTOR_NOTES — Tách RestaurantCRM.API về kiến trúc 3 lớp
+
+Refactor **thuần cấu trúc**: chỉ di chuyển/tách code từ `RestaurantCRM.API/Controllers` sang `RestaurantCRM.BusinessLogic`,
+không đổi route, status code, chuỗi thông báo, JSON, truy vấn EF, thứ tự transaction.
+
+## 1. Mốc trước refactor
+
+- Nhánh `dev/tu`, fast-forward lên `main` tại commit **`411b3ae`** (code cũ dùng làm mốc).
+- Build: API/BusinessLogic/DataAccess/Web build bằng `dotnet build` (SDK 9.0.321, target net8.0); App (.NET 4.7.2) build bằng MSBuild VS2022. 0 lỗi.
+- Warning mốc của RestaurantCRM.API: **26 warning nullable** (CS8602×11, CS8620×5, CS8604×4, CS8601×2, CS8629×2, CS8600×1, CS8619×1). Refactor không được thêm warning mới.
+- `docs/swagger_before.json`: swagger.json xuất từ code cũ (môi trường Development).
+
+## 2. Cách kiểm chứng hành vi
+
+Project `RestaurantCRM.API.Tests` (xUnit + WebApplicationFactory):
+
+- CSDL test **`RestaurantCRM_Test`** trên `.\SQLEXPRESS`, tạo lại trước **mỗi** luồng từ `Database/RestaurantCRM.sql` + `SampleData.sql`.
+  File .sql gốc không bị sửa: nội dung được đọc vào bộ nhớ, đổi tên CSDL rồi chạy bằng `sqlcmd`; có chốt chặn từ chối chạy nếu script còn tham chiếu CSDL `RestaurantCRM` thật.
+- Mỗi luồng ghi lại `status`, `content-type`, `body` của từng request **và** phần chênh lệch toàn bộ dữ liệu CSDL (mọi bảng, gồm `NGUYEN_LIEU.soLuongTon`, `LICH_SU_KHO`, `HOA_DON`, `THANH_TOAN`...) sau luồng.
+- Snapshot ghi trên **code cũ** (`SNAPSHOT_RECORD=1`), sau đó mọi lần chạy phải khớp 100%.
+- Chỉ chuẩn hóa giá trị ngẫu nhiên/theo thời gian: mã sinh từ Guid (`CT/LS/TL/DG/TT/KM/VCH/PTL/CTL…`), mã theo thời gian (`LSK…`, `KK…`, phần ngày của `HDyyMMdd-`/`PNyyMMdd-`), DateTime ≥ lúc bắt đầu chạy test, JWT, hash BCrypt, `traceId`, stack trace của trang lỗi 500.
+  Mảng có phần tử mang khóa ngẫu nhiên (thứ tự theo khóa Guid, vốn không ổn định ngay trên code cũ) được sắp lại theo nội dung trước khi so.
+- Bộ đếm tĩnh `CodeGenerator._lastHoaDonSeq/_lastHoaDonPrefix` được đưa về 0 (reflection, chỉ trong test) trước mỗi luồng để kết quả không phụ thuộc thứ tự chạy.
+- Dữ liệu mẫu có ngày tuyệt đối (CTKM05 hiệu lực 01/10–31/12/2026): snapshot phụ thuộc ngày chạy, phải ghi và so trong cùng ngày (hoặc ghi lại trên code cũ `411b3ae`).
+- `SwaggerExport` xuất `docs/swagger_after.json` và so `paths` + `components` với `swagger_before.json`.
+
+Chạy: `dotnet test RestaurantCRM.API.Tests` (cần SQL Server Express `.\SQLEXPRESS` và `sqlcmd`).
+
+## 3. Danh sách endpoint (trước refactor)
+
+Ủy quyền: `ChiNhanVienConvention` (trong `Helpers/JwtHelper.cs`) tự gắn policy “đã đăng nhập + vai trò NhanVien” cho mọi controller `Admin*` (trừ `AdminAuth`) và `ThongKe`. Không controller nào có `[AllowAnonymous]`.
+
+| Controller | Method | Route | Ủy quyền |
+|---|---|---|---|
+| AdminAuthController | POST | `/api/AdminAuth/Login` | Ẩn danh |
+| AdminBackupController | GET | `/api/AdminBackup` | ChiNhanVienConvention → NhanVien |
+| AdminBackupController | POST | `/api/AdminBackup` | ChiNhanVienConvention → NhanVien |
+| AdminBackupController | DELETE | `/api/AdminBackup/{fileName}` | ChiNhanVienConvention → NhanVien |
+| AdminBackupController | GET | `/api/AdminBackup/download/{fileName}` | ChiNhanVienConvention → NhanVien |
+| AdminBackupController | POST | `/api/AdminBackup/restore` | ChiNhanVienConvention → NhanVien |
+| AdminDanhGiaController | GET | `/api/AdminDanhGia` | ChiNhanVienConvention → NhanVien |
+| AdminDanhGiaController | POST | `/api/AdminDanhGia/{id}/Reply` | ChiNhanVienConvention → NhanVien |
+| AdminDanhGiaController | DELETE | `/api/AdminDanhGia/{id}/Reply/{maTraLoi}` | ChiNhanVienConvention → NhanVien |
+| AdminDanhGiaController | PUT | `/api/AdminDanhGia/{id}/Reply/{maTraLoi}` | ChiNhanVienConvention → NhanVien |
+| AdminDanhGiaController | PUT | `/api/AdminDanhGia/{id}/TrangThai` | ChiNhanVienConvention → NhanVien |
+| AdminDanhGiaController | PUT | `/api/AdminDanhGia/{id}/XuLy` | ChiNhanVienConvention → NhanVien |
+| AdminDanhGiaController | GET | `/api/AdminDanhGia/PhanTichMon` | ChiNhanVienConvention → NhanVien |
+| AdminHoaDonController | GET | `/api/AdminHoaDon` | ChiNhanVienConvention → NhanVien |
+| AdminHoaDonController | GET | `/api/AdminHoaDon/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminHoaDonController | GET | `/api/AdminHoaDon/{id}/LichSuTrangThai` | ChiNhanVienConvention → NhanVien |
+| AdminHoaDonController | PUT | `/api/AdminHoaDon/{id}/TrangThai` | ChiNhanVienConvention → NhanVien |
+| AdminKhachHangController | GET | `/api/AdminKhachHang` | ChiNhanVienConvention → NhanVien |
+| AdminKhachHangController | POST | `/api/AdminKhachHang` | ChiNhanVienConvention → NhanVien |
+| AdminKhachHangController | DELETE | `/api/AdminKhachHang/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminKhachHangController | GET | `/api/AdminKhachHang/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminKhachHangController | PUT | `/api/AdminKhachHang/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminKhachHangController | PUT | `/api/AdminKhachHang/{id}/DoiMatKhau` | ChiNhanVienConvention → NhanVien |
+| AdminKhachHangController | GET | `/api/AdminKhachHang/{id}/SoThich` | ChiNhanVienConvention → NhanVien |
+| AdminKhachHangController | PUT | `/api/AdminKhachHang/{id}/Status` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | GET | `/api/AdminKhaoSat` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | POST | `/api/AdminKhaoSat` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | DELETE | `/api/AdminKhaoSat/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | GET | `/api/AdminKhaoSat/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | PUT | `/api/AdminKhaoSat/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | POST | `/api/AdminKhaoSat/{id}/CauHoi` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | DELETE | `/api/AdminKhaoSat/{id}/CauHoi/{cauHoiId}` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | PUT | `/api/AdminKhaoSat/{id}/CauHoi/{cauHoiId}` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | PUT | `/api/AdminKhaoSat/{id}/CauHoi/{cauHoiId}/TuyChon/{tuyChonId}` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | GET | `/api/AdminKhaoSat/{id}/DoiTuong` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | PUT | `/api/AdminKhaoSat/{id}/DoiTuong` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | GET | `/api/AdminKhaoSat/{id}/NguoiDaTraLoi` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | GET | `/api/AdminKhaoSat/{id}/results` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | PUT | `/api/AdminKhaoSat/{id}/status` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | GET | `/api/AdminKhaoSat/SoThich` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | POST | `/api/AdminKhaoSat/SoThich` | ChiNhanVienConvention → NhanVien |
+| AdminKhaoSatController | GET | `/api/AdminKhaoSat/SoThich/KhachHang` | ChiNhanVienConvention → NhanVien |
+| AdminKhoController | GET | `/api/AdminKho` | ChiNhanVienConvention → NhanVien |
+| AdminKhoController | GET | `/api/AdminKho/DoiSoat` | ChiNhanVienConvention → NhanVien |
+| AdminKhoController | POST | `/api/AdminKho/KiemKe` | ChiNhanVienConvention → NhanVien |
+| AdminKhoController | GET | `/api/AdminKho/TheKho/{maNguyenLieu}` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | GET | `/api/AdminKhuyenMai/AvailableDishes` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | GET | `/api/AdminKhuyenMai/ChuongTrinh` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | POST | `/api/AdminKhuyenMai/ChuongTrinh` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | DELETE | `/api/AdminKhuyenMai/ChuongTrinh/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | PUT | `/api/AdminKhuyenMai/ChuongTrinh/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | GET | `/api/AdminKhuyenMai/LoaiMon` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | GET | `/api/AdminKhuyenMai/Voucher` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | POST | `/api/AdminKhuyenMai/Voucher` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | DELETE | `/api/AdminKhuyenMai/Voucher/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminKhuyenMaiController | PUT | `/api/AdminKhuyenMai/Voucher/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminLoaiMonController | GET | `/api/AdminLoaiMon` | ChiNhanVienConvention → NhanVien |
+| AdminLoaiMonController | POST | `/api/AdminLoaiMon` | ChiNhanVienConvention → NhanVien |
+| AdminLoaiMonController | DELETE | `/api/AdminLoaiMon/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminLoaiMonController | PUT | `/api/AdminLoaiMon/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminMonAnController | GET | `/api/AdminMonAn` | ChiNhanVienConvention → NhanVien |
+| AdminMonAnController | POST | `/api/AdminMonAn` | ChiNhanVienConvention → NhanVien |
+| AdminMonAnController | DELETE | `/api/AdminMonAn/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminMonAnController | GET | `/api/AdminMonAn/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminMonAnController | PUT | `/api/AdminMonAn/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminNguyenLieuController | GET | `/api/AdminNguyenLieu` | ChiNhanVienConvention → NhanVien |
+| AdminNguyenLieuController | POST | `/api/AdminNguyenLieu` | ChiNhanVienConvention → NhanVien |
+| AdminNguyenLieuController | DELETE | `/api/AdminNguyenLieu/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminNguyenLieuController | GET | `/api/AdminNguyenLieu/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminNguyenLieuController | PUT | `/api/AdminNguyenLieu/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminNhaCungCapController | GET | `/api/AdminNhaCungCap` | ChiNhanVienConvention → NhanVien |
+| AdminNhaCungCapController | POST | `/api/AdminNhaCungCap` | ChiNhanVienConvention → NhanVien |
+| AdminNhaCungCapController | DELETE | `/api/AdminNhaCungCap/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminNhaCungCapController | PUT | `/api/AdminNhaCungCap/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminNhaCungCapController | PUT | `/api/AdminNhaCungCap/{id}/toggle-status` | ChiNhanVienConvention → NhanVien |
+| AdminNhanVienController | GET | `/api/AdminNhanVien` | ChiNhanVienConvention → NhanVien |
+| AdminNhanVienController | POST | `/api/AdminNhanVien` | ChiNhanVienConvention → NhanVien |
+| AdminNhanVienController | DELETE | `/api/AdminNhanVien/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminNhanVienController | PUT | `/api/AdminNhanVien/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminNhanVienController | PUT | `/api/AdminNhanVien/{id}/doi-mat-khau` | ChiNhanVienConvention → NhanVien |
+| AdminPhieuNhapController | GET | `/api/AdminPhieuNhap` | ChiNhanVienConvention → NhanVien |
+| AdminPhieuNhapController | POST | `/api/AdminPhieuNhap` | ChiNhanVienConvention → NhanVien |
+| AdminPhieuNhapController | GET | `/api/AdminPhieuNhap/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminVaiTroController | GET | `/api/AdminVaiTro` | ChiNhanVienConvention → NhanVien |
+| AdminVaiTroController | POST | `/api/AdminVaiTro` | ChiNhanVienConvention → NhanVien |
+| AdminVaiTroController | DELETE | `/api/AdminVaiTro/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminVaiTroController | PUT | `/api/AdminVaiTro/{id}` | ChiNhanVienConvention → NhanVien |
+| AdminVaiTroController | GET | `/api/AdminVaiTro/Permissions` | ChiNhanVienConvention → NhanVien |
+| DanhGiaController | GET | `/api/DanhGia/DaDanhGia/{maKhachHang}` | Ẩn danh |
+| DanhGiaController | POST | `/api/DanhGia/DonHang` | Ẩn danh |
+| DanhGiaController | PUT | `/api/DanhGia/DonHang` | Ẩn danh |
+| DanhGiaController | GET | `/api/DanhGia/DonHang/{maHoaDon}` | Ẩn danh |
+| DanhGiaController | GET | `/api/DanhGia/KhachHang/{maKhachHang}` | Ẩn danh |
+| DanhGiaController | GET | `/api/DanhGia/KiemTraDonHang/{maHoaDon}` | Ẩn danh |
+| DanhGiaController | GET | `/api/DanhGia/MonAn/{maMon}` | Ẩn danh |
+| HoaDonController | POST | `/api/HoaDon` | [Authorize(Roles = NhanVien,KhachHang)] |
+| HoaDonController | GET | `/api/HoaDon/{id}` | [Authorize(Roles = NhanVien,KhachHang)] |
+| HoaDonController | PUT | `/api/HoaDon/{id}/HuyDon` | [Authorize(Roles = KhachHang)] |
+| HoaDonController | POST | `/api/HoaDon/KiemTraGioHang` | Ẩn danh |
+| HoaDonController | GET | `/api/HoaDon/LichSu/{maKhachHang}` | [Authorize(Roles = NhanVien,KhachHang)] |
+| HoaDonController | POST | `/api/HoaDon/TinhTienGioHang` | Ẩn danh |
+| KhachHangController | POST | `/api/KhachHang/DangKy` | Ẩn danh |
+| KhachHangController | POST | `/api/KhachHang/DangNhap` | Ẩn danh |
+| KhachHangController | PUT | `/api/KhachHang/DiaChi/{id}` | Ẩn danh |
+| KhachHangController | PUT | `/api/KhachHang/DoiMatKhau/{id}` | Ẩn danh |
+| KhachHangController | GET | `/api/KhachHang/ThongTin/{id}` | Ẩn danh |
+| KhachHangController | PUT | `/api/KhachHang/ThongTin/{id}` | Ẩn danh |
+| KhaoSatController | GET | `/api/KhaoSat/{id}` | Ẩn danh |
+| KhaoSatController | GET | `/api/KhaoSat/DanhSach` | Ẩn danh |
+| KhaoSatController | GET | `/api/KhaoSat/LichSu` | Ẩn danh |
+| KhaoSatController | GET | `/api/KhaoSat/SoThich` | Ẩn danh |
+| KhaoSatController | PUT | `/api/KhaoSat/SoThich` | Ẩn danh |
+| KhaoSatController | GET | `/api/KhaoSat/SoThich/MonYeuThich` | Ẩn danh |
+| KhaoSatController | PUT | `/api/KhaoSat/SoThich/MonYeuThich/{maMon}` | Ẩn danh |
+| KhaoSatController | POST | `/api/KhaoSat/TraLoi` | Ẩn danh |
+| KhuyenMaiController | GET | `/api/KhuyenMai/KiemTraVoucher` | Ẩn danh |
+| KhuyenMaiController | GET | `/api/KhuyenMai/Vouchers` | Ẩn danh |
+| LoaiMonController | GET | `/api/LoaiMon` | Ẩn danh |
+| MonAnController | GET | `/api/MonAn` | Ẩn danh |
+| MonAnController | GET | `/api/MonAn/{id}` | Ẩn danh |
+| MonAnController | GET | `/api/MonAn/TheoLoai/{maLoai}` | Ẩn danh |
+| ThongKeController | GET | `/api/ThongKe/BaoCaoDoanhThuTheoQuy` | ChiNhanVienConvention → NhanVien |
+| ThongKeController | GET | `/api/ThongKe/DashboardMetrics` | ChiNhanVienConvention → NhanVien |
+| ThongKeController | GET | `/api/ThongKe/DoanhThuTheoThang` | ChiNhanVienConvention → NhanVien |
+| ThongKeController | GET | `/api/ThongKe/MonBanChay` | ChiNhanVienConvention → NhanVien |
+| ThongKeController | GET | `/api/ThongKe/PhanTichKhachHang` | ChiNhanVienConvention → NhanVien |
+
+## 4. Quyết định thiết kế
+
+_(cập nhật theo từng giai đoạn)_
+
+- `RestaurantCRM.API.csproj` thêm `<InternalsVisibleTo Include="RestaurantCRM.API.Tests" />` để `WebApplicationFactory<Program>` dùng được `Program` (internal). Không ảnh hưởng runtime.
+
+## 5. Bảng ánh xạ Controller → Service
+
+_(cập nhật sau mỗi module)_
+
+## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
+
+_(chưa có)_
+
+## 7. Bug/điểm đáng ngờ phát hiện nhưng CỐ Ý KHÔNG sửa
+
+| # | Vị trí | Mô tả | Bằng chứng |
+|---|---|---|---|
+| 1 | `AdminNhanVienController.CreateNhanVien` | `MaVaiTro` không tồn tại → `DbUpdateException` (vi phạm FK) lọt ra thành HTTP 500, ở môi trường Development trả cả stack trace. | Snapshot `NhanVien_VaiTro_Auth` bước “nv them vai tro sai” |
+| 2 | `AdminVaiTroController.CreateVaiTro` | Mã quyền không có trong bảng `QUYEN` → HTTP 500 (FK), không kiểm tra trước. | Snapshot `NhanVien_VaiTro_Auth` bước “vt them quyen sai” |
+| 3 | `KhachHangController`, `DanhGiaController`, `KhaoSatController` | Không có `[Authorize]`; mã khách hàng lấy từ route/query/body (`ThongTin/{id}`, `DoiMatKhau/{id}`, `OrderReviewBatchRequest.MaKhachHang`, `SurveyAnswerRequest.MaKhachHang`, `SoThichLuuRequest.MaKhachHang`…) → ai cũng có thể đọc/sửa dữ liệu của khách khác. | Snapshot `KhachHang` bước “thong tin an danh” trả 200 |
+| 4 | `AdminBackupController` (constructor) | Tạo thư mục backup ngay trong constructor (mỗi request, kể cả request bị từ chối quyền). | Đọc code |
+| 5 | `DanhGiaController`/`AdminDanhGiaController` | Danh sách `chiTietMon` không có `OrderBy`, thứ tự phụ thuộc khóa chính Guid nên thay đổi giữa các lần tạo. | Snapshot `DanhGia` không ổn định nếu không sắp lại |
+| 6 | `AdminKhuyenMaiController.UpdateVoucher` | Mã voucher không tồn tại vẫn chạy kiểm tra dữ liệu trước, trả 400 thay vì 404. | Snapshot `AdminKhuyenMai` bước “voucher sua khong ton tai” |

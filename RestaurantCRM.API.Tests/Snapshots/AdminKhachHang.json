@@ -1,0 +1,807 @@
+{
+  "scenario": "AdminKhachHang",
+  "steps": [
+    {
+      "step": "list",
+      "request": "GET /api/AdminKhachHang",
+      "status": 200,
+      "contentType": "application/json",
+      "body": [
+        {
+          "maKhachHang": "KH024",
+          "hoTen": "Đinh Gia Hưng",
+          "soDienThoai": "0941345670",
+          "email": "hung.dinh@gmail.com",
+          "ngaySinh": "2003-10-02",
+          "gioiTinh": "Khác",
+          "diaChi": "33 Bàu Cát, Tân Bình, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 0,
+          "tongChiTieu": 0
+        },
+        {
+          "maKhachHang": "KH023",
+          "hoTen": "Lưu Đức Anh",
+          "soDienThoai": "0939234569",
+          "email": "ducanh.luu@gmail.com",
+          "ngaySinh": "1994-03-27",
+          "gioiTinh": "Nam",
+          "diaChi": "58 Phan Xích Long, Phú Nhuận, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 0,
+          "tongChiTieu": 0
+        },
+        {
+          "maKhachHang": "KH022",
+          "hoTen": "Trương Bích Ngọc",
+          "soDienThoai": "0938123458",
+          "email": "ngoc.truong@gmail.com",
+          "ngaySinh": "1999-05-14",
+          "gioiTinh": "Nữ",
+          "diaChi": "12 Lê Văn Sỹ, Quận 3, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 0,
+          "tongChiTieu": 0
+        },
+        {
+          "maKhachHang": "KH021",
+          "hoTen": "Ngô Thanh Tâm",
+          "soDienThoai": "0937012347",
+          "email": null,
+          "ngaySinh": null,
+          "gioiTinh": null,
+          "diaChi": null,
+          "trangThai": "Active",
+          "soDonHang": 0,
+          "tongChiTieu": 0
+        },
+        {
+          "maKhachHang": "KH020",
+          "hoTen": "Hoàng Yến Nhi",
+          "soDienThoai": "0936901236",
+          "email": "nhi.hoang@gmail.com",
+          "ngaySinh": "2001-09-16",
+          "gioiTinh": "Nữ",
+          "diaChi": "16 Âu Cơ, Tân Phú, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 6,
+          "tongChiTieu": 5410250
+        },
+        {
+          "maKhachHang": "KH019",
+          "hoTen": "Phan Quốc Khánh",
+          "soDienThoai": "0935890125",
+          "email": "khanh.phan@gmail.com",
+          "ngaySinh": "1990-12-09",
+          "gioiTinh": "Nam",
+          "diaChi": "71 Nguyễn Văn Cừ, Quận 5, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 6,
+          "tongChiTieu": 3819540
+        },
+        {
+          "maKhachHang": "KH018",
+          "hoTen": "Bùi Ngọc Anh",
+          "soDienThoai": "0934789014",
+          "email": "anh.bui@gmail.com",
+          "ngaySinh": "1997-07-21",
+          "gioiTinh": "Nữ",
+          "diaChi": "81 Điện Biên Phủ, Bình Thạnh, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 4,
+          "tongChiTieu": 1756200
+        },
+        {
+          "maKhachHang": "KH017",
+          "hoTen": "Trần Minh Khang",
+          "soDienThoai": "0933678903",
+          "email": "khang.tran@gmail.com",
+          "ngaySinh": "1988-02-05",
+          "gioiTinh": "Nam",
+          "diaChi": "26 Nguyễn Oanh, Gò Vấp, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 3,
+          "tongChiTieu": 2259470
+        },
+        {
+          "maKhachHang": "KH016",
+          "hoTen": "Nguyễn Thảo My",
+          "soDienThoai": "0932456702",
+          "email": "my.nguyen@gmail.com",
+          "ngaySinh": "2002-04-19",
+          "gioiTinh": "Nữ",
+          "diaChi": "45 Kinh Dương Vương, Bình Tân, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 6,
+          "tongChiTieu": 3562200
+        },
+        {
+          "maKhachHang": "KH015",
+          "hoTen": "Vũ Thành Đạt",
+          "soDienThoai": "0931123401",
+          "email": "dat.vu@gmail.com",
+          "ngaySinh": "1992-08-12",
+          "gioiTinh": "Nam",
+          "diaChi": "18 Cộng Hòa, Tân Bình, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 4,
+          "tongChiTieu": 2368800
+        },
+        {
+          "maKhachHang": "KH014",
+          "hoTen": "Kim Thùy Dung",
+          "soDienThoai": "0925364775",
+          "email": "dung.kim@gmail.com",
+          "ngaySinh": "1996-01-15",
+          "gioiTinh": "Nữ",
+          "diaChi": "99 Bạch Đằng, Tân Bình, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 4,
+          "tongChiTieu": 1709360
+        },
+        {
+          "maKhachHang": "KH013",
+          "hoTen": "Hà Nhật Nam",
+          "soDienThoai": "0924630184",
+          "email": "nam.ha@outlook.com",
+          "ngaySinh": "2000-11-08",
+          "gioiTinh": "Nam",
+          "diaChi": "5 Nguyễn Hữu Thọ, Quận 7, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 4,
+          "tongChiTieu": 2945500
+        },
+        {
+          "maKhachHang": "KH012",
+          "hoTen": "Tô Ngọc Hân",
+          "soDienThoai": "0921426411",
+          "email": "han.to@gmail.com",
+          "ngaySinh": "1999-03-03",
+          "gioiTinh": "Nữ",
+          "diaChi": "61 Hoàng Văn Thụ, Phú Nhuận, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 4,
+          "tongChiTieu": 864000
+        },
+        {
+          "maKhachHang": "KH011",
+          "hoTen": "Cao Minh Trí",
+          "soDienThoai": "0920691820",
+          "email": "tri.cao@gmail.com",
+          "ngaySinh": "1984-01-09",
+          "gioiTinh": "Nam",
+          "diaChi": "9 Phạm Văn Đồng, Gò Vấp, TP. Hồ Chí Minh",
+          "trangThai": "Locked",
+          "soDonHang": 6,
+          "tongChiTieu": 4168662
+        },
+        {
+          "maKhachHang": "KH010",
+          "hoTen": "Mai Phương Thảo",
+          "soDienThoai": "0919957229",
+          "email": "phuongthao.mai@gmail.com",
+          "ngaySinh": "1995-06-17",
+          "gioiTinh": "Nữ",
+          "diaChi": "140 Nguyễn Trãi, Quận 5, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 5,
+          "tongChiTieu": 3219760
+        },
+        {
+          "maKhachHang": "KH009",
+          "hoTen": "Huỳnh Gia Bảo",
+          "soDienThoai": "0918222638",
+          "email": "bao.huynh@gmail.com",
+          "ngaySinh": "1986-10-26",
+          "gioiTinh": "Nam",
+          "diaChi": "25 Lũy Bán Bích, Tân Phú, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 3,
+          "tongChiTieu": 661445
+        },
+        {
+          "maKhachHang": "KH008",
+          "hoTen": "Đỗ Quang Huy",
+          "soDienThoai": "0916753456",
+          "email": "huy.do@outlook.com",
+          "ngaySinh": "1991-07-30",
+          "gioiTinh": "Nam",
+          "diaChi": "412 Quang Trung, Gò Vấp, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 5,
+          "tongChiTieu": 3299630
+        },
+        {
+          "maKhachHang": "KH007",
+          "hoTen": "Lâm Thị Cẩm Tú",
+          "soDienThoai": "0915018865",
+          "email": "camtu.lam@gmail.com",
+          "ngaySinh": "1998-12-12",
+          "gioiTinh": "Nữ",
+          "diaChi": "36 Võ Văn Ngân, TP. Thủ Đức, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 5,
+          "tongChiTieu": 4289000
+        },
+        {
+          "maKhachHang": "KH006",
+          "hoTen": "Nguyễn Hữu Tài",
+          "soDienThoai": "0914284274",
+          "email": "tai.nguyen@gmail.com",
+          "ngaySinh": "1989-09-03",
+          "gioiTinh": "Nam",
+          "diaChi": "190 Nguyễn Tri Phương, Quận 10, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 3,
+          "tongChiTieu": 2354370
+        },
+        {
+          "maKhachHang": "KH005",
+          "hoTen": "Phan Thị Hồng Nhung",
+          "soDienThoai": "0913549683",
+          "email": "hongnhung.phan@gmail.com",
+          "ngaySinh": "1994-04-21",
+          "gioiTinh": "Nữ",
+          "diaChi": "27 Võ Thị Sáu, Quận 1, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 3,
+          "tongChiTieu": 3497220
+        },
+        {
+          "maKhachHang": "KH004",
+          "hoTen": "Lý Bảo Châu",
+          "soDienThoai": "0912815092",
+          "email": "chau.ly@gmail.com",
+          "ngaySinh": "2001-06-06",
+          "gioiTinh": "Nữ",
+          "diaChi": "250 Lý Thường Kiệt, Quận 10, TP. Hồ Chí Minh",
+          "trangThai": "Locked",
+          "soDonHang": 6,
+          "tongChiTieu": 4903060
+        },
+        {
+          "maKhachHang": "KH003",
+          "hoTen": "Dương Mỹ Linh",
+          "soDienThoai": "0910345910",
+          "email": "linh.duong@gmail.com",
+          "ngaySinh": "1996-10-11",
+          "gioiTinh": "Nữ",
+          "diaChi": "77 Trần Hưng Đạo, Quận 1, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 6,
+          "tongChiTieu": 3949950
+        },
+        {
+          "maKhachHang": "KH002",
+          "hoTen": "Đặng Thị Kim Ngân",
+          "soDienThoai": "0906407546",
+          "email": "ngan.dang@gmail.com",
+          "ngaySinh": "2000-05-02",
+          "gioiTinh": "Nữ",
+          "diaChi": "68 Nam Kỳ Khởi Nghĩa, Quận 1, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 4,
+          "tongChiTieu": 3207660
+        },
+        {
+          "maKhachHang": "KH001",
+          "hoTen": "Phạm Ngọc Diệp",
+          "soDienThoai": "0904938364",
+          "email": "diep.pham@gmail.com",
+          "ngaySinh": "1993-01-30",
+          "gioiTinh": "Nữ",
+          "diaChi": "120 Pasteur, Quận 3, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 4,
+          "tongChiTieu": 3418180
+        }
+      ]
+    },
+    {
+      "step": "search",
+      "request": "GET /api/AdminKhachHang?search=linh&trangThai=Active",
+      "status": 200,
+      "contentType": "application/json",
+      "body": [
+        {
+          "maKhachHang": "KH003",
+          "hoTen": "Dương Mỹ Linh",
+          "soDienThoai": "0910345910",
+          "email": "linh.duong@gmail.com",
+          "ngaySinh": "1996-10-11",
+          "gioiTinh": "Nữ",
+          "diaChi": "77 Trần Hưng Đạo, Quận 1, TP. Hồ Chí Minh",
+          "trangThai": "Active",
+          "soDonHang": 6,
+          "tongChiTieu": 3949950
+        }
+      ]
+    },
+    {
+      "step": "chi tiet",
+      "request": "GET /api/AdminKhachHang/KH003",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "maKhachHang": "KH003",
+        "hoTen": "Dương Mỹ Linh",
+        "soDienThoai": "0910345910",
+        "email": "linh.duong@gmail.com",
+        "ngaySinh": "1996-10-11",
+        "gioiTinh": "Nữ",
+        "diaChi": "77 Trần Hưng Đạo, Quận 1, TP. Hồ Chí Minh",
+        "trangThai": "Active",
+        "soDonHang": 6,
+        "tongChiTieu": 3949950,
+        "soDanhGia": 3,
+        "soKhaoSatDaTraLoi": 1,
+        "lichSuHoaDon": [
+          {
+            "maHoaDon": "HD091",
+            "ngayDat": "2026-11-08T14:45:00",
+            "tongTien": 891000,
+            "trangThai": "Pending"
+          },
+          {
+            "maHoaDon": "HD061",
+            "ngayDat": "2026-07-26T20:43:00",
+            "tongTien": 219000,
+            "trangThai": "Completed"
+          },
+          {
+            "maHoaDon": "HD060",
+            "ngayDat": "2026-07-22T20:41:00",
+            "tongTien": 1839500,
+            "trangThai": "Completed"
+          },
+          {
+            "maHoaDon": "HD052",
+            "ngayDat": "2026-06-23T13:27:00",
+            "tongTien": 792280,
+            "trangThai": "Cancelled"
+          },
+          {
+            "maHoaDon": "HD028",
+            "ngayDat": "2026-04-07T10:49:00",
+            "tongTien": 1010200,
+            "trangThai": "Completed"
+          },
+          {
+            "maHoaDon": "HD018",
+            "ngayDat": "2026-02-21T20:29:00",
+            "tongTien": 881250,
+            "trangThai": "Completed"
+          }
+        ],
+        "lichSuDanhGia": [
+          {
+            "maDanhGia": "DG038",
+            "maMon": null,
+            "tenMon": null,
+            "soSao": 1,
+            "noiDung": "Đơn giao sai món và quá chậm, trải nghiệm rất tệ.",
+            "ngayDanhGia": "2026-07-27T18:50:00",
+            "ngayCapNhat": null,
+            "hienThi": true
+          },
+          {
+            "maDanhGia": "DG036",
+            "maMon": null,
+            "tenMon": null,
+            "soSao": 5,
+            "noiDung": "Đơn giao đúng giờ, món còn nóng, cả nhà mình rất thích.",
+            "ngayDanhGia": "2026-07-24T18:48:00",
+            "ngayCapNhat": null,
+            "hienThi": true
+          },
+          {
+            "maDanhGia": "DG010",
+            "maMon": null,
+            "tenMon": null,
+            "soSao": 5,
+            "noiDung": "Món ăn ngon, giao hàng nhanh, nhân viên nhiệt tình. Sẽ ủng hộ tiếp!",
+            "ngayDanhGia": "2026-02-22T08:53:00",
+            "ngayCapNhat": null,
+            "hienThi": true
+          }
+        ],
+        "lichSuKhaoSat": [
+          {
+            "maPhieuTraLoi": "PTL013",
+            "maKhaoSat": "KS002",
+            "tenKhaoSat": "Khảo sát món ăn mùa hè",
+            "ngayTraLoi": "2026-06-10T15:36:00"
+          }
+        ],
+        "soDonHoanTat": 4,
+        "monUaThich": [
+          {
+            "maMon": "MA015",
+            "tenMon": "Khoai tây chiên",
+            "tenLoaiMon": "Rau và món ăn kèm",
+            "soLanGoi": 2,
+            "tyLeDon": 50,
+            "soLuongDaMua": 2,
+            "lanGanNhat": "2026-07-26T21:47:00",
+            "mucDo": "Hay gọi",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA019",
+            "tenMon": "Nước ngọt",
+            "tenLoaiMon": "Đồ uống và tráng miệng",
+            "soLanGoi": 2,
+            "tyLeDon": 50,
+            "soLuongDaMua": 3,
+            "lanGanNhat": "2026-07-26T21:47:00",
+            "mucDo": "Hay gọi",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA006",
+            "tenMon": "Bò Wagyu A4",
+            "tenLoaiMon": "Thịt và hải sản",
+            "soLanGoi": 2,
+            "tyLeDon": 50,
+            "soLuongDaMua": 3,
+            "lanGanNhat": "2026-07-22T21:45:00",
+            "mucDo": "Hay gọi",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA007",
+            "tenMon": "Nạc vai bò",
+            "tenLoaiMon": "Thịt và hải sản",
+            "soLanGoi": 2,
+            "tyLeDon": 50,
+            "soLuongDaMua": 4,
+            "lanGanNhat": "2026-07-22T21:45:00",
+            "mucDo": "Hay gọi",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA020",
+            "tenMon": "Kem dừa Thái",
+            "tenLoaiMon": "Đồ uống và tráng miệng",
+            "soLanGoi": 2,
+            "tyLeDon": 50,
+            "soLuongDaMua": 4,
+            "lanGanNhat": "2026-04-07T12:09:00",
+            "mucDo": "Hay gọi",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA004",
+            "tenMon": "Lẩu kim chi Hàn Quốc",
+            "tenLoaiMon": "Lẩu",
+            "soLanGoi": 2,
+            "tyLeDon": 50,
+            "soLuongDaMua": 2,
+            "lanGanNhat": "2026-04-07T12:09:00",
+            "mucDo": "Hay gọi",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA005",
+            "tenMon": "Ba chỉ bò Mỹ",
+            "tenLoaiMon": "Thịt và hải sản",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 1,
+            "lanGanNhat": "2026-07-26T21:47:00",
+            "mucDo": "Đã thử",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA023",
+            "tenMon": "Gỏi cuốn tôm thịt",
+            "tenLoaiMon": "Rau và món ăn kèm",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 1,
+            "lanGanNhat": "2026-07-22T21:45:00",
+            "mucDo": "Đã thử",
+            "yeuThich": true
+          },
+          {
+            "maMon": "MA001",
+            "tenMon": "Lẩu Thái chua cay",
+            "tenLoaiMon": "Lẩu",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 2,
+            "lanGanNhat": "2026-07-22T21:45:00",
+            "mucDo": "Đã thử",
+            "yeuThich": true
+          },
+          {
+            "maMon": "MA012",
+            "tenMon": "Nấm kim châm",
+            "tenLoaiMon": "Rau và món ăn kèm",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 1,
+            "lanGanNhat": "2026-07-22T21:45:00",
+            "mucDo": "Đã thử",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA008",
+            "tenMon": "Tôm sú tươi",
+            "tenLoaiMon": "Thịt và hải sản",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 1,
+            "lanGanNhat": "2026-07-22T21:45:00",
+            "mucDo": "Đã thử",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA024",
+            "tenMon": "Chả giò hải sản",
+            "tenLoaiMon": "Rau và món ăn kèm",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 1,
+            "lanGanNhat": "2026-04-07T12:09:00",
+            "mucDo": "Đã thử",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA016",
+            "tenMon": "Cơm chiên trứng",
+            "tenLoaiMon": "Rau và món ăn kèm",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 1,
+            "lanGanNhat": "2026-04-07T12:09:00",
+            "mucDo": "Đã thử",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA014",
+            "tenMon": "Đậu hũ non",
+            "tenLoaiMon": "Rau và món ăn kèm",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 2,
+            "lanGanNhat": "2026-04-07T12:09:00",
+            "mucDo": "Đã thử",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA018",
+            "tenMon": "Nước suối",
+            "tenLoaiMon": "Đồ uống và tráng miệng",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 3,
+            "lanGanNhat": "2026-04-07T12:09:00",
+            "mucDo": "Đã thử",
+            "yeuThich": false
+          },
+          {
+            "maMon": "MA009",
+            "tenMon": "Sò điệp Nhật",
+            "tenLoaiMon": "Thịt và hải sản",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 1,
+            "lanGanNhat": "2026-04-07T12:09:00",
+            "mucDo": "Đã thử",
+            "yeuThich": true
+          },
+          {
+            "maMon": "MA010",
+            "tenMon": "Mực ống tươi",
+            "tenLoaiMon": "Thịt và hải sản",
+            "soLanGoi": 1,
+            "tyLeDon": 25,
+            "soLuongDaMua": 2,
+            "lanGanNhat": "2026-02-21T22:04:00",
+            "mucDo": "Đã thử",
+            "yeuThich": false
+          }
+        ]
+      }
+    },
+    {
+      "step": "chi tiet khong ton tai",
+      "request": "GET /api/AdminKhachHang/KHXX",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy khách hàng."
+    },
+    {
+      "step": "so thich",
+      "request": "GET /api/AdminKhachHang/KH001/SoThich",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "daKhaiBao": true,
+        "ngayCapNhat": "2026-02-10T20:15:00",
+        "cauHoi": [
+          {
+            "maCauHoi": "CH031",
+            "cauHoi": "Bạn thích khẩu vị nào?",
+            "loai": "Option",
+            "laDiUng": false,
+            "dapAn": [
+              {
+                "maTuyChon": "TC091",
+                "noiDung": "Thích cay",
+                "maMon": null,
+                "ngungBan": false
+              },
+              {
+                "maTuyChon": "TC094",
+                "noiDung": "Đậm đà",
+                "maMon": null,
+                "ngungBan": false
+              }
+            ],
+            "noiDung": null
+          },
+          {
+            "maCauHoi": "CH033",
+            "cauHoi": "Nguyên liệu bạn thích nhúng lẩu",
+            "loai": "Option",
+            "laDiUng": false,
+            "dapAn": [
+              {
+                "maTuyChon": "TC098",
+                "noiDung": "Thịt bò",
+                "maMon": null,
+                "ngungBan": false
+              },
+              {
+                "maTuyChon": "TC099",
+                "noiDung": "Hải sản",
+                "maMon": null,
+                "ngungBan": false
+              }
+            ],
+            "noiDung": null
+          },
+          {
+            "maCauHoi": "CH034",
+            "cauHoi": "Món bạn yêu thích",
+            "loai": "Option",
+            "laDiUng": false,
+            "dapAn": [
+              {
+                "maTuyChon": "TC101",
+                "noiDung": "Lẩu Tứ Xuyên",
+                "maMon": "MA002",
+                "ngungBan": false
+              },
+              {
+                "maTuyChon": "TC104",
+                "noiDung": "Ba chỉ bò Mỹ",
+                "maMon": "MA005",
+                "ngungBan": false
+              },
+              {
+                "maTuyChon": "TC106",
+                "noiDung": "Tôm sú tươi",
+                "maMon": "MA008",
+                "ngungBan": false
+              }
+            ],
+            "noiDung": null
+          }
+        ]
+      }
+    },
+    {
+      "step": "them",
+      "request": "POST /api/AdminKhachHang",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Thêm khách hàng thành công.",
+        "maKhachHang": "KH025"
+      }
+    },
+    {
+      "step": "them thieu ten",
+      "request": "POST /api/AdminKhachHang",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Họ tên không được để trống."
+    },
+    {
+      "step": "them trung sdt",
+      "request": "POST /api/AdminKhachHang",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Số điện thoại đã được sử dụng."
+    },
+    {
+      "step": "sua",
+      "request": "PUT /api/AdminKhachHang/KH002",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Cập nhật thông tin khách hàng thành công."
+      }
+    },
+    {
+      "step": "sua trang thai sai",
+      "request": "PUT /api/AdminKhachHang/KH002",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Trạng thái không hợp lệ. Chỉ chấp nhận 'Active' hoặc 'Locked'."
+    },
+    {
+      "step": "sua khong ton tai",
+      "request": "PUT /api/AdminKhachHang/KHXX",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy khách hàng."
+    },
+    {
+      "step": "khoa",
+      "request": "PUT /api/AdminKhachHang/KH002/Status",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Đã khóa tài khoản khách hàng.",
+        "trangThai": "Locked"
+      }
+    },
+    {
+      "step": "khoa sai",
+      "request": "PUT /api/AdminKhachHang/KH002/Status",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Trạng thái không hợp lệ. Chỉ chấp nhận 'Active' hoặc 'Locked'."
+    },
+    {
+      "step": "doi mk ngan",
+      "request": "PUT /api/AdminKhachHang/KH002/DoiMatKhau",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Mật khẩu mới phải có tối thiểu 6 ký tự."
+    },
+    {
+      "step": "doi mk",
+      "request": "PUT /api/AdminKhachHang/KH002/DoiMatKhau",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Đổi mật khẩu cho khách hàng thành công."
+      }
+    },
+    {
+      "step": "xoa co don",
+      "request": "DELETE /api/AdminKhachHang/KH001",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Khách hàng đã có dữ liệu giao dịch liên quan (hóa đơn, khảo sát hoặc đánh giá). Hệ thống đã tự động chuyển sang trạng thái tạm khóa tài khoản để bảo toàn dữ liệu lịch sử.",
+        "isLocked": true
+      }
+    },
+    {
+      "step": "xoa khong ton tai",
+      "request": "DELETE /api/AdminKhachHang/KHXX",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy khách hàng."
+    }
+  ],
+  "dbChanges": {
+    "KHACH_HANG": {
+      "added": [
+        "maKhachHang=KH001|hoTen=Phạm Ngọc Diệp|soDienThoai=0904938364|email=diep.pham@gmail.com|matKhau=e10adc3949ba59abbe56e057f20f883e|ngaySinh=1993-01-30T00:00:00.000|gioiTinh=Nữ|diaChi=120 Pasteur, Quận 3, TP. Hồ Chí Minh|trangThai=Locked",
+        "maKhachHang=KH002|hoTen=Đặng Thị Kim Ngân|soDienThoai=0906407546|email=ngan.dang@gmail.com|matKhau=<bcrypt>|ngaySinh=NULL|gioiTinh=NULL|diaChi=Q3|trangThai=Locked",
+        "maKhachHang=KH025|hoTen=Khách mới|soDienThoai=0988888888|email=moi@x.com|matKhau=<bcrypt>|ngaySinh=NULL|gioiTinh=Nữ|diaChi=NULL|trangThai=Active"
+      ],
+      "removed": [
+        "maKhachHang=KH001|hoTen=Phạm Ngọc Diệp|soDienThoai=0904938364|email=diep.pham@gmail.com|matKhau=e10adc3949ba59abbe56e057f20f883e|ngaySinh=1993-01-30T00:00:00.000|gioiTinh=Nữ|diaChi=120 Pasteur, Quận 3, TP. Hồ Chí Minh|trangThai=Active",
+        "maKhachHang=KH002|hoTen=Đặng Thị Kim Ngân|soDienThoai=0906407546|email=ngan.dang@gmail.com|matKhau=e10adc3949ba59abbe56e057f20f883e|ngaySinh=2000-05-02T00:00:00.000|gioiTinh=Nữ|diaChi=68 Nam Kỳ Khởi Nghĩa, Quận 1, TP. Hồ Chí Minh|trangThai=Active"
+      ]
+    }
+  }
+}

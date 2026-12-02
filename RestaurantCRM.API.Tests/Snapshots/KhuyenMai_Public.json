@@ -1,0 +1,153 @@
+{
+  "scenario": "KhuyenMai_Public",
+  "steps": [
+    {
+      "step": "vouchers",
+      "request": "GET /api/KhuyenMai/Vouchers",
+      "status": 200,
+      "contentType": "application/json",
+      "body": [
+        {
+          "maKmvoucher": "KMDH05",
+          "maVoucher": "THANK15",
+          "tenChuongTrinh": "Tri ân khách hàng",
+          "phanTramGiam": 15,
+          "tienGiam": null,
+          "giaTriDonToiThieu": 600000,
+          "giamToiDa": 80000,
+          "phamViApDung": "TOAN_DON",
+          "maLoaiMon": null,
+          "tenLoaiMon": null,
+          "maMon": null,
+          "tenMon": null,
+          "soLuongToiThieu": 100,
+          "ngayBatDau": "2026-10-01",
+          "ngayKetThuc": "2026-12-31",
+          "maChuongTrinh": "CTKM05",
+          "trangThai": "Đang áp dụng",
+          "hinhThuc": "Giảm 15%"
+        },
+        {
+          "maKmvoucher": "KML005",
+          "maVoucher": "COMBO12",
+          "tenChuongTrinh": "Tri ân khách hàng",
+          "phanTramGiam": 12,
+          "tienGiam": null,
+          "giaTriDonToiThieu": null,
+          "giamToiDa": 70000,
+          "phamViApDung": "THEO_LOAI",
+          "maLoaiMon": "LM005",
+          "tenLoaiMon": "Combo",
+          "maMon": null,
+          "tenMon": null,
+          "soLuongToiThieu": 100,
+          "ngayBatDau": "2026-10-01",
+          "ngayKetThuc": "2026-12-31",
+          "maChuongTrinh": "CTKM05",
+          "trangThai": "Đang áp dụng",
+          "hinhThuc": "Giảm 12%"
+        },
+        {
+          "maKmvoucher": "KMSP05",
+          "maVoucher": "COMBO15",
+          "tenChuongTrinh": "Tri ân khách hàng",
+          "phanTramGiam": 15,
+          "tienGiam": null,
+          "giaTriDonToiThieu": null,
+          "giamToiDa": 70000,
+          "phamViApDung": "THEO_MON",
+          "maLoaiMon": null,
+          "tenLoaiMon": null,
+          "maMon": "MA021",
+          "tenMon": "Combo sum vầy",
+          "soLuongToiThieu": 100,
+          "ngayBatDau": "2026-10-01",
+          "ngayKetThuc": "2026-12-31",
+          "maChuongTrinh": "CTKM05",
+          "trangThai": "Đang áp dụng",
+          "hinhThuc": "Giảm 15%"
+        }
+      ]
+    },
+    {
+      "step": "kiem tra hop le",
+      "request": "GET /api/KhuyenMai/KiemTraVoucher?code=THANK15&subtotal=700000",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "valid": true,
+        "maVoucher": "THANK15",
+        "maKmvoucher": "KMDH05",
+        "tenChuongTrinh": "Tri ân khách hàng",
+        "phanTramGiam": 15,
+        "tienGiam": null,
+        "giaTriDonToiThieu": 600000,
+        "giamToiDa": 80000,
+        "phamViApDung": "TOAN_DON",
+        "maLoaiMon": null,
+        "tenLoaiMon": null,
+        "maMon": null,
+        "tenMon": null,
+        "soLuongToiThieu": 100,
+        "giaTriGiamThucTe": 80000,
+        "tongTienSauGiam": 620000,
+        "message": "Áp dụng thành công! Giảm 80.000 đ."
+      }
+    },
+    {
+      "step": "chua dat toi thieu",
+      "request": "GET /api/KhuyenMai/KiemTraVoucher?code=THANK15&subtotal=100000",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "valid": false,
+        "message": "Mã này chỉ áp dụng cho đơn hàng từ 600.000 đ trở lên."
+      }
+    },
+    {
+      "step": "het han",
+      "request": "GET /api/KhuyenMai/KiemTraVoucher?code=XUAN5&subtotal=700000",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "valid": false,
+        "message": "Mã voucher đã hết hạn sử dụng."
+      }
+    },
+    {
+      "step": "ma tang 1",
+      "request": "GET /api/KhuyenMai/KiemTraVoucher?code=COMBO15&subtotal=700000",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "valid": true,
+        "maVoucher": "COMBO15",
+        "maKmvoucher": "KMSP05",
+        "tenChuongTrinh": "Tri ân khách hàng",
+        "phanTramGiam": 15,
+        "tienGiam": null,
+        "giamToiDa": 70000,
+        "phamViApDung": "THEO_MON",
+        "maLoaiMon": null,
+        "tenLoaiMon": null,
+        "maMon": "MA021",
+        "tenMon": "Combo sum vầy",
+        "soLuongToiThieu": 100,
+        "giaTriGiamThucTe": 0,
+        "tongTienSauGiam": 700000,
+        "message": "Mã voucher hợp lệ áp dụng cho món 'Combo sum vầy'."
+      }
+    },
+    {
+      "step": "khong ton tai",
+      "request": "GET /api/KhuyenMai/KiemTraVoucher?code=KHONGCO&subtotal=700000",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "valid": false,
+        "message": "Mã voucher không tồn tại."
+      }
+    }
+  ],
+  "dbChanges": {}
+}

@@ -1,0 +1,1448 @@
+{
+  "scenario": "MonAn",
+  "steps": [
+    {
+      "step": "list",
+      "request": "GET /api/MonAn",
+      "status": 200,
+      "contentType": "application/json",
+      "body": [
+        {
+          "maMon": "MA002",
+          "maLoaiMon": "LM001",
+          "tenMon": "Lẩu Tứ Xuyên",
+          "moTa": "Nước lẩu cay tê đậm vị hoa tiêu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+          "donGia": 219000,
+          "soLuong": 26,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 219000
+        },
+        {
+          "maMon": "MA003",
+          "maLoaiMon": "LM001",
+          "tenMon": "Lẩu nấm thanh ngọt",
+          "moTa": "Nước dùng nấm, phù hợp ăn nhẹ.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "donGia": 179000,
+          "soLuong": 26,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 179000
+        },
+        {
+          "maMon": "MA005",
+          "maLoaiMon": "LM002",
+          "tenMon": "Ba chỉ bò Mỹ",
+          "moTa": "Thịt bò thái mỏng, mềm ngọt.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=800&q=80",
+          "donGia": 129000,
+          "soLuong": 168,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 129000
+        },
+        {
+          "maMon": "MA007",
+          "maLoaiMon": "LM002",
+          "tenMon": "Nạc vai bò",
+          "moTa": "Nạc vai bò ít mỡ, đậm vị.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+          "donGia": 139000,
+          "soLuong": 80,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 139000
+        },
+        {
+          "maMon": "MA008",
+          "maLoaiMon": "LM002",
+          "tenMon": "Tôm sú tươi",
+          "moTa": "Tôm sú chắc thịt, vị ngọt tự nhiên.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
+          "donGia": 149000,
+          "soLuong": 93,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 149000
+        },
+        {
+          "maMon": "MA010",
+          "maLoaiMon": "LM002",
+          "tenMon": "Mực ống tươi",
+          "moTa": "Mực ống làm sạch, thích hợp nhúng lẩu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
+          "donGia": 119000,
+          "soLuong": 96,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 119000
+        },
+        {
+          "maMon": "MA011",
+          "maLoaiMon": "LM003",
+          "tenMon": "Rau lẩu thập cẩm",
+          "moTa": "Rau xanh theo mùa.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "donGia": 49000,
+          "soLuong": 95,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 49000
+        },
+        {
+          "maMon": "MA012",
+          "maLoaiMon": "LM003",
+          "tenMon": "Nấm kim châm",
+          "moTa": "Nấm kim châm tươi.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+          "donGia": 35000,
+          "soLuong": 55,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 35000
+        },
+        {
+          "maMon": "MA013",
+          "maLoaiMon": "LM003",
+          "tenMon": "Mì trứng",
+          "moTa": "Mì trứng ăn kèm nước lẩu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+          "donGia": 25000,
+          "soLuong": 70,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 25000
+        },
+        {
+          "maMon": "MA014",
+          "maLoaiMon": "LM003",
+          "tenMon": "Đậu hũ non",
+          "moTa": "Đậu hũ non mềm.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "donGia": 29000,
+          "soLuong": 83,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 29000
+        },
+        {
+          "maMon": "MA015",
+          "maLoaiMon": "LM003",
+          "tenMon": "Khoai tây chiên",
+          "moTa": "Khoai tây chiên giòn.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=800&q=80",
+          "donGia": 45000,
+          "soLuong": 116,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 45000
+        },
+        {
+          "maMon": "MA016",
+          "maLoaiMon": "LM003",
+          "tenMon": "Cơm chiên trứng",
+          "moTa": "Cơm chiên trứng tơi hạt.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=800&q=80",
+          "donGia": 55000,
+          "soLuong": 120,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 55000
+        },
+        {
+          "maMon": "MA017",
+          "maLoaiMon": "LM004",
+          "tenMon": "Trà đào cam sả",
+          "moTa": "Trà đào thơm mát.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+          "donGia": 39000,
+          "soLuong": 60,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 39000
+        },
+        {
+          "maMon": "MA018",
+          "maLoaiMon": "LM004",
+          "tenMon": "Nước suối",
+          "moTa": "Nước suối đóng chai.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=800&q=80",
+          "donGia": 15000,
+          "soLuong": 150,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 15000
+        },
+        {
+          "maMon": "MA019",
+          "maLoaiMon": "LM004",
+          "tenMon": "Nước ngọt",
+          "moTa": "Nước ngọt có ga.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=800&q=80",
+          "donGia": 25000,
+          "soLuong": 120,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 25000
+        },
+        {
+          "maMon": "MA021",
+          "maLoaiMon": "LM005",
+          "tenMon": "Combo sum vầy",
+          "moTa": "Combo lẩu và thịt cho 3-4 người.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "donGia": 499000,
+          "soLuong": 40,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 429000
+        },
+        {
+          "maMon": "MA022",
+          "maLoaiMon": "LM005",
+          "tenMon": "Combo gia đình",
+          "moTa": "Combo lẩu và món ăn kèm cho 4 người.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+          "donGia": 699000,
+          "soLuong": 20,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 629000
+        },
+        {
+          "maMon": "MA023",
+          "maLoaiMon": "LM003",
+          "tenMon": "Gỏi cuốn tôm thịt",
+          "moTa": "Gỏi cuốn chấm tương đậu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
+          "donGia": 59000,
+          "soLuong": 100,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 59000
+        },
+        {
+          "maMon": "MA024",
+          "maLoaiMon": "LM003",
+          "tenMon": "Chả giò hải sản",
+          "moTa": "Chả giò giòn nhân hải sản.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80",
+          "donGia": 69000,
+          "soLuong": 133,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 69000
+        }
+      ]
+    },
+    {
+      "step": "search asc",
+      "request": "GET /api/MonAn?search=lau&sort=asc",
+      "status": 200,
+      "contentType": "application/json",
+      "body": [
+        {
+          "maMon": "MA011",
+          "maLoaiMon": "LM003",
+          "tenMon": "Rau lẩu thập cẩm",
+          "moTa": "Rau xanh theo mùa.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "donGia": 49000,
+          "soLuong": 95,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 49000
+        },
+        {
+          "maMon": "MA003",
+          "maLoaiMon": "LM001",
+          "tenMon": "Lẩu nấm thanh ngọt",
+          "moTa": "Nước dùng nấm, phù hợp ăn nhẹ.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "donGia": 179000,
+          "soLuong": 26,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 179000
+        },
+        {
+          "maMon": "MA002",
+          "maLoaiMon": "LM001",
+          "tenMon": "Lẩu Tứ Xuyên",
+          "moTa": "Nước lẩu cay tê đậm vị hoa tiêu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+          "donGia": 219000,
+          "soLuong": 26,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 219000
+        }
+      ]
+    },
+    {
+      "step": "loai desc",
+      "request": "GET /api/MonAn?maLoai=LM002&sort=desc",
+      "status": 200,
+      "contentType": "application/json",
+      "body": [
+        {
+          "maMon": "MA008",
+          "maLoaiMon": "LM002",
+          "tenMon": "Tôm sú tươi",
+          "moTa": "Tôm sú chắc thịt, vị ngọt tự nhiên.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
+          "donGia": 149000,
+          "soLuong": 93,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 149000
+        },
+        {
+          "maMon": "MA007",
+          "maLoaiMon": "LM002",
+          "tenMon": "Nạc vai bò",
+          "moTa": "Nạc vai bò ít mỡ, đậm vị.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+          "donGia": 139000,
+          "soLuong": 80,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 139000
+        },
+        {
+          "maMon": "MA005",
+          "maLoaiMon": "LM002",
+          "tenMon": "Ba chỉ bò Mỹ",
+          "moTa": "Thịt bò thái mỏng, mềm ngọt.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=800&q=80",
+          "donGia": 129000,
+          "soLuong": 168,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 129000
+        },
+        {
+          "maMon": "MA010",
+          "maLoaiMon": "LM002",
+          "tenMon": "Mực ống tươi",
+          "moTa": "Mực ống làm sạch, thích hợp nhúng lẩu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
+          "donGia": 119000,
+          "soLuong": 96,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 119000
+        }
+      ]
+    },
+    {
+      "step": "theo loai",
+      "request": "GET /api/MonAn/TheoLoai/LM005",
+      "status": 200,
+      "contentType": "application/json",
+      "body": [
+        {
+          "maMon": "MA021",
+          "maLoaiMon": "LM005",
+          "tenMon": "Combo sum vầy",
+          "moTa": "Combo lẩu và thịt cho 3-4 người.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "donGia": 499000,
+          "soLuong": 40,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 429000
+        },
+        {
+          "maMon": "MA022",
+          "maLoaiMon": "LM005",
+          "tenMon": "Combo gia đình",
+          "moTa": "Combo lẩu và món ăn kèm cho 4 người.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+          "donGia": 699000,
+          "soLuong": 20,
+          "conHang": true,
+          "trangThai": "InStock",
+          "donGiaSauGiam": 629000
+        }
+      ]
+    },
+    {
+      "step": "chi tiet",
+      "request": "GET /api/MonAn/MA021",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "maMon": "MA021",
+        "maLoaiMon": "LM005",
+        "tenMon": "Combo sum vầy",
+        "moTa": "Combo lẩu và thịt cho 3-4 người.",
+        "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+        "donGia": 499000,
+        "soLuong": 40,
+        "conHang": true,
+        "trangThai": "InStock",
+        "donGiaSauGiam": 429000
+      }
+    },
+    {
+      "step": "khong ton tai",
+      "request": "GET /api/MonAn/KHONGCO",
+      "status": 404,
+      "contentType": "application/problem+json",
+      "body": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+        "title": "Not Found",
+        "status": 404,
+        "traceId": "<random>"
+      }
+    },
+    {
+      "step": "admin list",
+      "request": "GET /api/AdminMonAn",
+      "status": 200,
+      "contentType": "application/json",
+      "body": [
+        {
+          "maMon": "MA024",
+          "tenMon": "Chả giò hải sản",
+          "maLoaiMon": "LM003",
+          "tenLoaiMon": "Rau và món ăn kèm",
+          "donGia": 69000,
+          "moTa": "Chả giò giòn nhân hải sản.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 28894.5288,
+          "soLuong": 133,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL039",
+              "maNguyenLieu": "NL24",
+              "tenNguyenLieu": "Bánh tráng",
+              "donViTinh": "cái",
+              "soLuongCan": 3.00,
+              "soLuongTon": 400.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 600,
+              "giaVonBinhQuan": 600,
+              "thanhTienGiaVon": 1800
+            },
+            {
+              "maDinhLuong": "DL040",
+              "maNguyenLieu": "NL11",
+              "tenNguyenLieu": "Mực ống",
+              "donViTinh": "kg",
+              "soLuongCan": 0.08,
+              "soLuongTon": 24.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 160000,
+              "giaVonBinhQuan": 156560.9,
+              "thanhTienGiaVon": 12524.872
+            },
+            {
+              "maDinhLuong": "DL041",
+              "maNguyenLieu": "NL02",
+              "tenNguyenLieu": "Tôm sú",
+              "donViTinh": "kg",
+              "soLuongCan": 0.08,
+              "soLuongTon": 28.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 185000,
+              "giaVonBinhQuan": 182120.71,
+              "thanhTienGiaVon": 14569.656799999999
+            }
+          ]
+        },
+        {
+          "maMon": "MA023",
+          "tenMon": "Gỏi cuốn tôm thịt",
+          "maLoaiMon": "LM003",
+          "tenLoaiMon": "Rau và món ăn kèm",
+          "donGia": 59000,
+          "moTa": "Gỏi cuốn chấm tương đậu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 16969.656799999997,
+          "soLuong": 100,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL037",
+              "maNguyenLieu": "NL24",
+              "tenNguyenLieu": "Bánh tráng",
+              "donViTinh": "cái",
+              "soLuongCan": 4.00,
+              "soLuongTon": 400.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 600,
+              "giaVonBinhQuan": 600,
+              "thanhTienGiaVon": 2400
+            },
+            {
+              "maDinhLuong": "DL038",
+              "maNguyenLieu": "NL02",
+              "tenNguyenLieu": "Tôm sú",
+              "donViTinh": "kg",
+              "soLuongCan": 0.08,
+              "soLuongTon": 28.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 185000,
+              "giaVonBinhQuan": 182120.71,
+              "thanhTienGiaVon": 14569.656799999999
+            }
+          ]
+        },
+        {
+          "maMon": "MA022",
+          "tenMon": "Combo gia đình",
+          "maLoaiMon": "LM005",
+          "tenLoaiMon": "Combo",
+          "donGia": 699000,
+          "moTa": "Combo lẩu và món ăn kèm cho 4 người.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 214408.613,
+          "soLuong": 20,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL032",
+              "maNguyenLieu": "NL19",
+              "tenNguyenLieu": "Nước dùng xương",
+              "donViTinh": "lít",
+              "soLuongCan": 2.00,
+              "soLuongTon": 40.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 22000,
+              "giaVonBinhQuan": 21689.21,
+              "thanhTienGiaVon": 43378.42
+            },
+            {
+              "maDinhLuong": "DL033",
+              "maNguyenLieu": "NL01",
+              "tenNguyenLieu": "Ba chỉ bò",
+              "donViTinh": "kg",
+              "soLuongCan": 0.40,
+              "soLuongTon": 42.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 210000,
+              "giaVonBinhQuan": 205279.78,
+              "thanhTienGiaVon": 82111.91200000001
+            },
+            {
+              "maDinhLuong": "DL034",
+              "maNguyenLieu": "NL02",
+              "tenNguyenLieu": "Tôm sú",
+              "donViTinh": "kg",
+              "soLuongCan": 0.30,
+              "soLuongTon": 28.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 185000,
+              "giaVonBinhQuan": 182120.71,
+              "thanhTienGiaVon": 54636.212999999996
+            },
+            {
+              "maDinhLuong": "DL035",
+              "maNguyenLieu": "NL04",
+              "tenNguyenLieu": "Rau cải",
+              "donViTinh": "kg",
+              "soLuongCan": 0.60,
+              "soLuongTon": 38.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 28000,
+              "giaVonBinhQuan": 27750.88,
+              "thanhTienGiaVon": 16650.528
+            },
+            {
+              "maDinhLuong": "DL036",
+              "maNguyenLieu": "NL05",
+              "tenNguyenLieu": "Mì trứng",
+              "donViTinh": "gói",
+              "soLuongCan": 2.00,
+              "soLuongTon": 70.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 9000,
+              "giaVonBinhQuan": 8815.77,
+              "thanhTienGiaVon": 17631.54
+            }
+          ]
+        },
+        {
+          "maMon": "MA021",
+          "tenMon": "Combo sum vầy",
+          "maLoaiMon": "LM005",
+          "tenLoaiMon": "Combo",
+          "donGia": 499000,
+          "moTa": "Combo lẩu và thịt cho 3-4 người.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 113468.321,
+          "soLuong": 40,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL028",
+              "maNguyenLieu": "NL07",
+              "tenNguyenLieu": "Nước cốt lẩu Thái",
+              "donViTinh": "lít",
+              "soLuongCan": 0.50,
+              "soLuongTon": 20.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 65000,
+              "giaVonBinhQuan": 63936.53,
+              "thanhTienGiaVon": 31968.265
+            },
+            {
+              "maDinhLuong": "DL029",
+              "maNguyenLieu": "NL01",
+              "tenNguyenLieu": "Ba chỉ bò",
+              "donViTinh": "kg",
+              "soLuongCan": 0.30,
+              "soLuongTon": 42.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 210000,
+              "giaVonBinhQuan": 205279.78,
+              "thanhTienGiaVon": 61583.933999999994
+            },
+            {
+              "maDinhLuong": "DL030",
+              "maNguyenLieu": "NL04",
+              "tenNguyenLieu": "Rau cải",
+              "donViTinh": "kg",
+              "soLuongCan": 0.40,
+              "soLuongTon": 38.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 28000,
+              "giaVonBinhQuan": 27750.88,
+              "thanhTienGiaVon": 11100.352
+            },
+            {
+              "maDinhLuong": "DL031",
+              "maNguyenLieu": "NL05",
+              "tenNguyenLieu": "Mì trứng",
+              "donViTinh": "gói",
+              "soLuongCan": 1.00,
+              "soLuongTon": 70.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 9000,
+              "giaVonBinhQuan": 8815.77,
+              "thanhTienGiaVon": 8815.77
+            }
+          ]
+        },
+        {
+          "maMon": "MA020",
+          "tenMon": "Kem dừa Thái",
+          "maLoaiMon": "LM004",
+          "tenLoaiMon": "Đồ uống và tráng miệng",
+          "donGia": 45000,
+          "moTa": "Kem dừa béo mát.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "OutOfStock",
+          "giaVonUocTinh": 38000,
+          "soLuong": 0,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL027",
+              "maNguyenLieu": "NL17",
+              "tenNguyenLieu": "Kem dừa",
+              "donViTinh": "hộp",
+              "soLuongCan": 1.00,
+              "soLuongTon": 0.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 38000,
+              "giaVonBinhQuan": 38000,
+              "thanhTienGiaVon": 38000
+            }
+          ]
+        },
+        {
+          "maMon": "MA019",
+          "tenMon": "Nước ngọt",
+          "maLoaiMon": "LM004",
+          "tenLoaiMon": "Đồ uống và tráng miệng",
+          "donGia": 25000,
+          "moTa": "Nước ngọt có ga.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 8902.27,
+          "soLuong": 120,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL026",
+              "maNguyenLieu": "NL23",
+              "tenNguyenLieu": "Nước ngọt",
+              "donViTinh": "lon",
+              "soLuongCan": 1.00,
+              "soLuongTon": 120.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 9000,
+              "giaVonBinhQuan": 8902.27,
+              "thanhTienGiaVon": 8902.27
+            }
+          ]
+        },
+        {
+          "maMon": "MA018",
+          "tenMon": "Nước suối",
+          "maLoaiMon": "LM004",
+          "tenLoaiMon": "Đồ uống và tráng miệng",
+          "donGia": 15000,
+          "moTa": "Nước suối đóng chai.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 3954.95,
+          "soLuong": 150,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL025",
+              "maNguyenLieu": "NL22",
+              "tenNguyenLieu": "Nước suối",
+              "donViTinh": "chai",
+              "soLuongCan": 1.00,
+              "soLuongTon": 150.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 4000,
+              "giaVonBinhQuan": 3954.95,
+              "thanhTienGiaVon": 3954.95
+            }
+          ]
+        },
+        {
+          "maMon": "MA017",
+          "tenMon": "Trà đào cam sả",
+          "maLoaiMon": "LM004",
+          "tenLoaiMon": "Đồ uống và tráng miệng",
+          "donGia": 39000,
+          "moTa": "Trà đào thơm mát.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 15479.403,
+          "soLuong": 60,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL024",
+              "maNguyenLieu": "NL16",
+              "tenNguyenLieu": "Trà đào",
+              "donViTinh": "lít",
+              "soLuongCan": 0.30,
+              "soLuongTon": 18.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 52000,
+              "giaVonBinhQuan": 51598.01,
+              "thanhTienGiaVon": 15479.403
+            }
+          ]
+        },
+        {
+          "maMon": "MA016",
+          "tenMon": "Cơm chiên trứng",
+          "maLoaiMon": "LM003",
+          "tenLoaiMon": "Rau và món ăn kèm",
+          "donGia": 55000,
+          "moTa": "Cơm chiên trứng tơi hạt.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 7552.5575,
+          "soLuong": 120,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL022",
+              "maNguyenLieu": "NL13",
+              "tenNguyenLieu": "Gạo",
+              "donViTinh": "kg",
+              "soLuongCan": 0.25,
+              "soLuongTon": 60.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 18000,
+              "giaVonBinhQuan": 17641.23,
+              "thanhTienGiaVon": 4410.3075
+            },
+            {
+              "maDinhLuong": "DL023",
+              "maNguyenLieu": "NL14",
+              "tenNguyenLieu": "Trứng gà",
+              "donViTinh": "quả",
+              "soLuongCan": 1.00,
+              "soLuongTon": 120.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 3200,
+              "giaVonBinhQuan": 3142.25,
+              "thanhTienGiaVon": 3142.25
+            }
+          ]
+        },
+        {
+          "maMon": "MA015",
+          "tenMon": "Khoai tây chiên",
+          "maLoaiMon": "LM003",
+          "tenLoaiMon": "Rau và món ăn kèm",
+          "donGia": 45000,
+          "moTa": "Khoai tây chiên giòn.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1573080496219-bb080dd4f877?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 7720.866,
+          "soLuong": 116,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL021",
+              "maNguyenLieu": "NL15",
+              "tenNguyenLieu": "Khoai tây",
+              "donViTinh": "kg",
+              "soLuongCan": 0.30,
+              "soLuongTon": 35.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 26000,
+              "giaVonBinhQuan": 25736.22,
+              "thanhTienGiaVon": 7720.866
+            }
+          ]
+        },
+        {
+          "maMon": "MA014",
+          "tenMon": "Đậu hũ non",
+          "maLoaiMon": "LM003",
+          "tenLoaiMon": "Rau và món ăn kèm",
+          "donGia": 29000,
+          "moTa": "Đậu hũ non mềm.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 7114.749000000001,
+          "soLuong": 83,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL020",
+              "maNguyenLieu": "NL06",
+              "tenNguyenLieu": "Đậu hũ",
+              "donViTinh": "kg",
+              "soLuongCan": 0.30,
+              "soLuongTon": 25.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 24000,
+              "giaVonBinhQuan": 23715.83,
+              "thanhTienGiaVon": 7114.749000000001
+            }
+          ]
+        },
+        {
+          "maMon": "MA013",
+          "tenMon": "Mì trứng",
+          "maLoaiMon": "LM003",
+          "tenLoaiMon": "Rau và món ăn kèm",
+          "donGia": 25000,
+          "moTa": "Mì trứng ăn kèm nước lẩu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 8815.77,
+          "soLuong": 70,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL019",
+              "maNguyenLieu": "NL05",
+              "tenNguyenLieu": "Mì trứng",
+              "donViTinh": "gói",
+              "soLuongCan": 1.00,
+              "soLuongTon": 70.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 9000,
+              "giaVonBinhQuan": 8815.77,
+              "thanhTienGiaVon": 8815.77
+            }
+          ]
+        },
+        {
+          "maMon": "MA012",
+          "tenMon": "Nấm kim châm",
+          "maLoaiMon": "LM003",
+          "tenLoaiMon": "Rau và món ăn kèm",
+          "donGia": 35000,
+          "moTa": "Nấm kim châm tươi.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 11894.74,
+          "soLuong": 55,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL018",
+              "maNguyenLieu": "NL03",
+              "tenNguyenLieu": "Nấm kim châm",
+              "donViTinh": "gói",
+              "soLuongCan": 1.00,
+              "soLuongTon": 55.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 12000,
+              "giaVonBinhQuan": 11894.74,
+              "thanhTienGiaVon": 11894.74
+            }
+          ]
+        },
+        {
+          "maMon": "MA011",
+          "tenMon": "Rau lẩu thập cẩm",
+          "maLoaiMon": "LM003",
+          "tenLoaiMon": "Rau và món ăn kèm",
+          "donGia": 49000,
+          "moTa": "Rau xanh theo mùa.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 11100.352,
+          "soLuong": 95,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL017",
+              "maNguyenLieu": "NL04",
+              "tenNguyenLieu": "Rau cải",
+              "donViTinh": "kg",
+              "soLuongCan": 0.40,
+              "soLuongTon": 38.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 28000,
+              "giaVonBinhQuan": 27750.88,
+              "thanhTienGiaVon": 11100.352
+            }
+          ]
+        },
+        {
+          "maMon": "MA010",
+          "tenMon": "Mực ống tươi",
+          "maLoaiMon": "LM002",
+          "tenLoaiMon": "Thịt và hải sản",
+          "donGia": 119000,
+          "moTa": "Mực ống làm sạch, thích hợp nhúng lẩu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 39140.225,
+          "soLuong": 96,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL016",
+              "maNguyenLieu": "NL11",
+              "tenNguyenLieu": "Mực ống",
+              "donViTinh": "kg",
+              "soLuongCan": 0.25,
+              "soLuongTon": 24.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 160000,
+              "giaVonBinhQuan": 156560.9,
+              "thanhTienGiaVon": 39140.225
+            }
+          ]
+        },
+        {
+          "maMon": "MA009",
+          "tenMon": "Sò điệp Nhật",
+          "maLoaiMon": "LM002",
+          "tenLoaiMon": "Thịt và hải sản",
+          "donGia": 189000,
+          "moTa": "Sò điệp Nhật thịt dày và ngọt.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "OutOfStock",
+          "giaVonUocTinh": 55256.774000000005,
+          "soLuong": 0,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL015",
+              "maNguyenLieu": "NL12",
+              "tenNguyenLieu": "Sò điệp",
+              "donViTinh": "kg",
+              "soLuongCan": 0.20,
+              "soLuongTon": 0.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 280000,
+              "giaVonBinhQuan": 276283.87,
+              "thanhTienGiaVon": 55256.774000000005
+            }
+          ]
+        },
+        {
+          "maMon": "MA008",
+          "tenMon": "Tôm sú tươi",
+          "maLoaiMon": "LM002",
+          "tenLoaiMon": "Thịt và hải sản",
+          "donGia": 149000,
+          "moTa": "Tôm sú chắc thịt, vị ngọt tự nhiên.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 54636.212999999996,
+          "soLuong": 93,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL014",
+              "maNguyenLieu": "NL02",
+              "tenNguyenLieu": "Tôm sú",
+              "donViTinh": "kg",
+              "soLuongCan": 0.30,
+              "soLuongTon": 28.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 185000,
+              "giaVonBinhQuan": 182120.71,
+              "thanhTienGiaVon": 54636.212999999996
+            }
+          ]
+        },
+        {
+          "maMon": "MA007",
+          "tenMon": "Nạc vai bò",
+          "maLoaiMon": "LM002",
+          "tenLoaiMon": "Thịt và hải sản",
+          "donGia": 139000,
+          "moTa": "Nạc vai bò ít mỡ, đậm vị.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 46844.9025,
+          "soLuong": 80,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL013",
+              "maNguyenLieu": "NL21",
+              "tenNguyenLieu": "Nạc vai bò",
+              "donViTinh": "kg",
+              "soLuongCan": 0.25,
+              "soLuongTon": 20.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 190000,
+              "giaVonBinhQuan": 187379.61,
+              "thanhTienGiaVon": 46844.9025
+            }
+          ]
+        },
+        {
+          "maMon": "MA006",
+          "tenMon": "Bò Wagyu A4",
+          "maLoaiMon": "LM002",
+          "tenLoaiMon": "Thịt và hải sản",
+          "donGia": 459000,
+          "moTa": "Thịt bò Wagyu vân mỡ đẹp.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "OutOfStock",
+          "giaVonUocTinh": 135682.078,
+          "soLuong": 0,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL012",
+              "maNguyenLieu": "NL18",
+              "tenNguyenLieu": "Bò Wagyu",
+              "donViTinh": "kg",
+              "soLuongCan": 0.20,
+              "soLuongTon": 0.10,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 680000,
+              "giaVonBinhQuan": 678410.39,
+              "thanhTienGiaVon": 135682.078
+            }
+          ]
+        },
+        {
+          "maMon": "MA005",
+          "tenMon": "Ba chỉ bò Mỹ",
+          "maLoaiMon": "LM002",
+          "tenLoaiMon": "Thịt và hải sản",
+          "donGia": 129000,
+          "moTa": "Thịt bò thái mỏng, mềm ngọt.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1559847844-5315695dadae?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 51319.945,
+          "soLuong": 168,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL011",
+              "maNguyenLieu": "NL01",
+              "tenNguyenLieu": "Ba chỉ bò",
+              "donViTinh": "kg",
+              "soLuongCan": 0.25,
+              "soLuongTon": 42.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 210000,
+              "giaVonBinhQuan": 205279.78,
+              "thanhTienGiaVon": 51319.945
+            }
+          ]
+        },
+        {
+          "maMon": "MA004",
+          "tenMon": "Lẩu kim chi Hàn Quốc",
+          "maLoaiMon": "LM001",
+          "tenLoaiMon": "Lẩu",
+          "donGia": 195000,
+          "moTa": "Lẩu kim chi cay nhẹ, kèm đậu hũ.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "OutOfStock",
+          "giaVonUocTinh": 53666.979999999996,
+          "soLuong": 0,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL008",
+              "maNguyenLieu": "NL20",
+              "tenNguyenLieu": "Kim chi",
+              "donViTinh": "kg",
+              "soLuongCan": 0.30,
+              "soLuongTon": 0.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 55000,
+              "giaVonBinhQuan": 54633.33,
+              "thanhTienGiaVon": 16389.999
+            },
+            {
+              "maDinhLuong": "DL009",
+              "maNguyenLieu": "NL06",
+              "tenNguyenLieu": "Đậu hũ",
+              "donViTinh": "kg",
+              "soLuongCan": 0.20,
+              "soLuongTon": 25.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 24000,
+              "giaVonBinhQuan": 23715.83,
+              "thanhTienGiaVon": 4743.166
+            },
+            {
+              "maDinhLuong": "DL010",
+              "maNguyenLieu": "NL19",
+              "tenNguyenLieu": "Nước dùng xương",
+              "donViTinh": "lít",
+              "soLuongCan": 1.50,
+              "soLuongTon": 40.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 22000,
+              "giaVonBinhQuan": 21689.21,
+              "thanhTienGiaVon": 32533.815
+            }
+          ]
+        },
+        {
+          "maMon": "MA003",
+          "tenMon": "Lẩu nấm thanh ngọt",
+          "maLoaiMon": "LM001",
+          "tenLoaiMon": "Lẩu",
+          "donGia": 179000,
+          "moTa": "Nước dùng nấm, phù hợp ăn nhẹ.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 56323.295,
+          "soLuong": 26,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL006",
+              "maNguyenLieu": "NL03",
+              "tenNguyenLieu": "Nấm kim châm",
+              "donViTinh": "gói",
+              "soLuongCan": 2.00,
+              "soLuongTon": 55.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 12000,
+              "giaVonBinhQuan": 11894.74,
+              "thanhTienGiaVon": 23789.48
+            },
+            {
+              "maDinhLuong": "DL007",
+              "maNguyenLieu": "NL19",
+              "tenNguyenLieu": "Nước dùng xương",
+              "donViTinh": "lít",
+              "soLuongCan": 1.50,
+              "soLuongTon": 40.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 22000,
+              "giaVonBinhQuan": 21689.21,
+              "thanhTienGiaVon": 32533.815
+            }
+          ]
+        },
+        {
+          "maMon": "MA002",
+          "tenMon": "Lẩu Tứ Xuyên",
+          "maLoaiMon": "LM001",
+          "tenLoaiMon": "Lẩu",
+          "donGia": 219000,
+          "moTa": "Nước lẩu cay tê đậm vị hoa tiêu.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "InStock",
+          "giaVonUocTinh": 46466.8695,
+          "soLuong": 26,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL004",
+              "maNguyenLieu": "NL08",
+              "tenNguyenLieu": "Ớt khô",
+              "donViTinh": "kg",
+              "soLuongCan": 0.15,
+              "soLuongTon": 8.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 95000,
+              "giaVonBinhQuan": 92887.03,
+              "thanhTienGiaVon": 13933.0545
+            },
+            {
+              "maDinhLuong": "DL005",
+              "maNguyenLieu": "NL19",
+              "tenNguyenLieu": "Nước dùng xương",
+              "donViTinh": "lít",
+              "soLuongCan": 1.50,
+              "soLuongTon": 40.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 22000,
+              "giaVonBinhQuan": 21689.21,
+              "thanhTienGiaVon": 32533.815
+            }
+          ]
+        },
+        {
+          "maMon": "MA001",
+          "tenMon": "Lẩu Thái chua cay",
+          "maLoaiMon": "LM001",
+          "tenLoaiMon": "Lẩu",
+          "donGia": 189000,
+          "moTa": "Nước lẩu Thái thơm sả và lá chanh.",
+          "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+          "trangThai": "OutOfStock",
+          "giaVonUocTinh": 36424.519,
+          "soLuong": 0,
+          "dinhLuong": [
+            {
+              "maDinhLuong": "DL001",
+              "maNguyenLieu": "NL07",
+              "tenNguyenLieu": "Nước cốt lẩu Thái",
+              "donViTinh": "lít",
+              "soLuongCan": 0.50,
+              "soLuongTon": 20.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 65000,
+              "giaVonBinhQuan": 63936.53,
+              "thanhTienGiaVon": 31968.265
+            },
+            {
+              "maDinhLuong": "DL002",
+              "maNguyenLieu": "NL09",
+              "tenNguyenLieu": "Sả",
+              "donViTinh": "kg",
+              "soLuongCan": 0.10,
+              "soLuongTon": 18.00,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 30000,
+              "giaVonBinhQuan": 29734.88,
+              "thanhTienGiaVon": 2973.4880000000003
+            },
+            {
+              "maDinhLuong": "DL003",
+              "maNguyenLieu": "NL10",
+              "tenNguyenLieu": "Lá chanh",
+              "donViTinh": "kg",
+              "soLuongCan": 0.02,
+              "soLuongTon": 0.01,
+              "trangThai": "Active",
+              "giaNhapGanNhat": 75000,
+              "giaVonBinhQuan": 74138.3,
+              "thanhTienGiaVon": 1482.766
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "step": "admin chi tiet",
+      "request": "GET /api/AdminMonAn/MA021",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "maMon": "MA021",
+        "tenMon": "Combo sum vầy",
+        "maLoaiMon": "LM005",
+        "tenLoaiMon": "Combo",
+        "donGia": 499000,
+        "moTa": "Combo lẩu và thịt cho 3-4 người.",
+        "duongDanAnh": "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=800&q=80",
+        "trangThai": "InStock",
+        "giaVonUocTinh": 113468.321,
+        "soLuong": 40,
+        "dinhLuong": [
+          {
+            "maDinhLuong": "DL028",
+            "maNguyenLieu": "NL07",
+            "tenNguyenLieu": "Nước cốt lẩu Thái",
+            "donViTinh": "lít",
+            "soLuongCan": 0.50,
+            "soLuongTon": 20.00,
+            "trangThai": "Active",
+            "giaNhapGanNhat": 65000,
+            "giaVonBinhQuan": 63936.53,
+            "thanhTienGiaVon": 31968.265
+          },
+          {
+            "maDinhLuong": "DL029",
+            "maNguyenLieu": "NL01",
+            "tenNguyenLieu": "Ba chỉ bò",
+            "donViTinh": "kg",
+            "soLuongCan": 0.30,
+            "soLuongTon": 42.00,
+            "trangThai": "Active",
+            "giaNhapGanNhat": 210000,
+            "giaVonBinhQuan": 205279.78,
+            "thanhTienGiaVon": 61583.933999999994
+          },
+          {
+            "maDinhLuong": "DL030",
+            "maNguyenLieu": "NL04",
+            "tenNguyenLieu": "Rau cải",
+            "donViTinh": "kg",
+            "soLuongCan": 0.40,
+            "soLuongTon": 38.00,
+            "trangThai": "Active",
+            "giaNhapGanNhat": 28000,
+            "giaVonBinhQuan": 27750.88,
+            "thanhTienGiaVon": 11100.352
+          },
+          {
+            "maDinhLuong": "DL031",
+            "maNguyenLieu": "NL05",
+            "tenNguyenLieu": "Mì trứng",
+            "donViTinh": "gói",
+            "soLuongCan": 1.00,
+            "soLuongTon": 70.00,
+            "trangThai": "Active",
+            "giaNhapGanNhat": 9000,
+            "giaVonBinhQuan": 8815.77,
+            "thanhTienGiaVon": 8815.77
+          }
+        ]
+      }
+    },
+    {
+      "step": "admin khong ton tai",
+      "request": "GET /api/AdminMonAn/KHONGCO",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy món ăn."
+    },
+    {
+      "step": "them mon",
+      "request": "POST /api/AdminMonAn",
+      "status": 201,
+      "contentType": "application/json",
+      "body": {
+        "message": "Thêm món ăn và công thức định lượng thành công.",
+        "maMon": "MA025",
+        "tenMon": "Lẩu thử nghiệm"
+      }
+    },
+    {
+      "step": "them thieu ten",
+      "request": "POST /api/AdminMonAn",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Tên món ăn không được để trống."
+    },
+    {
+      "step": "them gia am",
+      "request": "POST /api/AdminMonAn",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Đơn giá món ăn không hợp lệ."
+    },
+    {
+      "step": "them loai sai",
+      "request": "POST /api/AdminMonAn",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "công thức đã tồn tại trong món khác, vui lòng chọn công thức khác"
+    },
+    {
+      "step": "them nl sai",
+      "request": "POST /api/AdminMonAn",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Danh sách định lượng chứa mã nguyên liệu 'NLXX' không tồn tại trong hệ thống."
+    },
+    {
+      "step": "sua mon",
+      "request": "PUT /api/AdminMonAn/MA025",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Cập nhật món ăn và định lượng thành công."
+      }
+    },
+    {
+      "step": "sua khong ton tai",
+      "request": "PUT /api/AdminMonAn/KHONGCO",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy món ăn để cập nhật."
+    },
+    {
+      "step": "chi tiet sau sua",
+      "request": "GET /api/AdminMonAn/MA025",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "maMon": "MA025",
+        "tenMon": "Lẩu thử nghiệm 2",
+        "maLoaiMon": "LM001",
+        "tenLoaiMon": "Lẩu",
+        "donGia": 209000,
+        "moTa": "test",
+        "duongDanAnh": null,
+        "trangThai": "OutOfStock",
+        "giaVonUocTinh": 42245.43000000001,
+        "soLuong": 210,
+        "dinhLuong": [
+          {
+            "maDinhLuong": "DL42",
+            "maNguyenLieu": "NL01",
+            "tenNguyenLieu": "Ba chỉ bò",
+            "donViTinh": "kg",
+            "soLuongCan": 0.20,
+            "soLuongTon": 42.00,
+            "trangThai": "Active",
+            "giaNhapGanNhat": 210000,
+            "giaVonBinhQuan": 205279.78,
+            "thanhTienGiaVon": 41055.956000000006
+          },
+          {
+            "maDinhLuong": "DL43",
+            "maNguyenLieu": "NL03",
+            "tenNguyenLieu": "Nấm kim châm",
+            "donViTinh": "gói",
+            "soLuongCan": 0.10,
+            "soLuongTon": 55.00,
+            "trangThai": "Active",
+            "giaNhapGanNhat": 12000,
+            "giaVonBinhQuan": 11894.74,
+            "thanhTienGiaVon": 1189.474
+          }
+        ]
+      }
+    },
+    {
+      "step": "xoa mon moi",
+      "request": "DELETE /api/AdminMonAn/MA025",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Đã xóa vĩnh viễn món ăn khỏi hệ thống."
+      }
+    },
+    {
+      "step": "xoa mon da ban",
+      "request": "DELETE /api/AdminMonAn/MA002",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Món ăn đã phát sinh dữ liệu lịch sử (hóa đơn bán hàng/đánh giá/món yêu thích của khách). Hệ thống đã tự động chuyển món sang trạng thái 'Ngừng kinh doanh' để bảo toàn dữ liệu."
+      }
+    },
+    {
+      "step": "xoa khong ton tai",
+      "request": "DELETE /api/AdminMonAn/KHONGCO",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy món ăn để xóa."
+    }
+  ],
+  "dbChanges": {
+    "MON_AN": {
+      "added": [
+        "maMon=MA002|maLoaiMon=LM001|tenMon=Lẩu Tứ Xuyên|moTa=Nước lẩu cay tê đậm vị hoa tiêu.|duongDanAnh=https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80|donGia=219000|trangThai=Discontinued"
+      ],
+      "removed": [
+        "maMon=MA002|maLoaiMon=LM001|tenMon=Lẩu Tứ Xuyên|moTa=Nước lẩu cay tê đậm vị hoa tiêu.|duongDanAnh=https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=800&q=80|donGia=219000|trangThai=InStock"
+      ]
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "scenario": "KhachHang",
+  "steps": [
+    {
+      "step": "dang ky",
+      "request": "POST /api/KhachHang/DangKy",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Đăng ký thành công",
+        "maKhachHang": "KH025"
+      }
+    },
+    {
+      "step": "dang ky trung sdt",
+      "request": "POST /api/KhachHang/DangKy",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Số điện thoại đã được sử dụng."
+    },
+    {
+      "step": "dang ky sai",
+      "request": "POST /api/KhachHang/DangKy",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Họ tên không được để trống."
+    },
+    {
+      "step": "dang nhap dung",
+      "request": "POST /api/KhachHang/DangNhap",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Đăng nhập thành công",
+        "token": "<jwt>",
+        "khachHang": {
+          "maKhachHang": "KH001",
+          "hoTen": "Phạm Ngọc Diệp",
+          "email": "diep.pham@gmail.com",
+          "soDienThoai": "0904938364",
+          "diaChi": "120 Pasteur, Quận 3, TP. Hồ Chí Minh"
+        }
+      }
+    },
+    {
+      "step": "dang nhap sai mk",
+      "request": "POST /api/KhachHang/DangNhap",
+      "status": 401,
+      "contentType": "text/plain",
+      "body": "Email/Số điện thoại hoặc mật khẩu không đúng."
+    },
+    {
+      "step": "dang nhap bi khoa",
+      "request": "POST /api/KhachHang/DangNhap",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Tài khoản đã bị khóa."
+    },
+    {
+      "step": "dang nhap tk moi",
+      "request": "POST /api/KhachHang/DangNhap",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Đăng nhập thành công",
+        "token": "<jwt>",
+        "khachHang": {
+          "maKhachHang": "KH025",
+          "hoTen": "Nguyễn Test",
+          "email": "test@x.com",
+          "soDienThoai": "0999999999",
+          "diaChi": null
+        }
+      }
+    },
+    {
+      "step": "thong tin",
+      "request": "GET /api/KhachHang/ThongTin/KH001",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "maKhachHang": "KH001",
+        "hoTen": "Phạm Ngọc Diệp",
+        "email": "diep.pham@gmail.com",
+        "soDienThoai": "0904938364",
+        "ngaySinh": "1993-01-30",
+        "gioiTinh": "Nữ",
+        "diaChi": "120 Pasteur, Quận 3, TP. Hồ Chí Minh"
+      }
+    },
+    {
+      "step": "thong tin an danh",
+      "request": "GET /api/KhachHang/ThongTin/KH001",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "maKhachHang": "KH001",
+        "hoTen": "Phạm Ngọc Diệp",
+        "email": "diep.pham@gmail.com",
+        "soDienThoai": "0904938364",
+        "ngaySinh": "1993-01-30",
+        "gioiTinh": "Nữ",
+        "diaChi": "120 Pasteur, Quận 3, TP. Hồ Chí Minh"
+      }
+    },
+    {
+      "step": "thong tin khong ton tai",
+      "request": "GET /api/KhachHang/ThongTin/KHXX",
+      "status": 404,
+      "contentType": "text/plain",
+      "body": "Không tìm thấy thông tin khách hàng."
+    },
+    {
+      "step": "cap nhat thong tin",
+      "request": "PUT /api/KhachHang/ThongTin/KH001",
+      "status": 200,
+      "contentType": "text/plain",
+      "body": "Cập nhật thông tin thành công."
+    },
+    {
+      "step": "cap nhat trung sdt",
+      "request": "PUT /api/KhachHang/ThongTin/KH001",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Số điện thoại đã được sử dụng bởi người khác."
+    },
+    {
+      "step": "cap nhat dia chi",
+      "request": "PUT /api/KhachHang/DiaChi/KH001",
+      "status": 200,
+      "contentType": "text/plain",
+      "body": "Cập nhật địa chỉ thành công."
+    },
+    {
+      "step": "doi mk sai cu",
+      "request": "PUT /api/KhachHang/DoiMatKhau/KH001",
+      "status": 400,
+      "contentType": "text/plain",
+      "body": "Mật khẩu cũ không chính xác."
+    },
+    {
+      "step": "doi mk",
+      "request": "PUT /api/KhachHang/DoiMatKhau/KH001",
+      "status": 200,
+      "contentType": "text/plain",
+      "body": "Đổi mật khẩu thành công."
+    },
+    {
+      "step": "dang nhap mk moi",
+      "request": "POST /api/KhachHang/DangNhap",
+      "status": 200,
+      "contentType": "application/json",
+      "body": {
+        "message": "Đăng nhập thành công",
+        "token": "<jwt>",
+        "khachHang": {
+          "maKhachHang": "KH001",
+          "hoTen": "Phạm Ngọc Diệp 2",
+          "email": "diep.pham@gmail.com",
+          "soDienThoai": "0904938364",
+          "diaChi": "45 Hai Bà Trưng"
+        }
+      }
+    }
+  ],
+  "dbChanges": {
+    "KHACH_HANG": {
+      "added": [
+        "maKhachHang=KH001|hoTen=Phạm Ngọc Diệp 2|soDienThoai=0904938364|email=diep.pham@gmail.com|matKhau=<bcrypt>|ngaySinh=NULL|gioiTinh=Nữ|diaChi=45 Hai Bà Trưng|trangThai=Active",
+        "maKhachHang=KH025|hoTen=Nguyễn Test|soDienThoai=0999999999|email=test@x.com|matKhau=<bcrypt>|ngaySinh=2000-01-02T00:00:00.000|gioiTinh=Nam|diaChi=NULL|trangThai=Active"
+      ],
+      "removed": [
+        "maKhachHang=KH001|hoTen=Phạm Ngọc Diệp|soDienThoai=0904938364|email=diep.pham@gmail.com|matKhau=e10adc3949ba59abbe56e057f20f883e|ngaySinh=1993-01-30T00:00:00.000|gioiTinh=Nữ|diaChi=120 Pasteur, Quận 3, TP. Hồ Chí Minh|trangThai=Active"
+      ]
+    }
+  }
+}
