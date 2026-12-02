@@ -256,6 +256,20 @@ Anonymous `{ Message }` dùng chung record `ThongBaoKetQua`.
 
 Tạm thời (đến module HoaDon): `HoaDonController`, `AdminHoaDonController` được inject `IKhoService` thay cho lời gọi static `KhoService.X(_service, ...)`.
 
+### 5.6 KhachHang — `IKhachHangService` / `KhachHangService`, `IAdminKhachHangService` / `AdminKhachHangService` (`Services/KhachHang/`)
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `KhachHangController.DangKy` | `IKhachHangService.DangKyAsync` (→ `KhachHangMoiKetQua`) |
+| `KhachHangController.DangNhap` | `IKhachHangService.DangNhapAsync(request, taoToken)` — JWT vẫn tạo ở API: controller truyền delegate `kh => JwtHelper.TaoToken(...)`, service gọi đúng tại vị trí dòng tạo token cũ (→ `DangNhapKhachHangKetQua`) |
+| `KhachHangController.ThongTin` | `IKhachHangService.ThongTinAsync` (→ `ThongTinKhachHangDto`) |
+| `KhachHangController.CapNhatThongTin` / `CapNhatDiaChi` / `DoiMatKhau` | `CapNhatThongTinAsync` / `CapNhatDiaChiAsync` / `DoiMatKhauAsync` (body chuỗi giữ nguyên → `KetQua<string>`, vẫn trả text/plain) |
+| `AdminKhachHangController.GetKhachHangs` | `IAdminKhachHangService.DanhSachAsync` (→ `KhachHangQuanTriDto` trong `Select` EF) |
+| `AdminKhachHangController.GetKhachHang` | `IAdminKhachHangService.ChiTietAsync` (danh sách lồng trong projection EF → `LichSuDanhGiaKhachDto`, `LichSuKhaoSatKhachDto`, `LichSuHoaDonKhachDto`; vỏ ngoài projection giữ anonymous vì chỉ dùng nội bộ; kết quả → `KhachHangChiTietDto`, `MonUaThichKhachDto`) |
+| `AdminKhachHangController.GetSoThich` | `IAdminKhachHangService.SoThichAsync` (2 anonymous → `SoThichKhachHangDto`, `SoThichCauHoiKhachDto`, `SoThichDapAnKhachDto`) |
+| `AdminKhachHangController.CreateKhachHang` / `UpdateKhachHang` / `UpdateStatus` / `DeleteKhachHang` / `DoiMatKhau` | `ThemAsync` / `CapNhatAsync` / `CapNhatTrangThaiAsync` / `XoaAsync` / `DoiMatKhauAsync` |
+| `AdminKhachHangController` hằng số + `ChuanHoa`, `KiemTraDuLieu` (private) | giữ nguyên trong `AdminKhachHangService` |
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
