@@ -356,6 +356,18 @@ Warning giảm CS8619 ×1 (2 anonymous `KhachHang` lệch nullability → cùng 
 
 Các hằng `public const` `Nhap/DangMo/DaDong/TracNghiem/TuLuan` trên `AdminKhaoSatController` được giữ (không phải endpoint, không ảnh hưởng Swagger).
 
+### 5.12 ThongKe — `IThongKeService` / `ThongKeService` (`Services/ThongKe/`)
+
+Sao chép nguyên file controller rồi thay cơ học (chữ ký hàm, `return Ok(x)` → `return x`, 3 anonymous → record); toàn bộ công thức, làm tròn (`Math.Round(..., 0/1/2)`), phân quý, phân bổ voucher giữ nguyên.
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `ThongKeController.GetDoanhThuTheoThang` | `IThongKeService.DoanhThuTheoThangAsync(nam)` (→ `DoanhThuThangDto`) |
+| `ThongKeController.GetMonBanChay` | `IThongKeService.MonBanChayAsync(top)` (→ `MonBanChayDto`; khóa `GroupBy` vẫn là anonymous để giữ so sánh theo giá trị) |
+| `ThongKeController.GetDashboardMetrics` | `IThongKeService.DashboardMetricsAsync` (→ `DashboardMetricsDto`) |
+| `ThongKeController.GetPhanTichKhachHang` / `GetBaoCaoDoanhThuTheoQuy` | `PhanTichKhachHangAsync` / `BaoCaoDoanhThuTheoQuyAsync(nam)` (DTO có sẵn) |
+| `ThongKeController.NgayGhiNhan`, `TinhDoanhThuThucThuTheoDong` (private static) | nguyên văn trong `ThongKeService` |
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
