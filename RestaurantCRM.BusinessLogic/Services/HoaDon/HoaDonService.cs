@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.BusinessLogic.Abstractions;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -649,7 +650,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             using var transaction = await _service.BeginTransactionAsync();
             try
             {
-                var maHoaDon = await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaHoaDonAsync(_service);
+                var maHoaDon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaHoaDonAsync(_service);
 
                 var isOnline = string.Equals(request.PhuongThucThanhToan, "online", StringComparison.OrdinalIgnoreCase)
                             || string.Equals(request.PhuongThucThanhToan, "transfer", StringComparison.OrdinalIgnoreCase);

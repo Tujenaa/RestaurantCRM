@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.BusinessLogic.Abstractions;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -89,7 +90,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Trạng thái chỉ nhận 'Active' hoặc 'Inactive'.");
 
             var maNl = string.IsNullOrWhiteSpace(req.MaNguyenLieu)
-                ? await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaNguyenLieuAsync(_service)
+                ? await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaNguyenLieuAsync(_service)
                 : req.MaNguyenLieu.Trim();
 
             if (await _service.AnyAsync<NguyenLieu>(n => n.MaNguyenLieu == maNl))

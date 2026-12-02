@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.BusinessLogic.Abstractions;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {

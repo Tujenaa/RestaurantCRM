@@ -4,6 +4,7 @@ using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using System.Security.Cryptography;
 using System.Text;
+using RestaurantCRM.BusinessLogic.Abstractions;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {

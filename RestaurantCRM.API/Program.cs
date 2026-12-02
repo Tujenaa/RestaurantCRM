@@ -5,6 +5,7 @@ using RestaurantCRM.BusinessLogic;
 using RestaurantCRM.BusinessLogic.Services;
 using RestaurantCRM.DataAccess;
 using System.Text;
+using RestaurantCRM.BusinessLogic.Abstractions;
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();

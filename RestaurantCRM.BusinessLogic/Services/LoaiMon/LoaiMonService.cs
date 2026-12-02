@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.BusinessLogic.Abstractions;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -51,7 +52,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             if (string.IsNullOrWhiteSpace(loaiMon.MaLoaiMon))
             {
-                loaiMon.MaLoaiMon = await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaLoaiMonAsync(_service);
+                loaiMon.MaLoaiMon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaLoaiMonAsync(_service);
             }
             else
             {

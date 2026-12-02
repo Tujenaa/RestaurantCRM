@@ -1,6 +1,4 @@
-using RestaurantCRM.BusinessLogic.Abstractions;
-
-namespace RestaurantCRM.BusinessLogic.Services;
+namespace RestaurantCRM.BusinessLogic.Abstractions;
 
 public interface IRestaurantService : IRepository
 {

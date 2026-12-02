@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.BusinessLogic.Abstractions;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -57,7 +58,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             if (string.IsNullOrWhiteSpace(nhaCungCap.MaNhaCungCap))
             {
-                nhaCungCap.MaNhaCungCap = await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaNhaCungCapAsync(_service);
+                nhaCungCap.MaNhaCungCap = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaNhaCungCapAsync(_service);
             }
             if (string.IsNullOrWhiteSpace(nhaCungCap.TrangThai))
             {

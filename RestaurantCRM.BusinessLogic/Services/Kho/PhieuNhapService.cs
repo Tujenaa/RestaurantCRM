@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.BusinessLogic.Abstractions;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -177,7 +178,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             using var transaction = await _service.BeginTransactionAsync();
             try
             {
-                var maPN = await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaPhieuNhapAsync(_service);
+                var maPN = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaPhieuNhapAsync(_service);
 
                 var phieuNhap = new PhieuNhapHang
                 {

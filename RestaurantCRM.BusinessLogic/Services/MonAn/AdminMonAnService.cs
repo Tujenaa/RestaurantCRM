@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.BusinessLogic.Abstractions;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -177,7 +178,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             try
             {
                 // 1. Tạo Món ăn mới (mã tự sinh dạng MA001, MA002...)
-                var maMon = await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaMonAnAsync(_service);
+                var maMon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaMonAnAsync(_service);
 
                 string trangThai = string.IsNullOrWhiteSpace(request.TrangThai) ? "InStock" : ChuanHoaTrangThaiMon(request.TrangThai);
 
@@ -198,7 +199,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 // 2. Thêm các bản ghi Định lượng
                 foreach (var item in request.DinhLuong)
                 {
-                    var maDl = await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaDinhLuongAsync(_service);
+                    var maDl = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaDinhLuongAsync(_service);
                     var dinhLuong = new DinhLuong
                     {
                         MaDinhLuong = maDl,
@@ -317,7 +318,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     // Thêm lại các dòng định lượng mới
                     foreach (var item in request.DinhLuong)
                     {
-                        var maDl = await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaDinhLuongAsync(_service);
+                        var maDl = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaDinhLuongAsync(_service);
                         _service.Add(new DinhLuong
                         {
                             MaDinhLuong = maDl,
