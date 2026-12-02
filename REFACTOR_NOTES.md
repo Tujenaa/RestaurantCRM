@@ -281,6 +281,22 @@ Tạm thời (đến module HoaDon): `HoaDonController`, `AdminHoaDonController`
 | `AdminVaiTroController.CreateVaiTro` / `UpdateVaiTro` / `DeleteVaiTro` | `IVaiTroService.ThemAsync` (→ `VaiTroMoiKetQua`) / `CapNhatAsync` / `XoaAsync` |
 | `AdminAuthController.Login` | `IAuthService.DangNhapNhanVienAsync(request, taoToken)` — JWT tạo ở API qua delegate, gọi đúng vị trí thuộc tính `token` cũ (→ `DangNhapNhanVienKetQua`, `NhanVienDangNhapDto`) |
 
+### 5.8 KhuyenMai — `IKhuyenMaiService` / `KhuyenMaiService`, `IAdminKhuyenMaiService` / `AdminKhuyenMaiService` (`Services/KhuyenMai/`)
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `KhuyenMaiController.GetVouchers` | `IKhuyenMaiService.DanhSachVoucherAsync` (3 projection EF → cùng record `VoucherCongKhaiDto` rồi `Concat`) |
+| `KhuyenMaiController.KiemTraVoucher` | `IKhuyenMaiService.KiemTraVoucherAsync` → `KetQua<object>`: `KiemTraVoucherLoi` (`{valid=false,message}`), `KiemTraVoucherHopLe` (toàn đơn / theo loại), `KiemTraVoucherMonHopLe` (theo món — **không** có `giaTriDonToiThieu`, đúng như JSON cũ). Nhánh mã rỗng vẫn là `BadRequest(object)` |
+| `AdminKhuyenMaiController.GetAllChuongTrinh` | `IAdminKhuyenMaiService.DanhSachChuongTrinhAsync` (→ `ChuongTrinhKhuyenMaiDto`) |
+| `AdminKhuyenMaiController.CreateChuongTrinh` / `UpdateChuongTrinh` | `ThemChuongTrinhAsync` / `CapNhatChuongTrinhAsync` (→ `DuLieuKetQua<ChuongTrinhKhuyenMai>`) |
+| `AdminKhuyenMaiController.DeleteChuongTrinh` / `DeleteVoucher` | `XoaChuongTrinhAsync` / `XoaVoucherAsync` (→ `XoaMemKetQua`) |
+| `AdminKhuyenMaiController.GetAllVouchers` | `DanhSachVoucherAsync` (projection EF thô giữ anonymous, bước ghép trong bộ nhớ → `VoucherQuanTriDto`) |
+| `AdminKhuyenMaiController.CreateVoucher` / `UpdateVoucher` | `ThemVoucherAsync` / `CapNhatVoucherAsync` → `KetQua<object>` chứa `DuLieuKetQua<KmTheoSp / KmTheoLoai / KmTheoDonHang>` (kiểu khai báo của `data` giữ đúng kiểu entity) |
+| `AdminKhuyenMaiController.GetAvailableDishes` / `GetLoaiMon` | `DanhSachMonApDungAsync` (→ `MonApDungKhuyenMaiDto`) / `DanhSachLoaiMonAsync` (→ `LoaiMonRutGonDto`) |
+
+Ghi chú: `KiemTraVoucherHopLe.GiaTriGiamThucTe` là `double`; nhánh theo loại cũ gán hằng `0` kiểu `int` — JSON vẫn là `0`, snapshot khớp.
+Warning giảm (CS8620 ×4 do `Concat` các anonymous lệch nullability biến mất vì dùng chung record).
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
