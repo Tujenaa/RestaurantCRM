@@ -1,0 +1,6009 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "RestaurantCRM API",
+    "version": "v1"
+  },
+  "paths": {
+    "/api/AdminAuth/Login": {
+      "post": {
+        "tags": [
+          "AdminAuth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminBackup": {
+      "get": {
+        "tags": [
+          "AdminBackup"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminBackup"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBackupRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBackupRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBackupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminBackup/restore": {
+      "post": {
+        "tags": [
+          "AdminBackup"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreBackupRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreBackupRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreBackupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminBackup/download/{fileName}": {
+      "get": {
+        "tags": [
+          "AdminBackup"
+        ],
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminBackup/{fileName}": {
+      "delete": {
+        "tags": [
+          "AdminBackup"
+        ],
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminDanhGia/PhanTichMon": {
+      "get": {
+        "tags": [
+          "AdminDanhGia"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminDanhGia": {
+      "get": {
+        "tags": [
+          "AdminDanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trangThai",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "soSao",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminDanhGia/{id}/Reply": {
+      "post": {
+        "tags": [
+          "AdminDanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminDanhGia/{id}/Reply/{maTraLoi}": {
+      "put": {
+        "tags": [
+          "AdminDanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maTraLoi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminDanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maTraLoi",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminDanhGia/{id}/XuLy": {
+      "put": {
+        "tags": [
+          "AdminDanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapNhatXuLyRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapNhatXuLyRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapNhatXuLyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminDanhGia/{id}/TrangThai": {
+      "put": {
+        "tags": [
+          "AdminDanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhanHoiTrangThaiRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhanHoiTrangThaiRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhanHoiTrangThaiRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminHoaDon": {
+      "get": {
+        "tags": [
+          "AdminHoaDon"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminHoaDon/{id}": {
+      "get": {
+        "tags": [
+          "AdminHoaDon"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminHoaDon/{id}/LichSuTrangThai": {
+      "get": {
+        "tags": [
+          "AdminHoaDon"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminHoaDon/{id}/TrangThai": {
+      "put": {
+        "tags": [
+          "AdminHoaDon"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhachHang": {
+      "get": {
+        "tags": [
+          "AdminKhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trangThai",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminKhachHang"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateKhachHangRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateKhachHangRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCreateKhachHangRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhachHang/{id}": {
+      "get": {
+        "tags": [
+          "AdminKhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AdminKhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdateKhachHangRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdateKhachHangRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUpdateKhachHangRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminKhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhachHang/{id}/SoThich": {
+      "get": {
+        "tags": [
+          "AdminKhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhachHang/{id}/Status": {
+      "put": {
+        "tags": [
+          "AdminKhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLockKhachHangRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLockKhachHangRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLockKhachHangRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhachHang/{id}/DoiMatKhau": {
+      "put": {
+        "tags": [
+          "AdminKhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminDoiMatKhauKhachHangRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminDoiMatKhauKhachHangRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminDoiMatKhauKhachHangRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat": {
+      "get": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trangThai",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KhaoSatCreateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KhaoSatCreateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KhaoSatCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/{id}": {
+      "get": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KhaoSatUpdateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KhaoSatUpdateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KhaoSatUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/{id}/status": {
+      "put": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/{id}/CauHoi": {
+      "post": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CauHoiUpsertRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CauHoiUpsertRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CauHoiUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/{id}/CauHoi/{cauHoiId}": {
+      "put": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cauHoiId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CauHoiUpsertRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CauHoiUpsertRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CauHoiUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cauHoiId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/{id}/CauHoi/{cauHoiId}/TuyChon/{tuyChonId}": {
+      "put": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cauHoiId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tuyChonId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TuyChonUpsertRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TuyChonUpsertRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TuyChonUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/SoThich": {
+      "get": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "maNhanVien",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/SoThich/KhachHang": {
+      "get": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/{id}/DoiTuong": {
+      "get": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoiTuongUpdateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoiTuongUpdateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoiTuongUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/{id}/NguoiDaTraLoi": {
+      "get": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhaoSat/{id}/results": {
+      "get": {
+        "tags": [
+          "AdminKhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKho": {
+      "get": {
+        "tags": [
+          "AdminKho"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKho/KiemKe": {
+      "post": {
+        "tags": [
+          "AdminKho"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KiemKeRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KiemKeRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/KiemKeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKho/TheKho/{maNguyenLieu}": {
+      "get": {
+        "tags": [
+          "AdminKho"
+        ],
+        "parameters": [
+          {
+            "name": "maNguyenLieu",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tuNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "denNgay",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKho/DoiSoat": {
+      "get": {
+        "tags": [
+          "AdminKho"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhuyenMai/ChuongTrinh": {
+      "get": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChuongTrinhCreateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChuongTrinhCreateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChuongTrinhCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhuyenMai/ChuongTrinh/{id}": {
+      "put": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChuongTrinhUpdateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChuongTrinhUpdateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChuongTrinhUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhuyenMai/Voucher": {
+      "get": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherCreateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherCreateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhuyenMai/Voucher/{id}": {
+      "put": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherCreateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherCreateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoucherCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhuyenMai/AvailableDishes": {
+      "get": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminKhuyenMai/LoaiMon": {
+      "get": {
+        "tags": [
+          "AdminKhuyenMai"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminLoaiMon": {
+      "get": {
+        "tags": [
+          "AdminLoaiMon"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoaiMon"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoaiMon"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoaiMon"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminLoaiMon"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoaiMon"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoaiMon"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoaiMon"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoaiMon"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoaiMon"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoaiMon"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/AdminLoaiMon/{id}": {
+      "put": {
+        "tags": [
+          "AdminLoaiMon"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoaiMon"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoaiMon"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoaiMon"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminLoaiMon"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminMonAn": {
+      "get": {
+        "tags": [
+          "AdminMonAn"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminMonAn"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaoMonAnRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaoMonAnRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaoMonAnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminMonAn/{id}": {
+      "get": {
+        "tags": [
+          "AdminMonAn"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AdminMonAn"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapNhatMonAnRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapNhatMonAnRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapNhatMonAnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminMonAn"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminNguyenLieu": {
+      "get": {
+        "tags": [
+          "AdminNguyenLieu"
+        ],
+        "parameters": [
+          {
+            "name": "trangThai",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NguyenLieu"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NguyenLieu"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NguyenLieu"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminNguyenLieu"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NguyenLieuRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NguyenLieuRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/NguyenLieuRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NguyenLieu"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NguyenLieu"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NguyenLieu"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/AdminNguyenLieu/{id}": {
+      "get": {
+        "tags": [
+          "AdminNguyenLieu"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NguyenLieu"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NguyenLieu"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NguyenLieu"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "AdminNguyenLieu"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NguyenLieuRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NguyenLieuRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/NguyenLieuRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminNguyenLieu"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminNhaCungCap": {
+      "get": {
+        "tags": [
+          "AdminNhaCungCap"
+        ],
+        "parameters": [
+          {
+            "name": "trangThai",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminNhaCungCap"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhaCungCap"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhaCungCap"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhaCungCap"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminNhaCungCap/{id}": {
+      "put": {
+        "tags": [
+          "AdminNhaCungCap"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhaCungCap"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhaCungCap"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhaCungCap"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminNhaCungCap"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminNhaCungCap/{id}/toggle-status": {
+      "put": {
+        "tags": [
+          "AdminNhaCungCap"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminNhanVien": {
+      "get": {
+        "tags": [
+          "AdminNhanVien"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maVaiTro",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "trangThai",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminNhanVien"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNhanVienRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNhanVienRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNhanVienRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminNhanVien/{id}": {
+      "put": {
+        "tags": [
+          "AdminNhanVien"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNhanVienRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNhanVienRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateNhanVienRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminNhanVien"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminNhanVien/{id}/doi-mat-khau": {
+      "put": {
+        "tags": [
+          "AdminNhanVien"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhanVienChangePasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhanVienChangePasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/NhanVienChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminPhieuNhap": {
+      "get": {
+        "tags": [
+          "AdminPhieuNhap"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminPhieuNhap"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhieuNhapCreateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhieuNhapCreateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhieuNhapCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminPhieuNhap/{id}": {
+      "get": {
+        "tags": [
+          "AdminPhieuNhap"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminVaiTro/Permissions": {
+      "get": {
+        "tags": [
+          "AdminVaiTro"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminVaiTro": {
+      "get": {
+        "tags": [
+          "AdminVaiTro"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "AdminVaiTro"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveVaiTroRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveVaiTroRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveVaiTroRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/AdminVaiTro/{id}": {
+      "put": {
+        "tags": [
+          "AdminVaiTro"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveVaiTroRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveVaiTroRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveVaiTroRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AdminVaiTro"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/DanhGia/MonAn/{maMon}": {
+      "get": {
+        "tags": [
+          "DanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "maMon",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/DanhGia/KhachHang/{maKhachHang}": {
+      "get": {
+        "tags": [
+          "DanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "maKhachHang",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/DanhGia/DaDanhGia/{maKhachHang}": {
+      "get": {
+        "tags": [
+          "DanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "maKhachHang",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/DanhGia/KiemTraDonHang/{maHoaDon}": {
+      "get": {
+        "tags": [
+          "DanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "maHoaDon",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/DanhGia/DonHang/{maHoaDon}": {
+      "get": {
+        "tags": [
+          "DanhGia"
+        ],
+        "parameters": [
+          {
+            "name": "maHoaDon",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/DanhGia/DonHang": {
+      "post": {
+        "tags": [
+          "DanhGia"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderReviewBatchRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderReviewBatchRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderReviewBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "DanhGia"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderReviewRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderReviewRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/HoaDon/KiemTraGioHang": {
+      "post": {
+        "tags": [
+          "HoaDon"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartCheckRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartCheckRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartCheckRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/HoaDon/TinhTienGioHang": {
+      "post": {
+        "tags": [
+          "HoaDon"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartPreviewRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartPreviewRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartPreviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/HoaDon": {
+      "post": {
+        "tags": [
+          "HoaDon"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/HoaDon/{id}/HuyDon": {
+      "put": {
+        "tags": [
+          "HoaDon"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/HoaDon/LichSu/{maKhachHang}": {
+      "get": {
+        "tags": [
+          "HoaDon"
+        ],
+        "parameters": [
+          {
+            "name": "maKhachHang",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/HoaDon/{id}": {
+      "get": {
+        "tags": [
+          "HoaDon"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhachHang/DangKy": {
+      "post": {
+        "tags": [
+          "KhachHang"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhachHang/DangNhap": {
+      "post": {
+        "tags": [
+          "KhachHang"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhachHang/ThongTin/{id}": {
+      "get": {
+        "tags": [
+          "KhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "KhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhachHang/DiaChi/{id}": {
+      "put": {
+        "tags": [
+          "KhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAddressRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAddressRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAddressRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhachHang/DoiMatKhau/{id}": {
+      "put": {
+        "tags": [
+          "KhachHang"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhaoSat/TraLoi": {
+      "post": {
+        "tags": [
+          "KhaoSat"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveyAnswerRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveyAnswerRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveyAnswerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhaoSat/DanhSach": {
+      "get": {
+        "tags": [
+          "KhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "maKhachHang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhaoSat/LichSu": {
+      "get": {
+        "tags": [
+          "KhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "maKhachHang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhaoSat/{id}": {
+      "get": {
+        "tags": [
+          "KhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maKhachHang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhaoSat/SoThich": {
+      "get": {
+        "tags": [
+          "KhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "maKhachHang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "KhaoSat"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoThichLuuRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoThichLuuRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoThichLuuRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhaoSat/SoThich/MonYeuThich": {
+      "get": {
+        "tags": [
+          "KhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "maKhachHang",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhaoSat/SoThich/MonYeuThich/{maMon}": {
+      "put": {
+        "tags": [
+          "KhaoSat"
+        ],
+        "parameters": [
+          {
+            "name": "maMon",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonYeuThichRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonYeuThichRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonYeuThichRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhuyenMai/Vouchers": {
+      "get": {
+        "tags": [
+          "KhuyenMai"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/KhuyenMai/KiemTraVoucher": {
+      "get": {
+        "tags": [
+          "KhuyenMai"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subtotal",
+            "in": "query",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/LoaiMon": {
+      "get": {
+        "tags": [
+          "LoaiMon"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoaiMon"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoaiMon"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoaiMon"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/MonAn": {
+      "get": {
+        "tags": [
+          "MonAn"
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maLoai",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/MonAn/TheoLoai/{maLoai}": {
+      "get": {
+        "tags": [
+          "MonAn"
+        ],
+        "parameters": [
+          {
+            "name": "maLoai",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/MonAn/{id}": {
+      "get": {
+        "tags": [
+          "MonAn"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/ThongKe/DoanhThuTheoThang": {
+      "get": {
+        "tags": [
+          "ThongKe"
+        ],
+        "parameters": [
+          {
+            "name": "nam",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/ThongKe/MonBanChay": {
+      "get": {
+        "tags": [
+          "ThongKe"
+        ],
+        "parameters": [
+          {
+            "name": "top",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 5
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/ThongKe/DashboardMetrics": {
+      "get": {
+        "tags": [
+          "ThongKe"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/ThongKe/PhanTichKhachHang": {
+      "get": {
+        "tags": [
+          "ThongKe"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/ThongKe/BaoCaoDoanhThuTheoQuy": {
+      "get": {
+        "tags": [
+          "ThongKe"
+        ],
+        "parameters": [
+          {
+            "name": "nam",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AdminCreateKhachHangRequest": {
+        "type": "object",
+        "properties": {
+          "hoTen": {
+            "type": "string",
+            "nullable": true
+          },
+          "soDienThoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngaySinh": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "gioiTinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "diaChi": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminDoiMatKhauKhachHangRequest": {
+        "type": "object",
+        "properties": {
+          "matKhauMoi": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminLockKhachHangRequest": {
+        "type": "object",
+        "properties": {
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminLoginRequest": {
+        "type": "object",
+        "properties": {
+          "tenDangNhap": {
+            "type": "string",
+            "nullable": true
+          },
+          "matKhau": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AdminUpdateKhachHangRequest": {
+        "type": "object",
+        "properties": {
+          "hoTen": {
+            "type": "string",
+            "nullable": true
+          },
+          "soDienThoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngaySinh": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "gioiTinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "diaChi": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "AnswerItem": {
+        "type": "object",
+        "properties": {
+          "maCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "maTuyChon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maTuyChons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "noiDungTuDien": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CapNhatMonAnRequest": {
+        "type": "object",
+        "properties": {
+          "tenMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maLoaiMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "donGia": {
+            "type": "number",
+            "format": "double"
+          },
+          "moTa": {
+            "type": "string",
+            "nullable": true
+          },
+          "duongDanAnh": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "dinhLuong": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DinhLuongItemRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CapNhatXuLyRequest": {
+        "type": "object",
+        "properties": {
+          "daXuLy": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CartCheckRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CartPreviewRequest": {
+        "type": "object",
+        "properties": {
+          "maKmvoucher": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CauHoiCreateRequest": {
+        "type": "object",
+        "properties": {
+          "noiDungCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "loaiCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "tuyChons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "chonNhieu": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CauHoiKhaoSat": {
+        "type": "object",
+        "properties": {
+          "maCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKhaoSat": {
+            "type": "string",
+            "nullable": true
+          },
+          "noiDungCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "loaiCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "chonNhieu": {
+            "type": "boolean"
+          },
+          "cauTraLoi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CauTraLoi"
+            },
+            "nullable": true
+          },
+          "maKhaoSatNavigation": {
+            "$ref": "#/components/schemas/KhaoSat"
+          },
+          "tuyChonCauHoi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TuyChonCauHoi"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CauHoiUpsertRequest": {
+        "type": "object",
+        "properties": {
+          "noiDung": {
+            "type": "string",
+            "nullable": true
+          },
+          "loaiCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "tuyChons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "chonNhieu": {
+            "type": "boolean"
+          },
+          "laCauMonYeuThich": {
+            "type": "boolean"
+          },
+          "maMons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CauTraLoi": {
+        "type": "object",
+        "properties": {
+          "maCauTraLoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "maPhieuTraLoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "maCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "maTuyChon": {
+            "type": "string",
+            "nullable": true
+          },
+          "noiDungTuDien": {
+            "type": "string",
+            "nullable": true
+          },
+          "maCauHoiNavigation": {
+            "$ref": "#/components/schemas/CauHoiKhaoSat"
+          },
+          "maPhieuTraLoiNavigation": {
+            "$ref": "#/components/schemas/PhieuTraLoi"
+          },
+          "maTuyChonNavigation": {
+            "$ref": "#/components/schemas/TuyChonCauHoi"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "properties": {
+          "matKhauCu": {
+            "type": "string",
+            "nullable": true
+          },
+          "matKhauMoi": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChiTietDanhGia": {
+        "type": "object",
+        "properties": {
+          "maChiTietDanhGia": {
+            "type": "string",
+            "nullable": true
+          },
+          "maDanhGia": {
+            "type": "string",
+            "nullable": true
+          },
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "soSao": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "noiDung": {
+            "type": "string",
+            "nullable": true
+          },
+          "maDanhGiaNavigation": {
+            "$ref": "#/components/schemas/DanhGia"
+          },
+          "maMonNavigation": {
+            "$ref": "#/components/schemas/MonAn"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChiTietHoaDon": {
+        "type": "object",
+        "properties": {
+          "maChiTiet": {
+            "type": "string",
+            "nullable": true
+          },
+          "maHoaDon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKmsp": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKmLoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "soLuong": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "donGiaGoc": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "tienGiamMon": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "donGiaSauGiam": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "thanhTien": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "giaVon": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maHoaDonNavigation": {
+            "$ref": "#/components/schemas/HoaDon"
+          },
+          "maKmspNavigation": {
+            "$ref": "#/components/schemas/KmTheoSp"
+          },
+          "maKmLoaiNavigation": {
+            "$ref": "#/components/schemas/KmTheoLoai"
+          },
+          "maMonNavigation": {
+            "$ref": "#/components/schemas/MonAn"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChiTietPhieuNhap": {
+        "type": "object",
+        "properties": {
+          "maChiTiet": {
+            "type": "string",
+            "nullable": true
+          },
+          "maPhieuNhap": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "soLuong": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "donGiaNhap": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "thanhTien": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maNguyenLieuNavigation": {
+            "$ref": "#/components/schemas/NguyenLieu"
+          },
+          "maPhieuNhapNavigation": {
+            "$ref": "#/components/schemas/PhieuNhapHang"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChiTietPhieuNhapRequest": {
+        "type": "object",
+        "properties": {
+          "maNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "targetMaNguyenLieu": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
+          "soLuong": {
+            "type": "number",
+            "format": "double"
+          },
+          "donGiaNhap": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChuongTrinhCreateRequest": {
+        "type": "object",
+        "properties": {
+          "tenChuongTrinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayBatDau": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "ngayKetThuc": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChuongTrinhKhuyenMai": {
+        "type": "object",
+        "properties": {
+          "maChuongTrinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenChuongTrinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayBatDau": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "ngayKetThuc": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "kmTheoDonHang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KmTheoDonHang"
+            },
+            "nullable": true
+          },
+          "kmTheoLoai": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KmTheoLoai"
+            },
+            "nullable": true
+          },
+          "kmTheoSp": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KmTheoSp"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ChuongTrinhUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "tenChuongTrinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayBatDau": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "ngayKetThuc": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateBackupRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateNhanVienRequest": {
+        "type": "object",
+        "properties": {
+          "maVaiTro": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenDangNhap": {
+            "type": "string",
+            "nullable": true
+          },
+          "matKhau": {
+            "type": "string",
+            "nullable": true
+          },
+          "hoTen": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DanhGia": {
+        "type": "object",
+        "properties": {
+          "maDanhGia": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "maHoaDon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "soSao": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "noiDung": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayDanhGia": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ngayCapNhat": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "boolean"
+          },
+          "daXuLy": {
+            "type": "boolean"
+          },
+          "maHoaDonNavigation": {
+            "$ref": "#/components/schemas/HoaDon"
+          },
+          "maKhachHangNavigation": {
+            "$ref": "#/components/schemas/KhachHang"
+          },
+          "maMonNavigation": {
+            "$ref": "#/components/schemas/MonAn"
+          },
+          "chiTietDanhGia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiTietDanhGia"
+            },
+            "nullable": true
+          },
+          "traLoiDanhGia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraLoiDanhGia"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DinhLuong": {
+        "type": "object",
+        "properties": {
+          "maDinhLuong": {
+            "type": "string",
+            "nullable": true
+          },
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "soLuongCan": {
+            "type": "number",
+            "format": "double"
+          },
+          "maMonNavigation": {
+            "$ref": "#/components/schemas/MonAn"
+          },
+          "maNguyenLieuNavigation": {
+            "$ref": "#/components/schemas/NguyenLieu"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DinhLuongItemRequest": {
+        "type": "object",
+        "properties": {
+          "maNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "soLuongCan": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DishReviewItemDto": {
+        "type": "object",
+        "properties": {
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "soSao": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "noiDung": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DoiTuongKhaoSat": {
+        "type": "object",
+        "properties": {
+          "maDoiTuong": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKhaoSat": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "daHoanThanh": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "maKhachHangNavigation": {
+            "$ref": "#/components/schemas/KhachHang"
+          },
+          "maKhaoSatNavigation": {
+            "$ref": "#/components/schemas/KhaoSat"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DoiTuongUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "maKhachHangs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "HoaDon": {
+        "type": "object",
+        "properties": {
+          "maHoaDon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKMDonHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKmvoucher": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "soDienThoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "diaChiGiao": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayDat": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ngayHoanTat": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "tongTienHang": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "tienGiamVoucher": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "tongThanhToan": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "chiTietHoaDon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiTietHoaDon"
+            },
+            "nullable": true
+          },
+          "danhGia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DanhGia"
+            },
+            "nullable": true
+          },
+          "lichSuTrangThai": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LichSuTrangThai"
+            },
+            "nullable": true
+          },
+          "maKhachHangNavigation": {
+            "$ref": "#/components/schemas/KhachHang"
+          },
+          "maKMDonHangNavigation": {
+            "$ref": "#/components/schemas/KmTheoDonHang"
+          },
+          "maNhanVienNavigation": {
+            "$ref": "#/components/schemas/NhanVien"
+          },
+          "thanhToan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ThanhToan"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "KhachHang": {
+        "type": "object",
+        "properties": {
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "hoTen": {
+            "type": "string",
+            "nullable": true
+          },
+          "soDienThoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "matKhau": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngaySinh": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "gioiTinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "diaChi": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "danhGia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DanhGia"
+            },
+            "nullable": true
+          },
+          "doiTuongKhaoSat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoiTuongKhaoSat"
+            },
+            "nullable": true
+          },
+          "hoaDon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoaDon"
+            },
+            "nullable": true
+          },
+          "phieuTraLoi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhieuTraLoi"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "KhaoSat": {
+        "type": "object",
+        "properties": {
+          "maKhaoSat": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "tieuDe": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayTao": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "laSoThich": {
+            "type": "boolean"
+          },
+          "cauHoiKhaoSat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CauHoiKhaoSat"
+            },
+            "nullable": true
+          },
+          "doiTuongKhaoSat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DoiTuongKhaoSat"
+            },
+            "nullable": true
+          },
+          "maNhanVienNavigation": {
+            "$ref": "#/components/schemas/NhanVien"
+          },
+          "phieuTraLoi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhieuTraLoi"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "KhaoSatCreateRequest": {
+        "type": "object",
+        "properties": {
+          "tieuDe": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "cauHois": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CauHoiCreateRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "KhaoSatUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "tieuDe": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "KiemKeItem": {
+        "type": "object",
+        "properties": {
+          "maNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "tonThucTe": {
+            "type": "number",
+            "format": "double"
+          },
+          "lyDo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "KiemKeRequest": {
+        "type": "object",
+        "properties": {
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "ghiChu": {
+            "type": "string",
+            "nullable": true
+          },
+          "chiTiet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KiemKeItem"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "KmTheoDonHang": {
+        "type": "object",
+        "properties": {
+          "maKMDonHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "maChuongTrinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "maVoucher": {
+            "type": "string",
+            "nullable": true
+          },
+          "giaTriDonToiThieu": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "phanTramGiam": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "tienGiam": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "giamToiDa": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "soLuongToiThieu": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "hoaDon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoaDon"
+            },
+            "nullable": true
+          },
+          "maChuongTrinhNavigation": {
+            "$ref": "#/components/schemas/ChuongTrinhKhuyenMai"
+          }
+        },
+        "additionalProperties": false
+      },
+      "KmTheoLoai": {
+        "type": "object",
+        "properties": {
+          "maKMLoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "maChuongTrinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "maLoaiMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maVoucher": {
+            "type": "string",
+            "nullable": true
+          },
+          "giaTriDonToiThieu": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "phanTramGiam": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "tienGiam": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "giamToiDa": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "soLuongToiThieu": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "chiTietHoaDon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiTietHoaDon"
+            },
+            "nullable": true
+          },
+          "maChuongTrinhNavigation": {
+            "$ref": "#/components/schemas/ChuongTrinhKhuyenMai"
+          },
+          "maLoaiMonNavigation": {
+            "$ref": "#/components/schemas/LoaiMon"
+          }
+        },
+        "additionalProperties": false
+      },
+      "KmTheoSp": {
+        "type": "object",
+        "properties": {
+          "maKmsp": {
+            "type": "string",
+            "nullable": true
+          },
+          "maChuongTrinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maVoucher": {
+            "type": "string",
+            "nullable": true
+          },
+          "phanTramGiam": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "tienGiam": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "giamToiDa": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "soLuongToiThieu": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "chiTietHoaDon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiTietHoaDon"
+            },
+            "nullable": true
+          },
+          "maChuongTrinhNavigation": {
+            "$ref": "#/components/schemas/ChuongTrinhKhuyenMai"
+          },
+          "maMonNavigation": {
+            "$ref": "#/components/schemas/MonAn"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LichSuKho": {
+        "type": "object",
+        "properties": {
+          "maLichSu": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "loai": {
+            "type": "string",
+            "nullable": true
+          },
+          "soLuong": {
+            "type": "number",
+            "format": "double"
+          },
+          "tonSau": {
+            "type": "number",
+            "format": "double"
+          },
+          "donGia": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maChungTu": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "thoiGian": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ghiChu": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNguyenLieuNavigation": {
+            "$ref": "#/components/schemas/NguyenLieu"
+          },
+          "maNhanVienNavigation": {
+            "$ref": "#/components/schemas/NhanVien"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LichSuTrangThai": {
+        "type": "object",
+        "properties": {
+          "maLichSu": {
+            "type": "string",
+            "nullable": true
+          },
+          "maHoaDon": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "thoiGian": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "ghiChu": {
+            "type": "string",
+            "nullable": true
+          },
+          "maHoaDonNavigation": {
+            "$ref": "#/components/schemas/HoaDon"
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoaiMon": {
+        "type": "object",
+        "properties": {
+          "maLoaiMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenLoaiMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "monAn": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonAn"
+            },
+            "nullable": true
+          },
+          "kmTheoLoai": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KmTheoLoai"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "emailOrPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "matKhau": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MonAn": {
+        "type": "object",
+        "properties": {
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maLoaiMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "moTa": {
+            "type": "string",
+            "nullable": true
+          },
+          "duongDanAnh": {
+            "type": "string",
+            "nullable": true
+          },
+          "donGia": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "chiTietHoaDon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiTietHoaDon"
+            },
+            "nullable": true
+          },
+          "danhGia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DanhGia"
+            },
+            "nullable": true
+          },
+          "dinhLuong": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DinhLuong"
+            },
+            "nullable": true
+          },
+          "kmTheoSp": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KmTheoSp"
+            },
+            "nullable": true
+          },
+          "maLoaiMonNavigation": {
+            "$ref": "#/components/schemas/LoaiMon"
+          },
+          "tuyChonCauHoi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TuyChonCauHoi"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MonYeuThichRequest": {
+        "type": "object",
+        "properties": {
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "yeuThich": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "NguyenLieu": {
+        "type": "object",
+        "properties": {
+          "maNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "donViTinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "soLuongTon": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "giaNhapGanNhat": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "giaVonBinhQuan": {
+            "type": "number",
+            "format": "double"
+          },
+          "tonToiThieu": {
+            "type": "number",
+            "format": "double"
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "dinhLuong": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DinhLuong"
+            },
+            "nullable": true
+          },
+          "chiTietPhieuNhap": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiTietPhieuNhap"
+            },
+            "nullable": true
+          },
+          "lichSuKho": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LichSuKho"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "NguyenLieuRequest": {
+        "type": "object",
+        "properties": {
+          "maNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenNguyenLieu": {
+            "type": "string",
+            "nullable": true
+          },
+          "donViTinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "soLuongTon": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "giaNhapGanNhat": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "tonToiThieu": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "NhaCungCap": {
+        "type": "object",
+        "properties": {
+          "maNhaCungCap": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenNhaCungCap": {
+            "type": "string",
+            "nullable": true
+          },
+          "soDienThoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "diaChi": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "phieuNhapHang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhieuNhapHang"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "NhanVien": {
+        "type": "object",
+        "properties": {
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "maVaiTro": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenDangNhap": {
+            "type": "string",
+            "nullable": true
+          },
+          "matKhau": {
+            "type": "string",
+            "nullable": true
+          },
+          "hoTen": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "hoaDon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HoaDon"
+            },
+            "nullable": true
+          },
+          "khaoSat": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KhaoSat"
+            },
+            "nullable": true
+          },
+          "maVaiTroNavigation": {
+            "$ref": "#/components/schemas/VaiTro"
+          },
+          "phieuNhapHang": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhieuNhapHang"
+            },
+            "nullable": true
+          },
+          "traLoiDanhGia": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TraLoiDanhGia"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "NhanVienChangePasswordRequest": {
+        "type": "object",
+        "properties": {
+          "matKhauMoi": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "OrderItemRequest": {
+        "type": "object",
+        "properties": {
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "soLuong": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maVoucherMon": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "OrderRequest": {
+        "type": "object",
+        "properties": {
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "soDienThoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "diaChiGiao": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKmvoucher": {
+            "type": "string",
+            "nullable": true
+          },
+          "phuongThucThanhToan": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "tongThanhToanDuKien": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "OrderReviewBatchRequest": {
+        "type": "object",
+        "properties": {
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "maHoaDon": {
+            "type": "string",
+            "nullable": true
+          },
+          "soSaoChung": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noiDungChung": {
+            "type": "string",
+            "nullable": true
+          },
+          "chiTietMon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DishReviewItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhanHoiTrangThaiRequest": {
+        "type": "object",
+        "properties": {
+          "hienThi": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhieuNhapCreateRequest": {
+        "type": "object",
+        "properties": {
+          "maNhaCungCap": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "ghiChu": {
+            "type": "string",
+            "nullable": true
+          },
+          "chiTiet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiTietPhieuNhapRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhieuNhapHang": {
+        "type": "object",
+        "properties": {
+          "maPhieuNhap": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhaCungCap": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayNhap": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "tongTien": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "ghiChu": {
+            "type": "string",
+            "nullable": true
+          },
+          "chiTietPhieuNhap": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChiTietPhieuNhap"
+            },
+            "nullable": true
+          },
+          "maNhaCungCapNavigation": {
+            "$ref": "#/components/schemas/NhaCungCap"
+          },
+          "maNhanVienNavigation": {
+            "$ref": "#/components/schemas/NhanVien"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PhieuTraLoi": {
+        "type": "object",
+        "properties": {
+          "maPhieuTraLoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKhaoSat": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayTraLoi": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cauTraLoi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CauTraLoi"
+            },
+            "nullable": true
+          },
+          "maKhachHangNavigation": {
+            "$ref": "#/components/schemas/KhachHang"
+          },
+          "maKhaoSatNavigation": {
+            "$ref": "#/components/schemas/KhaoSat"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Quyen": {
+        "type": "object",
+        "properties": {
+          "maQuyen": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenQuyen": {
+            "type": "string",
+            "nullable": true
+          },
+          "nhomQuyen": {
+            "type": "string",
+            "nullable": true
+          },
+          "moTa": {
+            "type": "string",
+            "nullable": true
+          },
+          "vaiTroQuyen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaiTroQuyen"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "properties": {
+          "hoTen": {
+            "type": "string",
+            "nullable": true
+          },
+          "soDienThoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "matKhau": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngaySinh": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "gioiTinh": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReplyRequest": {
+        "type": "object",
+        "properties": {
+          "nguoiGuiId": {
+            "type": "string",
+            "nullable": true
+          },
+          "noiDung": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "RestoreBackupRequest": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveVaiTroRequest": {
+        "type": "object",
+        "properties": {
+          "maVaiTro": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenVaiTro": {
+            "type": "string",
+            "nullable": true
+          },
+          "moTa": {
+            "type": "string",
+            "nullable": true
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SoThichCauTraLoi": {
+        "type": "object",
+        "properties": {
+          "maCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "maTuyChons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "noiDung": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SoThichLuuRequest": {
+        "type": "object",
+        "properties": {
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "cauTraLoi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoThichCauTraLoi"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SurveyAnswerRequest": {
+        "type": "object",
+        "properties": {
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "maKhaoSat": {
+            "type": "string",
+            "nullable": true
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnswerItem"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "TaoMonAnRequest": {
+        "type": "object",
+        "properties": {
+          "tenMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maLoaiMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "donGia": {
+            "type": "number",
+            "format": "double"
+          },
+          "moTa": {
+            "type": "string",
+            "nullable": true
+          },
+          "duongDanAnh": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "dinhLuong": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DinhLuongItemRequest"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ThanhToan": {
+        "type": "object",
+        "properties": {
+          "maThanhToan": {
+            "type": "string",
+            "nullable": true
+          },
+          "maHoaDon": {
+            "type": "string",
+            "nullable": true
+          },
+          "phuongThuc": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayThanhToan": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "soTien": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maHoaDonNavigation": {
+            "$ref": "#/components/schemas/HoaDon"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TraLoiDanhGia": {
+        "type": "object",
+        "properties": {
+          "maTraLoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "maDanhGia": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "noiDung": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayGui": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "maDanhGiaNavigation": {
+            "$ref": "#/components/schemas/DanhGia"
+          },
+          "maNhanVienNavigation": {
+            "$ref": "#/components/schemas/NhanVien"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TuyChonCauHoi": {
+        "type": "object",
+        "properties": {
+          "maTuyChon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maCauHoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "noiDungTuyChon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "cauTraLoi": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CauTraLoi"
+            },
+            "nullable": true
+          },
+          "maCauHoiNavigation": {
+            "$ref": "#/components/schemas/CauHoiKhaoSat"
+          },
+          "maMonNavigation": {
+            "$ref": "#/components/schemas/MonAn"
+          }
+        },
+        "additionalProperties": false
+      },
+      "TuyChonUpsertRequest": {
+        "type": "object",
+        "properties": {
+          "noiDungTuyChon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateAddressRequest": {
+        "type": "object",
+        "properties": {
+          "diaChi": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateNhanVienRequest": {
+        "type": "object",
+        "properties": {
+          "maVaiTro": {
+            "type": "string",
+            "nullable": true
+          },
+          "hoTen": {
+            "type": "string",
+            "nullable": true
+          },
+          "trangThai": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateOrderReviewRequest": {
+        "type": "object",
+        "properties": {
+          "maKhachHang": {
+            "type": "string",
+            "nullable": true
+          },
+          "maHoaDon": {
+            "type": "string",
+            "nullable": true
+          },
+          "soSaoChung": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noiDungChung": {
+            "type": "string",
+            "nullable": true
+          },
+          "chiTietMon": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DishReviewItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateOrderStatusRequest": {
+        "type": "object",
+        "properties": {
+          "trangThaiMoi": {
+            "type": "string",
+            "nullable": true
+          },
+          "ghiChu": {
+            "type": "string",
+            "nullable": true
+          },
+          "maNhanVien": {
+            "type": "string",
+            "nullable": true
+          },
+          "hoanKho": {
+            "type": "boolean",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateProfileRequest": {
+        "type": "object",
+        "properties": {
+          "hoTen": {
+            "type": "string",
+            "nullable": true
+          },
+          "soDienThoai": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngaySinh": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "gioiTinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "diaChi": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "VaiTro": {
+        "type": "object",
+        "properties": {
+          "maVaiTro": {
+            "type": "string",
+            "nullable": true
+          },
+          "tenVaiTro": {
+            "type": "string",
+            "nullable": true
+          },
+          "moTa": {
+            "type": "string",
+            "nullable": true
+          },
+          "nhanVien": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NhanVien"
+            },
+            "nullable": true
+          },
+          "vaiTroQuyen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VaiTroQuyen"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "VaiTroQuyen": {
+        "type": "object",
+        "properties": {
+          "maVaiTro": {
+            "type": "string",
+            "nullable": true
+          },
+          "maQuyen": {
+            "type": "string",
+            "nullable": true
+          },
+          "ngayTao": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "maVaiTroNavigation": {
+            "$ref": "#/components/schemas/VaiTro"
+          },
+          "maQuyenNavigation": {
+            "$ref": "#/components/schemas/Quyen"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VoucherCreateRequest": {
+        "type": "object",
+        "properties": {
+          "maChuongTrinh": {
+            "type": "string",
+            "nullable": true
+          },
+          "maVoucher": {
+            "type": "string",
+            "nullable": true
+          },
+          "loaiGiam": {
+            "type": "string",
+            "nullable": true
+          },
+          "giaTriGiam": {
+            "type": "number",
+            "format": "double"
+          },
+          "giaTriDonToiThieu": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "giamToiDa": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "phamViApDung": {
+            "type": "string",
+            "nullable": true
+          },
+          "maLoaiMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "maMon": {
+            "type": "string",
+            "nullable": true
+          },
+          "soLuongToiThieu": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

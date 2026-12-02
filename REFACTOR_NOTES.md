@@ -382,9 +382,20 @@ Sao chép nguyên file controller rồi thay cơ học (chữ ký hàm, `return 
 
 BusinessLogic thêm `Microsoft.Extensions.Configuration.Abstractions` 8.0.0 (đúng version đang resolve trong API) để `BackupService` đọc `IConfiguration` như controller cũ.
 
-## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
+## 6. Chỗ giữ lại trong controller
 
-_(chưa có)_
+Không có chỗ nào phải giữ nguyên nghiệp vụ trong controller vì “không tách được mà không đổi hành vi”.
+Các phần sau **cố ý** để ở controller vì thuộc lớp trình bày (phụ thuộc MVC/HTTP/JWT), không phải nghiệp vụ:
+
+| Chỗ | Lý do |
+|---|---|
+| `CreatedAtAction(...)` trong `AdminMonAn.PostMonAn`, `AdminNguyenLieu.PostNguyenLieu`, `AdminPhieuNhap.Create`, `AdminKhaoSat.Create` | Cần thông tin route của MVC để sinh header `Location`; service trả `KetQuaLoai.Created` + dữ liệu, controller dựng kết quả y như cũ |
+| `File(bytes, "application/octet-stream", fileName)` trong `AdminBackup.DownloadBackup` | `FileContentResult` là kiểu MVC; service trả nội dung file |
+| `JwtHelper.TaoToken(...)` trong `KhachHang.DangNhap`, `AdminAuth.Login` | JWT/khóa ký thuộc lớp API; truyền vào service dạng delegate, service gọi đúng vị trí cũ |
+| `User.MaNguoiDung()`, `User.IsInRole(NhanVien)` trong `HoaDonController` | Claims của request; đọc ở controller rồi truyền giá trị vào service |
+| `return entity;` (chuyển đổi ngầm `ActionResult<T>`) trong `LoaiMon`/`AdminLoaiMon.GetLoaiMons`, `AdminNguyenLieu.GetNguyenLieus/GetNguyenLieu` | Giữ đúng `ObjectResult` có `DeclaredType` như cũ |
+| Lớp lồng `AdminDanhGiaController.CapNhatXuLyRequest` | Kiểu request công khai (có trong Swagger); service nhận `bool?` |
+| Hằng `public const` trên `AdminKhaoSatController` | Giữ bề mặt public của controller như cũ (không phải endpoint) |
 
 ## 7. Bug/điểm đáng ngờ phát hiện nhưng CỐ Ý KHÔNG sửa
 
@@ -396,3 +407,73 @@ _(chưa có)_
 | 4 | `AdminBackupController` (constructor) | Tạo thư mục backup (Directory.CreateDirectory) ngay trong constructor, tức chạy lại ở mỗi request tới controller này (nay nằm trong constructor của `BackupService`, cùng thời điểm). | Đọc code |
 | 5 | `DanhGiaController`/`AdminDanhGiaController` | Danh sách `chiTietMon` không có `OrderBy`, thứ tự phụ thuộc khóa chính Guid nên thay đổi giữa các lần tạo. | Snapshot `DanhGia` không ổn định nếu không sắp lại |
 | 6 | `AdminKhuyenMaiController.UpdateVoucher` | Mã voucher không tồn tại vẫn chạy kiểm tra dữ liệu trước, trả 400 thay vì 404. | Snapshot `AdminKhuyenMai` bước “voucher sua khong ton tai” |
+| 7 | `AdminDanhGiaController.CreateReply/UpdateReply` | Người trả lời lấy từ `ReplyRequest.NguoiGuiId` (body) chứ không từ token: nhân viên A có thể trả lời dưới tên nhân viên B (miễn B là VT01/VT05). | Đọc code |
+| 8 | `AdminHoaDon.UpdateTrangThaiHoaDon`, `AdminKho.KiemKe`, `AdminPhieuNhap.Create`, `AdminKhaoSat.Create`, `CreateBoSoThich` | Mã nhân viên thực hiện lấy từ body/query thay vì token → sổ kho, lịch sử trạng thái có thể ghi sai người. | Đọc code |
+| 9 | `KhachHangController.DangNhap` | Tài khoản không tồn tại trả 404 “Tài khoản không tồn tại.”, sai mật khẩu trả 401 → dò được email/số điện thoại nào đã đăng ký. | Snapshot `KhachHang` |
+| 10 | `AdminNhanVienController` | Mật khẩu nhân viên băm MD5 không salt (khách hàng dùng BCrypt). | Đọc code |
+| 11 | `KhuyenMaiController.KiemTraVoucher` | JSON nhánh voucher theo món thiếu khóa `giaTriDonToiThieu` (2 nhánh kia có) — hợp đồng không thống nhất; đã giữ nguyên. | Snapshot `KhuyenMai_Public` |
+| 12 | `HoaDonController.KiemTraVoucherCoBanAsync` / `ApplyVoucherAsync` | Hai hàm lặp lại cùng một chuỗi kiểm tra voucher (dễ lệch nhau khi sửa sau này). | Đọc code |
+| 13 | `MonAnController.GetMonAn` | Không tìm thấy trả `NotFound()` không thông báo (ProblemDetails), khác các endpoint khác trả chuỗi tiếng Việt. | Snapshot `MonAn` |
+| 14 | `AdminNhaCungCapController.Create/Update`, `AdminLoaiMonController.Post/Put` | Bind thẳng entity từ body (over-posting: client gửi được mọi cột, kể cả mã/trạng thái). | Đọc code |
+
+## 8. Kết quả sau refactor
+
+### 8.1 Kiến trúc
+
+```
+RestaurantCRM.API                 (Presentation)
+├── Controllers/                  23 controller mỏng: nhận request, đọc User/route/body, gọi 1 service, ánh xạ KetQua → IActionResult
+├── Helpers/JwtHelper.cs          JWT, VaiTroToken, ChiNhanVienConvention (giữ nguyên)
+├── Helpers/KetQuaExtensions.cs   KetQua<T> → Ok / StatusCode(201) / NoContent / BadRequest / NotFound / Conflict / Unauthorized / Forbid / 500
+└── Program.cs                    AddScoped<IRestaurantService>, AddDataAccess, AddBusinessLogic, EnsureSchemaPatches (vị trí cũ)
+
+RestaurantCRM.BusinessLogic       (Business Logic)
+├── Common/KetQua.cs              KetQuaLoai, KetQua<T>, KetQuaLoi — kết quả trung lập HTTP
+├── DTOs/                         DTO request/response (chuyển từ API) + DTOs/Responses/* (record thay anonymous)
+├── Helpers/                      DbErrorHelper, KhachHangMoiHelper, KhachHangValidator, PasswordVerifier
+├── Services/<Module>/            23 service nghiệp vụ + interface (xem 8.2), CodeGenerator, IRestaurantService
+├── Models/, Abstractions/        Entity, IRepository (không đổi)
+└── DependencyInjection.cs        AddBusinessLogic(): AddScoped cho từng service
+
+RestaurantCRM.DataAccess          (Data Access)
+├── Data/RestaurantCrmContext.cs  (không đổi)
+├── Repositories/EfRepository.cs  (không đổi)
+├── DependencyInjection.cs        AddDataAccess (không đổi)
+└── SchemaPatches.cs              EnsureSchemaPatches: khối SQL bổ sung DANH_GIA.daXuLy (chuyển nguyên văn từ Program.cs)
+
+RestaurantCRM.App / RestaurantCRM.Web / Database   — không thay đổi
+RestaurantCRM.API.Tests           xUnit + WebApplicationFactory, snapshot response + dữ liệu + SQL
+```
+
+### 8.2 Danh sách service (`AddBusinessLogic`, tất cả Scoped)
+
+| Module | Service (interface) | Controller phục vụ |
+|---|---|---|
+| LoaiMon | `ILoaiMonService` | LoaiMon, AdminLoaiMon |
+| MonAn | `IMonAnService`, `IAdminMonAnService` | MonAn, AdminMonAn |
+| NhaCungCap | `INhaCungCapService` | AdminNhaCungCap |
+| NguyenLieu | `INguyenLieuService` | AdminNguyenLieu |
+| Kho | `IKhoService` (sổ kho + màn hình kho), `IPhieuNhapService` | AdminKho, AdminPhieuNhap (sổ kho dùng chung cho HoaDon, AdminHoaDon) |
+| KhachHang | `IKhachHangService`, `IAdminKhachHangService` | KhachHang, AdminKhachHang |
+| NhanVien | `INhanVienService`, `IVaiTroService`, `IAuthService` | AdminNhanVien, AdminVaiTro, AdminAuth |
+| KhuyenMai | `IKhuyenMaiService`, `IAdminKhuyenMaiService` | KhuyenMai, AdminKhuyenMai |
+| HoaDon | `IHoaDonService`, `IAdminHoaDonService` | HoaDon, AdminHoaDon |
+| DanhGia | `IDanhGiaService`, `IAdminDanhGiaService` | DanhGia, AdminDanhGia |
+| KhaoSat | `IKhaoSatService`, `ISoThichService`, `IAdminKhaoSatService` | KhaoSat, AdminKhaoSat |
+| ThongKe | `IThongKeService` | ThongKe |
+| Backup | `IBackupService` | AdminBackup |
+
+Biến static dùng chung toàn ứng dụng giữ nguyên static: `KhoService._demMa` (+ `Interlocked`), `CodeGenerator._hoaDonCodeLock/_lastHoaDonPrefix/_lastHoaDonSeq`.
+
+### 8.3 Kết quả kiểm chứng
+
+| Hạng mục | Kết quả |
+|---|---|
+| Build | `dotnet build` DataAccess / BusinessLogic / API / Web / API.Tests: 0 lỗi. App (.NET 4.7.2) build bằng MSBuild VS2022: 0 lỗi (2 warning CS1998 có sẵn, không đổi). |
+| Warning | API (trước): 26 warning nullable. Sau: 21 (toàn bộ nằm trong code nghiệp vụ đã chuyển sang BusinessLogic, cùng loại); giảm 5 (CS8620 ×4, CS8619 ×1) vì các anonymous lệch nullability nay dùng chung record. Không có warning mới. |
+| Swagger | `docs/swagger_after.json` **trùng từng byte** với `docs/swagger_before.json` (93 path, 126 operation, 79 schema). Không có khác biệt. |
+| Snapshot test | 22/22 test khớp 100% với snapshot ghi trên code cũ `411b3ae`: status code, content-type, body JSON, chênh lệch dữ liệu toàn bộ bảng (gồm `NGUYEN_LIEU.soLuongTon`, `LICH_SU_KHO`, `HOA_DON`, `THANH_TOAN`, `CHI_TIET_HOA_DON`…) và nguyên văn 878 câu SQL EF sinh ra. Chạy kiểm tra sau mỗi module (13 lần) đều xanh. |
+| Phạm vi thay đổi | `git diff --stat 411b3ae -- RestaurantCRM.App RestaurantCRM.Web Database` rỗng. Không đổi migration/entity/appsettings/launchSettings/target framework/version package hiện có. |
+| Controller | Không còn `Query<`, `using Microsoft.EntityFrameworkCore`, `IRestaurantService` hay LINQ trong `RestaurantCRM.API/Controllers`. |
+
+Các luồng được chụp: KiemTraGioHang (giỏ rỗng, mã sai, SL 0/1000, ngừng bán, hết NL, dùng chung NL), TinhTienGioHang (có/không voucher, KM theo món/loại, hết suất, voucher sai/hết hạn/chưa đạt tối thiểu, mã tầng 1), tạo đơn nhân viên & khách, thiếu nguyên liệu, voucher sai/hết hạn/hết lượt, lệch `TongThanhToanDuKien` (409), không token (401), khách bị khóa; hủy đơn của khách; cập nhật trạng thái đi tới/đi lùi/hủy có & không hoàn kho; nhập kho, kiểm kê; CRUD khuyến mãi & voucher; gửi/sửa đánh giá, trả lời/ẩn/xử lý; trả lời khảo sát, hồ sơ sở thích; thống kê theo tháng/quý/dashboard; danh mục món, loại món, nhà cung cấp, nguyên liệu, khách hàng, nhân viên, vai trò; backup (chỉ các nhánh không ghi file).
