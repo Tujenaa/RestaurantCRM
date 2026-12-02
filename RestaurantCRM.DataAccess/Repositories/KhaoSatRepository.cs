@@ -193,7 +193,6 @@ public sealed class KhaoSatRepository(RestaurantCrmContext db) : RepositoryBase(
     }
 
     public Task<bool> TonTaiNhanVienAsync(string maNhanVien) => Db.Set<NhanVien>().AnyAsync(n => n.MaNhanVien == maNhanVien);
-    public Task<bool> TonTaiNhanVienMaNVAsync(string maNV) => Db.Set<NhanVien>().AnyAsync(n => n.MaNhanVien == maNV);
 
     public Task<List<string>> LayMaKhaoSatAsync() =>
         Db.Set<KhaoSat>().Where(k => k.MaKhaoSat.StartsWith("KS")).Select(k => k.MaKhaoSat).ToListAsync();

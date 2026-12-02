@@ -179,7 +179,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 SoLuongDaDung = v.SoLuongDaDung,
                 SoLuongToiDa = v.SoLuongToiDa,
                 TrangThai = v.IsDeleted ? "Đã kết thúc" :
-                            (v.SoLuongToiThieu != null && v.SoLuongToiThieu > 0 && v.SoLuongDaDung >= v.SoLuongToiThieu.Value) ? "Đã kết thúc" :
+                            (v.SoLuongToiDa != null && v.SoLuongToiDa > 0 && v.SoLuongDaDung >= v.SoLuongToiDa.Value) ? "Đã kết thúc" :
                             (v.NgayKetThuc != null && today > v.NgayKetThuc) ? "Đã kết thúc" :
                             (v.NgayBatDau != null && today < v.NgayBatDau) ? "Chưa diễn ra" : "Đang áp dụng",
                 PhanTramGiam = v.PhanTramGiam,
@@ -191,7 +191,6 @@ namespace RestaurantCRM.BusinessLogic.Services
                 TenLoaiMon = (string?)null,
                 MaMon = (string?)null,
                 TenMon = (string?)null,
-                SoLuongToiThieu = v.SoLuongToiThieu,
                 HinhThuc = v.PhanTramGiam.HasValue ? $"Giảm {v.PhanTramGiam.Value}%" : $"Giảm {(v.TienGiam ?? 0):N0} đ"
             });
 
@@ -209,7 +208,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 SoLuongDaDung = v.SoLuongDaDung,
                 SoLuongToiDa = v.SoLuongToiDa,
                 TrangThai = v.IsDeleted ? "Đã kết thúc" :
-                            (v.SoLuongToiThieu != null && v.SoLuongToiThieu > 0 && v.SoLuongDaDung >= v.SoLuongToiThieu.Value) ? "Đã kết thúc" :
+                            (v.SoLuongToiDa != null && v.SoLuongToiDa > 0 && v.SoLuongDaDung >= v.SoLuongToiDa.Value) ? "Đã kết thúc" :
                             (v.NgayKetThuc != null && today > v.NgayKetThuc) ? "Đã kết thúc" :
                             (v.NgayBatDau != null && today < v.NgayBatDau) ? "Chưa diễn ra" : "Đang áp dụng",
                 PhanTramGiam = v.PhanTramGiam,
@@ -221,7 +220,6 @@ namespace RestaurantCRM.BusinessLogic.Services
                 TenLoaiMon = v.TenLoaiMon,
                 MaMon = (string?)null,
                 TenMon = (string?)null,
-                SoLuongToiThieu = v.SoLuongToiThieu,
                 HinhThuc = v.GiaTriDonToiThieu.HasValue && v.GiaTriDonToiThieu.Value > 0
                     ? $"Giảm {(v.PhanTramGiam.HasValue ? $"{v.PhanTramGiam.Value}%" : $"{(v.TienGiam ?? 0):N0} đ")} nhóm {v.TenLoaiMon ?? v.MaLoaiMon} (món ≥ {v.GiaTriDonToiThieu.Value:N0} đ)"
                     : $"Giảm {(v.PhanTramGiam.HasValue ? $"{v.PhanTramGiam.Value}%" : $"{(v.TienGiam ?? 0):N0} đ")} nhóm {v.TenLoaiMon ?? v.MaLoaiMon}"
@@ -241,7 +239,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 SoLuongDaDung = v.SoLuongDaDung,
                 SoLuongToiDa = v.SoLuongToiDa,
                 TrangThai = v.IsDeleted ? "Đã kết thúc" :
-                            (v.SoLuongToiThieu != null && v.SoLuongToiThieu > 0 && v.SoLuongDaDung >= v.SoLuongToiThieu.Value) ? "Đã kết thúc" :
+                            (v.SoLuongToiDa != null && v.SoLuongToiDa > 0 && v.SoLuongDaDung >= v.SoLuongToiDa.Value) ? "Đã kết thúc" :
                             (v.NgayKetThuc != null && today > v.NgayKetThuc) ? "Đã kết thúc" :
                             (v.NgayBatDau != null && today < v.NgayBatDau) ? "Chưa diễn ra" : "Đang áp dụng",
                 PhanTramGiam = v.PhanTramGiam,
@@ -253,7 +251,6 @@ namespace RestaurantCRM.BusinessLogic.Services
                 TenLoaiMon = (string?)null,
                 MaMon = v.MaMon,
                 TenMon = v.TenMon,
-                SoLuongToiThieu = v.SoLuongToiThieu,
                 HinhThuc = $"Giảm {(v.PhanTramGiam.HasValue ? $"{v.PhanTramGiam.Value}%" : $"{(v.TienGiam ?? 0):N0} đ")} món {v.TenMon ?? v.MaMon}"
             });
 
@@ -292,7 +289,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (req.LoaiGiam == "%" && (!req.GiamToiDa.HasValue || req.GiamToiDa.Value <= 0))
                 return KetQua.BadRequest("Vui lòng nhập mức giảm tối đa (VNĐ) lớn hơn 0 khi giảm theo phần trăm.");
 
-            if (!req.SoLuongToiThieu.HasValue || req.SoLuongToiThieu.Value <= 0)
+            if (!req.SoLuongToiDa.HasValue || req.SoLuongToiDa.Value <= 0)
                 return KetQua.BadRequest("Vui lòng nhập số lượng voucher áp dụng lớn hơn 0.");
 
             string phamVi = req.PhamViApDung?.ToUpper() ?? "TOAN_DON";
@@ -335,7 +332,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null,
                     TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null,
                     GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null,
-                    SoLuongToiThieu = req.SoLuongToiThieu.Value
+                    SoLuongToiDa = req.SoLuongToiDa.Value
                 };
 
                 _khuyenMai.ThemKmSp(voucherSp);
@@ -354,7 +351,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null,
                     TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null,
                     GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null,
-                    SoLuongToiThieu = req.SoLuongToiThieu.Value
+                    SoLuongToiDa = req.SoLuongToiDa.Value
                 };
 
                 _khuyenMai.ThemKmLoai(voucherLoai);
@@ -372,7 +369,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null,
                     TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null,
                     GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null,
-                    SoLuongToiThieu = req.SoLuongToiThieu.Value
+                    SoLuongToiDa = req.SoLuongToiDa.Value
                 };
 
                 _khuyenMai.ThemKmDon(voucherDon);
@@ -395,7 +392,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (req.LoaiGiam == "%" && (!req.GiamToiDa.HasValue || req.GiamToiDa.Value <= 0))
                 return KetQua.BadRequest("Vui lòng nhập mức giảm tối đa (VNĐ) lớn hơn 0 khi giảm theo phần trăm.");
 
-            if (!req.SoLuongToiThieu.HasValue || req.SoLuongToiThieu.Value <= 0)
+            if (!req.SoLuongToiDa.HasValue || req.SoLuongToiDa.Value <= 0)
                 return KetQua.BadRequest("Vui lòng nhập số lượng voucher áp dụng lớn hơn 0.");
 
             var maUpper = !string.IsNullOrWhiteSpace(req.MaVoucher) ? req.MaVoucher.Trim().ToUpper() : null;
@@ -426,7 +423,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 vDon.TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null;
                 vDon.GiaTriDonToiThieu = req.GiaTriDonToiThieu.Value;
                 vDon.GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null;
-                vDon.SoLuongToiThieu = req.SoLuongToiThieu.Value;
+                vDon.SoLuongToiDa = req.SoLuongToiDa.Value;
 
                 await _uow.LuuAsync();
                 return KetQua.Ok<object>(new DuLieuKetQua<KmTheoDonHang> { Message = "Cập nhật voucher thành công.", Data = vDon });
@@ -460,7 +457,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 vLoai.TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null;
                 vLoai.GiaTriDonToiThieu = req.GiaTriDonToiThieu.Value;
                 vLoai.GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null;
-                vLoai.SoLuongToiThieu = req.SoLuongToiThieu.Value;
+                vLoai.SoLuongToiDa = req.SoLuongToiDa.Value;
 
                 await _uow.LuuAsync();
                 return KetQua.Ok<object>(new DuLieuKetQua<KmTheoLoai> { Message = "Cập nhật voucher thành công.", Data = vLoai });
@@ -506,7 +503,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 vSp.PhanTramGiam = req.LoaiGiam == "%" ? req.GiaTriGiam : null;
                 vSp.TienGiam = req.LoaiGiam == "VND" ? req.GiaTriGiam : null;
                 vSp.GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null;
-                vSp.SoLuongToiThieu = req.SoLuongToiThieu.Value;
+                vSp.SoLuongToiDa = req.SoLuongToiDa.Value;
 
                 await _uow.LuuAsync();
                 return KetQua.Ok<object>(new DuLieuKetQua<KmTheoSp> { Message = "Cập nhật voucher thành công.", Data = vSp });
@@ -525,7 +522,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (vDon.HoaDon.Any())
                 {
                     int daDung = vDon.HoaDon.Count(h => h.TrangThai != "Cancelled");
-                    vDon.SoLuongToiThieu = Math.Max(1, daDung);
+                    vDon.SoLuongToiDa = Math.Max(1, daDung);
 
                     if (!string.IsNullOrEmpty(vDon.MaVoucher) && !vDon.MaVoucher.StartsWith("[DA_HUY]_"))
                     {
@@ -556,7 +553,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (vLoai.ChiTietHoaDon.Any())
                 {
                     int daDung = vLoai.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0);
-                    vLoai.SoLuongToiThieu = Math.Max(1, daDung);
+                    vLoai.SoLuongToiDa = Math.Max(1, daDung);
 
                     if (!string.IsNullOrEmpty(vLoai.MaVoucher) && !vLoai.MaVoucher.StartsWith("[DA_HUY]_"))
                     {
@@ -587,7 +584,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (vSp.ChiTietHoaDon.Any())
                 {
                     int daDung = vSp.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0);
-                    vSp.SoLuongToiThieu = Math.Max(1, daDung);
+                    vSp.SoLuongToiDa = Math.Max(1, daDung);
 
                     if (!string.IsNullOrEmpty(vSp.MaVoucher) && !vSp.MaVoucher.StartsWith("[DA_HUY]_"))
                     {

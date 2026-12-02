@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 
 using RestaurantCRM.API.Helpers;
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Services;
 
@@ -22,24 +23,28 @@ namespace RestaurantCRM.API.Controllers
         // ==============================================================
 
         [HttpGet("ChuongTrinh")]
+        [YeuCauQuyen(MaQuyen.PromoView, MaQuyen.OrderCreate)]
         public async Task<IActionResult> GetAllChuongTrinh()
         {
             return Ok(await _adminKhuyenMaiService.DanhSachChuongTrinhAsync());
         }
 
         [HttpPost("ChuongTrinh")]
+        [YeuCauQuyen(MaQuyen.PromoView)]
         public async Task<IActionResult> CreateChuongTrinh([FromBody] ChuongTrinhCreateRequest request)
         {
             return this.ToActionResult(await _adminKhuyenMaiService.ThemChuongTrinhAsync(request));
         }
 
         [HttpPut("ChuongTrinh/{id}")]
+        [YeuCauQuyen(MaQuyen.PromoView)]
         public async Task<IActionResult> UpdateChuongTrinh(string id, [FromBody] ChuongTrinhUpdateRequest request)
         {
             return this.ToActionResult(await _adminKhuyenMaiService.CapNhatChuongTrinhAsync(id, request));
         }
 
         [HttpDelete("ChuongTrinh/{id}")]
+        [YeuCauQuyen(MaQuyen.PromoView)]
         public async Task<IActionResult> DeleteChuongTrinh(string id)
         {
             return this.ToActionResult(await _adminKhuyenMaiService.XoaChuongTrinhAsync(id));
@@ -50,24 +55,28 @@ namespace RestaurantCRM.API.Controllers
         // ==============================================================
 
         [HttpGet("Voucher")]
+        [YeuCauQuyen(MaQuyen.PromoView, MaQuyen.OrderCreate)]
         public async Task<IActionResult> GetAllVouchers()
         {
             return Ok(await _adminKhuyenMaiService.DanhSachVoucherAsync());
         }
 
         [HttpPost("Voucher")]
+        [YeuCauQuyen(MaQuyen.PromoView)]
         public async Task<IActionResult> CreateVoucher([FromBody] VoucherCreateRequest req)
         {
             return this.ToActionResult(await _adminKhuyenMaiService.ThemVoucherAsync(req));
         }
 
         [HttpPut("Voucher/{id}")]
+        [YeuCauQuyen(MaQuyen.PromoView)]
         public async Task<IActionResult> UpdateVoucher(string id, [FromBody] VoucherCreateRequest req)
         {
             return this.ToActionResult(await _adminKhuyenMaiService.CapNhatVoucherAsync(id, req));
         }
 
         [HttpDelete("Voucher/{id}")]
+        [YeuCauQuyen(MaQuyen.PromoView)]
         public async Task<IActionResult> DeleteVoucher(string id)
         {
             return this.ToActionResult(await _adminKhuyenMaiService.XoaVoucherAsync(id));
@@ -78,12 +87,14 @@ namespace RestaurantCRM.API.Controllers
         // ==============================================================
 
         [HttpGet("AvailableDishes")]
+        [YeuCauQuyen(MaQuyen.PromoView, MaQuyen.OrderCreate)]
         public async Task<IActionResult> GetAvailableDishes()
         {
             return Ok(await _adminKhuyenMaiService.DanhSachMonApDungAsync());
         }
 
         [HttpGet("LoaiMon")]
+        [YeuCauQuyen(MaQuyen.PromoView, MaQuyen.OrderCreate)]
         public async Task<IActionResult> GetLoaiMon()
         {
             return Ok(await _adminKhuyenMaiService.DanhSachLoaiMonAsync());

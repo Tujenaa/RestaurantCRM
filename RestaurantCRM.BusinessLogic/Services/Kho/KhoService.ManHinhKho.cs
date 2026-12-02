@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
@@ -84,7 +85,8 @@ namespace RestaurantCRM.BusinessLogic.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                return KetQua.LoiHeThong("Lỗi khi kiểm kê: " + ex.Message);
+                _logger.LogError(ex, "Lỗi hệ thống khi lập phiếu kiểm kê kho");
+                return KetQua.LoiHeThong("Đã xảy ra lỗi hệ thống khi kiểm kê. Vui lòng thử lại sau.");
             }
         }
 

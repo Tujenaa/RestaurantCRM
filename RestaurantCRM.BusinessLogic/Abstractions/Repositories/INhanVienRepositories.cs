@@ -17,6 +17,8 @@ public interface INhanVienRepository
     Task<NhanVien?> LayAsync(string id);
     /// <summary>Nhân viên theo tên đăng nhập kèm vai trò + quyền (đăng nhập).</summary>
     Task<NhanVien?> LayDeDangNhapAsync(AdminLoginRequest request);
+    /// <summary>Kiểm tra nhân viên còn tồn tại, đang Active và lấy danh sách mã quyền từ VAI_TRO_QUYEN.</summary>
+    Task<(bool TonTai, bool DangHoatDong, List<string> Quyen)> LayQuyenHoatDongAsync(string maNhanVien);
     void Them(NhanVien nhanVien);
     void GhiDe(NhanVien nhanVien);
 }

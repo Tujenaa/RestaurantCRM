@@ -92,7 +92,7 @@ namespace RestaurantCRM.AdminApp.Services {
             string phamViApDung = "TOAN_DON", 
             string maLoaiMon = null, 
             string maMon = null,
-            int? soLuongToiThieu = 1) {
+            int? soLuongToiDa = 1) {
             try {
                 var body = new {
                     maChuongTrinh = maCT,
@@ -104,7 +104,7 @@ namespace RestaurantCRM.AdminApp.Services {
                     phamViApDung = phamViApDung,
                     maLoaiMon = maLoaiMon,
                     maMon = maMon,
-                    soLuongToiThieu = soLuongToiThieu
+                    soLuongToiDa = soLuongToiDa
                 };
                 var res = await _httpClient.PostAsJsonAsync("api/AdminKhuyenMai/Voucher", body);
                 if (res.IsSuccessStatusCode) return (true, "Tạo voucher thành công.");
@@ -134,7 +134,7 @@ namespace RestaurantCRM.AdminApp.Services {
                     giaTriGiam = giaTriGiam,
                     giaTriDonToiThieu = donToiThieu,
                     giamToiDa = giamToiDa,
-                    soLuongToiThieu = soLuongVoucher,
+                    soLuongToiDa = soLuongVoucher,
                     maLoaiMon = maLoaiMon,
                     maMon = maMon
                 };

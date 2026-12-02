@@ -64,6 +64,25 @@ public sealed class NhanVienRepository(RestaurantCrmContext db) : RepositoryBase
             .FirstOrDefaultAsync(n => n.TenDangNhap == request.TenDangNhap);
     }
 
+    public async Task<(bool TonTai, bool DangHoatDong, List<string> Quyen)> LayQuyenHoatDongAsync(string maNhanVien)
+    {
+        var row = await Db.Set<NhanVien>()
+            .AsNoTracking()
+            .Where(n => n.MaNhanVien == maNhanVien)
+            .Select(n => new
+            {
+                n.TrangThai,
+                Quyen = n.MaVaiTroNavigation != null
+                    ? n.MaVaiTroNavigation.VaiTroQuyen.Select(q => q.MaQuyen).Distinct().ToList()
+                    : new List<string>()
+            })
+            .FirstOrDefaultAsync();
+
+        if (row == null) return (false, false, new List<string>());
+        bool active = string.Equals(row.TrangThai, "Active", StringComparison.OrdinalIgnoreCase);
+        return (true, active, active ? row.Quyen : new List<string>());
+    }
+
     public void Them(NhanVien nhanVien) => Db.Set<NhanVien>().Add(nhanVien);
     public void GhiDe(NhanVien nhanVien) => Db.Set<NhanVien>().Update(nhanVien);
 }

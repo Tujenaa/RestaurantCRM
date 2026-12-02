@@ -17,15 +17,18 @@ namespace RestaurantCRM.BusinessLogic.Helpers
         {
             for (int lan = 1; lan <= SoLanThuToiDa; lan++)
             {
+                await using var tx = await uow.BatDauGiaoDichAsync();
                 khachHang.MaKhachHang = await CodeGenerator.GenerateMaKhachHangAsync(maChungTu);
                 khachHangRepo.Them(khachHang);
                 try
                 {
                     await uow.LuuAsync();
+                    await tx.CommitAsync();
                     return null;
                 }
                 catch (TrungKhoaException)
                 {
+                    await tx.RollbackAsync();
                     // Bỏ bản ghi đang chờ lưu khỏi context trước khi thử lại hoặc báo lỗi
                     khachHangRepo.Xoa(khachHang);
 

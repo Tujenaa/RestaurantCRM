@@ -63,7 +63,7 @@ namespace RestaurantCRM.BusinessLogic.Helpers
 
         public static string? KiemTraMatKhau(string? matKhau)
         {
-            return string.IsNullOrWhiteSpace(matKhau) || matKhau.Trim().Length < 6
+            return string.IsNullOrWhiteSpace(matKhau) || matKhau.Length < 6
                 ? "Mật khẩu phải có tối thiểu 6 ký tự."
                 : null;
         }

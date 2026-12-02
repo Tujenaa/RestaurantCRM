@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
@@ -31,13 +32,15 @@ namespace RestaurantCRM.BusinessLogic.Services
         private readonly IMaChungTuRepository _maChungTu;
         private readonly IUnitOfWork _uow;
         private readonly IKhoService _khoService;
+        private readonly ILogger<PhieuNhapService> _logger;
 
-        public PhieuNhapService(IPhieuNhapRepository phieuNhap, IMaChungTuRepository maChungTu, IUnitOfWork uow, IKhoService khoService)
+        public PhieuNhapService(IPhieuNhapRepository phieuNhap, IMaChungTuRepository maChungTu, IUnitOfWork uow, IKhoService khoService, ILogger<PhieuNhapService> logger)
         {
             _phieuNhap = phieuNhap;
             _maChungTu = maChungTu;
             _uow = uow;
             _khoService = khoService;
+            _logger = logger;
         }
 
         // GET: api/AdminPhieuNhap - Lấy danh sách phiếu nhập (chỉ đọc)
@@ -231,7 +234,8 @@ namespace RestaurantCRM.BusinessLogic.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                return KetQua.LoiHeThong("Lỗi khi lập phiếu nhập: " + ex.Message);
+                _logger.LogError(ex, "Lỗi hệ thống khi lập phiếu nhập hàng");
+                return KetQua.LoiHeThong("Đã xảy ra lỗi hệ thống khi lập phiếu nhập. Vui lòng thử lại sau.");
             }
         }
     }

@@ -70,14 +70,11 @@ namespace RestaurantCRM.AdminApp.Models {
         [JsonPropertyName("tenMon")]
         public string TenMon { get; set; }
 
-        [JsonPropertyName("soLuongToiThieu")]
-        public int? SoLuongToiThieu { get; set; } = 1;
-
         [JsonPropertyName("soLuongDaDung")]
         public int? SoLuongDaDung { get; set; } = 0;
 
         [JsonPropertyName("soLuongToiDa")]
-        public int? SoLuongToiDa { get; set; }
+        public int? SoLuongToiDa { get; set; } = 1;
 
         [JsonPropertyName("hinhThuc")]
         public string HinhThuc { get; set; }

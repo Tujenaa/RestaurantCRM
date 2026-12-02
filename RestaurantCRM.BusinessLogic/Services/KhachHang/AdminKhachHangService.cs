@@ -198,7 +198,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 NgaySinh = request.NgaySinh,
                 GioiTinh = ChuanHoa(request.GioiTinh),
                 DiaChi = ChuanHoa(request.DiaChi),
-                MatKhau = BCrypt.Net.BCrypt.HashPassword("123456"), // Mật khẩu mặc định, khách tự đổi sau khi đăng nhập
+                MatKhau = PasswordVerifier.Hash("123456"), // Mật khẩu mặc định, khách tự đổi sau khi đăng nhập
                 TrangThai = ChuanHoa(request.TrangThai) ?? "Active"
             };
 
@@ -321,12 +321,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.NotFound("Không tìm thấy khách hàng.");
             }
 
-            if (string.IsNullOrWhiteSpace(request?.MatKhauMoi) || request.MatKhauMoi.Trim().Length < 6)
+            if (string.IsNullOrWhiteSpace(request?.MatKhauMoi) || request.MatKhauMoi.Length < 6)
             {
                 return KetQua.BadRequest("Mật khẩu mới phải có tối thiểu 6 ký tự.");
             }
 
-            khachHang.MatKhau = BCrypt.Net.BCrypt.HashPassword(request.MatKhauMoi.Trim());
+            khachHang.MatKhau = PasswordVerifier.Hash(request.MatKhauMoi);
             await _uow.LuuAsync();
 
             return KetQua.Ok(new ThongBaoKetQua { Message = "Đổi mật khẩu cho khách hàng thành công." });

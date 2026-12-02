@@ -70,7 +70,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 Email = email,
                 NgaySinh = request.NgaySinh,
                 GioiTinh = gioiTinh,
-                MatKhau = BCrypt.Net.BCrypt.HashPassword(request.MatKhau),
+                MatKhau = PasswordVerifier.Hash(request.MatKhau),
                 TrangThai = "Active"
             };
 
@@ -98,6 +98,13 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (khachHang.TrangThai != "Active")
             {
                 return KetQua.BadRequest("Tài khoản đã bị khóa.");
+            }
+
+            // Tự động nâng cấp mật khẩu MD5 cũ sang BCrypt ngay khi khách hàng đăng nhập thành công
+            if (PasswordVerifier.NeedsRehash(khachHang.MatKhau))
+            {
+                khachHang.MatKhau = PasswordVerifier.Hash(request.MatKhau);
+                await _uow.LuuAsync();
             }
 
             var jwtToken = taoToken(khachHang);
@@ -230,7 +237,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Mật khẩu cũ không chính xác.");
             }
 
-            khachHang.MatKhau = BCrypt.Net.BCrypt.HashPassword(request.MatKhauMoi);
+            khachHang.MatKhau = PasswordVerifier.Hash(request.MatKhauMoi);
             await _uow.LuuAsync();
 
             return KetQua.Ok("Đổi mật khẩu thành công.");

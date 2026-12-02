@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using RestaurantCRM.BusinessLogic.Abstractions;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 using RestaurantCRM.BusinessLogic.DTOs;
@@ -23,12 +24,14 @@ namespace RestaurantCRM.BusinessLogic.Services
         private readonly IKhoRepository _kho;
         private readonly IHoaDonRepository _hoaDon;
         private readonly IUnitOfWork _uow;
+        private readonly ILogger<KhoService> _logger;
 
-        public KhoService(IKhoRepository kho, IHoaDonRepository hoaDon, IUnitOfWork uow)
+        public KhoService(IKhoRepository kho, IHoaDonRepository hoaDon, IUnitOfWork uow, ILogger<KhoService> logger)
         {
             _kho = kho;
             _hoaDon = hoaDon;
             _uow = uow;
+            _logger = logger;
         }
 
         /// <summary>Kết quả xuất kho cho hóa đơn. Loi != null là thất bại (caller phải rollback).</summary>

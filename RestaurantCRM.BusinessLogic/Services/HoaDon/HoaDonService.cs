@@ -248,12 +248,12 @@ namespace RestaurantCRM.BusinessLogic.Services
             foreach (var p in dishPromos)
             {
                 int remaining = int.MaxValue;
-                if (p.SoLuongToiThieu.HasValue && p.SoLuongToiThieu.Value > 0)
+                if (p.SoLuongToiDa.HasValue && p.SoLuongToiDa.Value > 0)
                 {
                     int daDung = p.ChiTietHoaDon
                         .Where(ct => ct.MaHoaDonNavigation != null && ct.MaHoaDonNavigation.TrangThai != "Cancelled")
                         .Sum(ct => ct.SoLuong ?? 0);
-                    remaining = Math.Max(0, p.SoLuongToiThieu.Value - daDung);
+                    remaining = Math.Max(0, p.SoLuongToiDa.Value - daDung);
                 }
 
                 if (remaining > 0)
@@ -266,12 +266,12 @@ namespace RestaurantCRM.BusinessLogic.Services
             foreach (var p in categoryPromos)
             {
                 int remaining = int.MaxValue;
-                if (p.SoLuongToiThieu.HasValue && p.SoLuongToiThieu.Value > 0)
+                if (p.SoLuongToiDa.HasValue && p.SoLuongToiDa.Value > 0)
                 {
                     int daDung = p.ChiTietHoaDon
                         .Where(ct => ct.MaHoaDonNavigation != null && ct.MaHoaDonNavigation.TrangThai != "Cancelled")
                         .Sum(ct => ct.SoLuong ?? 0);
-                    remaining = Math.Max(0, p.SoLuongToiThieu.Value - daDung);
+                    remaining = Math.Max(0, p.SoLuongToiDa.Value - daDung);
                 }
 
                 if (remaining > 0)
@@ -382,6 +382,16 @@ namespace RestaurantCRM.BusinessLogic.Services
                     (chosenDiscount, maKmsp, maKmLoai) = ChonKhuyenMaiTang1TuDong(monAn, donGiaGoc, ctx);
                 }
 
+                // 1. Áp chốt chặn giá vốn BOM chống bán lỗ TRƯỚC KHI trừ quỹ suất khuyến mãi
+                // (nếu chốt giá vốn kéo mức giảm về 0 thì không trừ suất, tránh làm mất ưu đãi của các phần sau cùng đơn)
+                double donGiaSauGiam = Math.Max(0, donGiaGoc - chosenDiscount);
+                if (chosenDiscount > 0 && giaVonMon > 0 && donGiaSauGiam < giaVonMon)
+                {
+                    chosenDiscount = Math.Max(0, Math.Floor(donGiaGoc - giaVonMon));
+                    donGiaSauGiam = donGiaGoc - chosenDiscount;
+                }
+
+                // 2. Chỉ trừ quỹ suất khuyến mãi khi mức giảm thực tế sau chốt giá vốn > 0
                 int suatApDung;
                 if (chosenDiscount > 0 && maKmsp != null)
                 {
@@ -401,14 +411,6 @@ namespace RestaurantCRM.BusinessLogic.Services
                     chosenDiscount = 0;
                     maKmsp = null;
                     maKmLoai = null;
-                }
-
-                // Chốt chặn giá vốn BOM chống bán lỗ trên từng đĩa món
-                double donGiaSauGiam = Math.Max(0, donGiaGoc - chosenDiscount);
-                if (chosenDiscount > 0 && giaVonMon > 0 && donGiaSauGiam < giaVonMon)
-                {
-                    chosenDiscount = Math.Max(0, Math.Floor(donGiaGoc - giaVonMon));
-                    donGiaSauGiam = donGiaGoc - chosenDiscount;
                 }
 
                 double tienGiamMon = chosenDiscount * suatApDung;
@@ -437,7 +439,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         }
 
         // POST: api/HoaDon/TinhTienGioHang - Tính tạm tính, phân bổ quỹ suất giảm món & voucher toàn đơn (kèm chốt chặn giá vốn BOM)
-        public async Task<CartPreviewResult> TinhTienGioHangAsync(CartPreviewRequest request)
+        public async Task<CartPreviewResult> TinhTienGioHangAsync(CartPreviewRequest request, string? maKhachHang = null)
         {
             if (request.Items == null || !request.Items.Any())
             {
@@ -498,6 +500,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             var previewHoaDon = new HoaDon
             {
+                MaKhachHang = string.IsNullOrWhiteSpace(maKhachHang) ? null : maKhachHang,
                 TongTienHang = tongTienHang,
                 TongThanhToan = tongTienHang,
                 TienGiamVoucher = 0
@@ -816,8 +819,11 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return "Mã voucher này đã bị ẩn hoặc hủy áp dụng.";
             if (ct.NgayBatDau.HasValue && today < ct.NgayBatDau.Value) return "Chương trình khuyến mãi chưa bắt đầu.";
             if (ct.NgayKetThuc.HasValue && today > ct.NgayKetThuc.Value) return "Mã voucher đã hết hạn sử dụng.";
-            if (vDon.SoLuongToiThieu.HasValue && vDon.SoLuongToiThieu.Value > 0 && daDung >= vDon.SoLuongToiThieu.Value)
+            if (vDon.SoLuongToiDa.HasValue && vDon.SoLuongToiDa.Value > 0 && daDung >= vDon.SoLuongToiDa.Value)
                 return "Mã voucher này đã hết lượt sử dụng.";
+            if (!string.IsNullOrWhiteSpace(hoaDon.MaKhachHang)
+                && await _khuyenMai.KhachDaDungVoucherDonAsync(maKm, hoaDon.MaKhachHang))
+                return "Bạn đã sử dụng mã voucher này trước đó. Mỗi khách hàng chỉ được dùng tối đa 1 lần.";
             if ((!vDon.PhanTramGiam.HasValue || vDon.PhanTramGiam <= 0) && (!vDon.TienGiam.HasValue || vDon.TienGiam <= 0))
                 return "Voucher không còn hiệu lực giảm giá.";
             if (vDon.GiaTriDonToiThieu.HasValue && vDon.GiaTriDonToiThieu.Value > 0 && tongTienHang < vDon.GiaTriDonToiThieu.Value)

@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.API.Helpers;
 using RestaurantCRM.BusinessLogic.Services;
@@ -11,13 +13,15 @@ namespace RestaurantCRM.API.Controllers
     public class DanhGiaController : ControllerBase
     {
         private readonly IDanhGiaService _danhGiaService;
+        private readonly IKiemTraQuyenService _kiemTraQuyen;
 
-        public DanhGiaController(IDanhGiaService danhGiaService)
+        public DanhGiaController(IDanhGiaService danhGiaService, IKiemTraQuyenService kiemTraQuyen)
         {
             _danhGiaService = danhGiaService;
+            _kiemTraQuyen = kiemTraQuyen;
         }
 
-        // GET: api/DanhGia/MonAn/{maMon} - Lấy danh sách đánh giá của một món ăn
+        // GET: api/DanhGia/MonAn/{maMon} - Lấy danh sách đánh giá công khai của một món ăn
         // Chỉ lấy lượt khách chấm riêng món (có số sao) hoặc có nhận xét món, của đánh giá Hiển thị.
         [HttpGet("MonAn/{maMon}")]
         public async Task<IActionResult> GetDanhGiaByMonAn(string maMon)
@@ -25,49 +29,85 @@ namespace RestaurantCRM.API.Controllers
             return Ok(await _danhGiaService.TheoMonAsync(maMon));
         }
 
-        // GET: api/DanhGia/KhachHang/{maKhachHang} - Lấy lịch sử đánh giá của riêng một khách hàng.
+        // GET: api/DanhGia/KhachHang/{maKhachHang} - Lấy lịch sử đánh giá của chính khách hàng đang đăng nhập.
         // Gồm cả đánh giá bị ẩn (ẩn chỉ để không hiện công khai); HienThi cho Web gắn nhãn "Không hiển thị công khai".
         [HttpGet("KhachHang/{maKhachHang}")]
+        [Authorize(Roles = VaiTroToken.KhachHang)]
         public async Task<IActionResult> GetDanhGiaByKhachHang(string maKhachHang)
         {
-            return Ok(await _danhGiaService.TheoKhachHangAsync(maKhachHang));
+            var maKh = User.MaNguoiDung();
+            if (string.IsNullOrWhiteSpace(maKh) || !string.Equals(maKhachHang, maKh, StringComparison.OrdinalIgnoreCase))
+                return Forbid();
+
+            return Ok(await _danhGiaService.TheoKhachHangAsync(maKh));
         }
 
-        // GET: api/DanhGia/DaDanhGia/{maKhachHang} - Danh sách mã đơn hàng mà khách đã đánh giá
+        // GET: api/DanhGia/DaDanhGia/{maKhachHang} - Danh sách mã đơn hàng mà chính khách đã đánh giá
         [HttpGet("DaDanhGia/{maKhachHang}")]
+        [Authorize(Roles = VaiTroToken.KhachHang)]
         public async Task<IActionResult> GetDonHangDaDanhGia(string maKhachHang)
         {
-            return Ok(await _danhGiaService.DonHangDaDanhGiaAsync(maKhachHang));
+            var maKh = User.MaNguoiDung();
+            if (string.IsNullOrWhiteSpace(maKh) || !string.Equals(maKhachHang, maKh, StringComparison.OrdinalIgnoreCase))
+                return Forbid();
+
+            return Ok(await _danhGiaService.DonHangDaDanhGiaAsync(maKh));
         }
 
-        // GET: api/DanhGia/KiemTraDonHang/{maHoaDon} - Kiểm tra đơn hàng cụ thể đã có đánh giá chưa
+        // GET: api/DanhGia/KiemTraDonHang/{maHoaDon} - Kiểm tra đơn hàng của chính khách đã có đánh giá chưa
         [HttpGet("KiemTraDonHang/{maHoaDon}")]
+        [Authorize(Roles = VaiTroToken.KhachHang + "," + VaiTroToken.NhanVien)]
         public async Task<IActionResult> KiemTraDonHang(string maHoaDon)
         {
-            return Ok(await _danhGiaService.KiemTraDonHangAsync(maHoaDon));
+            bool laNhanVien = User.IsInRole(VaiTroToken.NhanVien);
+            var maNguoiDung = User.MaNguoiDung();
+            if (laNhanVien)
+            {
+                var quyen = await _kiemTraQuyen.LayTrangThaiVaQuyenAsync(maNguoiDung);
+                if (!quyen.CoQuyen(MaQuyen.CrmReview, MaQuyen.OrderView, MaQuyen.CrmCustomer)) return Forbid();
+            }
+
+            return this.ToActionResult(await _danhGiaService.KiemTraDonHangAsync(maHoaDon, laNhanVien, maNguoiDung));
         }
 
-        // GET: api/DanhGia/DonHang/{maHoaDon} - Lấy chi tiết toàn bộ đánh giá của 1 đơn hàng (Master & Detail)
+        // GET: api/DanhGia/DonHang/{maHoaDon} - Lấy chi tiết đánh giá của 1 đơn hàng thuộc chính khách (hoặc nhân viên có quyền)
         [HttpGet("DonHang/{maHoaDon}")]
+        [Authorize(Roles = VaiTroToken.KhachHang + "," + VaiTroToken.NhanVien)]
         public async Task<IActionResult> GetOrderReviewDetail(string maHoaDon)
         {
-            return this.ToActionResult(await _danhGiaService.ChiTietDonHangAsync(maHoaDon));
+            bool laNhanVien = User.IsInRole(VaiTroToken.NhanVien);
+            var maNguoiDung = User.MaNguoiDung();
+            if (laNhanVien)
+            {
+                var quyen = await _kiemTraQuyen.LayTrangThaiVaQuyenAsync(maNguoiDung);
+                if (!quyen.CoQuyen(MaQuyen.CrmReview, MaQuyen.OrderView, MaQuyen.CrmCustomer)) return Forbid();
+            }
+
+            return this.ToActionResult(await _danhGiaService.ChiTietDonHangAsync(maHoaDon, laNhanVien, maNguoiDung));
         }
 
-        // POST: api/DanhGia/DonHang - Gửi đánh giá toàn bộ đơn hàng (chuẩn Master-Detail)
-        // Sao chung bắt buộc; chấm từng món là tùy chọn. Mỗi món trong đơn có đúng 1 dòng CHI_TIET_DANH_GIA,
-        // món khách không đánh giá  có SoSao = NULL (không lấy sao chung gán cho món).
+        // POST: api/DanhGia/DonHang - Gửi đánh giá toàn bộ đơn hàng (chuẩn Master-Detail), danh tính lấy từ JWT
         [HttpPost("DonHang")]
+        [Authorize(Roles = VaiTroToken.KhachHang)]
         public async Task<IActionResult> CreateOrderReviewBatch(OrderReviewBatchRequest request)
         {
+            var maKh = User.MaNguoiDung();
+            if (string.IsNullOrWhiteSpace(maKh)) return Forbid();
+
+            // Bỏ qua MaKhachHang từ body, luôn gắn đúng mã khách từ token để chống mạo danh
+            request.MaKhachHang = maKh;
             return this.ToActionResult(await _danhGiaService.GuiDanhGiaAsync(request));
         }
 
-        // PUT: api/DanhGia/DonHang - Chỉnh sửa đánh giá của đơn hàng (Master & Detail)
-        // Món có trong ChiTietMon → cập nhật theo lựa chọn của khách; món không gửi kèm → không đánh giá  (NULL).
+        // PUT: api/DanhGia/DonHang - Chỉnh sửa đánh giá của đơn hàng (Master & Detail), danh tính lấy từ JWT
         [HttpPut("DonHang")]
+        [Authorize(Roles = VaiTroToken.KhachHang)]
         public async Task<IActionResult> UpdateOrderReviewBatch(UpdateOrderReviewRequest request)
         {
+            var maKh = User.MaNguoiDung();
+            if (string.IsNullOrWhiteSpace(maKh)) return Forbid();
+
+            request.MaKhachHang = maKh;
             return this.ToActionResult(await _danhGiaService.CapNhatDanhGiaAsync(request));
         }
     }

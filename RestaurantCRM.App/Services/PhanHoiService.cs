@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using RestaurantCRM.AdminApp.Models.PhanHoi;
@@ -12,9 +12,6 @@ namespace RestaurantCRM.AdminApp.Services
         private const string Base = "api/AdminDanhGia";
 
         public const string LocTatCa = "TatCa";
-        public const string LocChuaTraLoi = "ChuaTraLoi";
-        public const string LocDaTraLoi = "DaTraLoi";
-        public const string LocDaAn = "DaAn";
 
         /// <param name="trangThai">TatCa | ChuaTraLoi | DaTraLoi | DaAn (mặc định TatCa).</param>
         public async Task<List<PhanHoiDto>> GetAllAsync(string search = null, string trangThai = LocTatCa, int? soSao = null)

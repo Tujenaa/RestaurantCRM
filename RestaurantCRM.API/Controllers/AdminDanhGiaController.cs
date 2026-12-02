@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.API.Helpers;
 using RestaurantCRM.BusinessLogic.Services;
@@ -26,6 +27,7 @@ namespace RestaurantCRM.API.Controllers
 
         // GET: api/AdminDanhGia/PhanTichMon - Tổng hợp đánh giá theo món ăn.
         [HttpGet("PhanTichMon")]
+        [YeuCauQuyen(MaQuyen.CrmReview, MaQuyen.CrmAnalytics)]
         public async Task<IActionResult> GetPhanTichMon()
         {
             return Ok(await _adminDanhGiaService.PhanTichMonAsync());
@@ -36,6 +38,7 @@ namespace RestaurantCRM.API.Controllers
         //              TatCa | ChuaXuLy | DaXuLy | DaAn  (ChuaTraLoi / DaTraLoi giữ để tương thích)
         //   search: tìm theo mã, tên khách hàng, tên món, nội dung
         [HttpGet]
+        [YeuCauQuyen(MaQuyen.CrmReview, MaQuyen.CrmAnalytics)]
         public async Task<IActionResult> GetAllDanhGia([FromQuery] string? search, [FromQuery] string? trangThai, [FromQuery] int? soSao)
         {
             return this.ToActionResult(await _adminDanhGiaService.DanhSachAsync(search, trangThai, soSao));
@@ -43,21 +46,26 @@ namespace RestaurantCRM.API.Controllers
 
         // POST: api/AdminDanhGia/{id}/Reply - Nhân viên trả lời phản hồi
         [HttpPost("{id}/Reply")]
+        [YeuCauQuyen(MaQuyen.CrmReview)]
         public async Task<IActionResult> CreateReply(string id, ReplyRequest request)
         {
+            request.NguoiGuiId = User.MaNguoiDung() ?? "";
             return this.ToActionResult(await _adminDanhGiaService.TraLoiAsync(id, request));
         }
 
         // PUT: api/AdminDanhGia/{id}/Reply/{maTraLoi} - Sửa câu trả lời (dùng khi khách đã sửa đánh giá sau phản hồi).
         // ngayGui = lúc sửa, người trả lời = người sửa; đánh giá chuyển sang "Đã xử lý". Không đổi ngayCapNhat của đánh giá.
         [HttpPut("{id}/Reply/{maTraLoi}")]
+        [YeuCauQuyen(MaQuyen.CrmReview)]
         public async Task<IActionResult> UpdateReply(string id, string maTraLoi, ReplyRequest request)
         {
+            request.NguoiGuiId = User.MaNguoiDung() ?? "";
             return this.ToActionResult(await _adminDanhGiaService.SuaTraLoiAsync(id, maTraLoi, request));
         }
 
         // PUT: api/AdminDanhGia/{id}/XuLy - Admin đổi trạng thái xử lý (Chưa xử lý <-> Đã xử lý), không cần trả lời
         [HttpPut("{id}/XuLy")]
+        [YeuCauQuyen(MaQuyen.CrmReview)]
         public async Task<IActionResult> CapNhatXuLy(string id, CapNhatXuLyRequest request)
         {
             return this.ToActionResult(await _adminDanhGiaService.CapNhatXuLyAsync(id, request?.DaXuLy));
@@ -70,6 +78,7 @@ namespace RestaurantCRM.API.Controllers
 
         // DELETE: api/AdminDanhGia/{id}/Reply/{maTraLoi} - Xóa một câu trả lời gửi nhầm
         [HttpDelete("{id}/Reply/{maTraLoi}")]
+        [YeuCauQuyen(MaQuyen.CrmReview)]
         public async Task<IActionResult> DeleteReply(string id, string maTraLoi)
         {
             return this.ToActionResult(await _adminDanhGiaService.XoaTraLoiAsync(id, maTraLoi));
@@ -77,6 +86,7 @@ namespace RestaurantCRM.API.Controllers
 
         // PUT: api/AdminDanhGia/{id}/TrangThai - Ẩn / hiện phản hồi trên website
         [HttpPut("{id}/TrangThai")]
+        [YeuCauQuyen(MaQuyen.CrmReview)]
         public async Task<IActionResult> UpdateTrangThai(string id, PhanHoiTrangThaiRequest request)
         {
             return this.ToActionResult(await _adminDanhGiaService.CapNhatHienThiAsync(id, request));

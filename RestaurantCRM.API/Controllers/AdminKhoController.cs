@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 
 using RestaurantCRM.API.Helpers;
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Services;
 
@@ -8,6 +9,7 @@ namespace RestaurantCRM.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [YeuCauQuyen(MaQuyen.InventoryView)]
     public class AdminKhoController : ControllerBase
     {
         private readonly IKhoService _khoService;
@@ -29,6 +31,8 @@ namespace RestaurantCRM.API.Controllers
         [HttpPost("KiemKe")]
         public async Task<IActionResult> KiemKe([FromBody] KiemKeRequest request)
         {
+            // Bỏ qua MaNhanVien từ body, luôn lấy đúng nhân viên đang đăng nhập từ JWT
+            request.MaNhanVien = User.MaNguoiDung();
             return this.ToActionResult(await _khoService.LapPhieuKiemKeAsync(request));
         }
 

@@ -11,6 +11,16 @@ namespace RestaurantCRM.DataAccess.Repositories;
 /// </summary>
 public sealed class MaChungTuRepository(RestaurantCrmContext db) : RepositoryBase(db), IMaChungTuRepository
 {
+    public async Task KhoaSinhMaAsync(string khoaTaiNguyen)
+    {
+        // Chỉ khóa khi đang nằm trong transaction (LockOwner = Transaction tự nhả khi Commit/Rollback)
+        if (Db.Database.CurrentTransaction == null) return;
+
+        await Db.Database.ExecuteSqlRawAsync(
+            "EXEC sp_getapplock @Resource = {0}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 10000;",
+            khoaTaiNguyen);
+    }
+
     public Task<List<string>> LayMaLoaiMonAsync()
     {
         const string prefix = "LM";

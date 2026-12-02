@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.API.Helpers;
 using RestaurantCRM.BusinessLogic.Services;
@@ -12,10 +13,12 @@ namespace RestaurantCRM.API.Controllers
     public class HoaDonController : ControllerBase
     {
         private readonly IHoaDonService _hoaDonService;
+        private readonly IKiemTraQuyenService _kiemTraQuyen;
 
-        public HoaDonController(IHoaDonService hoaDonService)
+        public HoaDonController(IHoaDonService hoaDonService, IKiemTraQuyenService kiemTraQuyen)
         {
             _hoaDonService = hoaDonService;
+            _kiemTraQuyen = kiemTraQuyen;
         }
 
         // POST: api/HoaDon/KiemTraGioHang - Kiểm tra tính khả dụng và số lượng món ăn trước khi vào thanh toán
@@ -30,7 +33,8 @@ namespace RestaurantCRM.API.Controllers
         [HttpPost("TinhTienGioHang")]
         public async Task<IActionResult> TinhTienGioHang([FromBody] CartPreviewRequest request)
         {
-            return Ok(await _hoaDonService.TinhTienGioHangAsync(request));
+            var maKh = User.IsInRole(VaiTroToken.KhachHang) ? User.MaNguoiDung() : null;
+            return Ok(await _hoaDonService.TinhTienGioHangAsync(request, maKh));
         }
 
         // POST: api/HoaDon - Tạo đơn hàng mới (bắt buộc đăng nhập)
@@ -40,8 +44,17 @@ namespace RestaurantCRM.API.Controllers
         [Authorize(Roles = VaiTroToken.NhanVien + "," + VaiTroToken.KhachHang)]
         public async Task<IActionResult> CreateOrder(OrderRequest request)
         {
+            bool laNhanVien = User.IsInRole(VaiTroToken.NhanVien);
+            var maNguoiDung = User.MaNguoiDung();
+            if (laNhanVien)
+            {
+                // Nhân viên tạo đơn tại quầy bắt buộc đang Active và có quyền ORDER_CREATE trong VAI_TRO_QUYEN
+                var quyen = await _kiemTraQuyen.LayTrangThaiVaQuyenAsync(maNguoiDung);
+                if (!quyen.CoQuyen(MaQuyen.OrderCreate)) return Forbid();
+            }
+
             // Danh tính chỉ tin token, bỏ qua MaNhanVien / MaKhachHang client gửi lên
-            return this.ToActionResult(await _hoaDonService.TaoDonAsync(request, User.MaNguoiDung(), User.IsInRole(VaiTroToken.NhanVien)));
+            return this.ToActionResult(await _hoaDonService.TaoDonAsync(request, maNguoiDung, laNhanVien));
         }
 
         // PUT: api/HoaDon/{id}/HuyDon - Khách hàng hủy đơn của chính mình (chỉ khi Pending)
@@ -58,8 +71,16 @@ namespace RestaurantCRM.API.Controllers
         [Authorize(Roles = VaiTroToken.NhanVien + "," + VaiTroToken.KhachHang)]
         public async Task<IActionResult> GetLichSuHoaDon(string maKhachHang)
         {
-            // Khách chỉ xem được lịch sử của chính mình; nhân viên xem được của mọi khách
-            return this.ToActionResult(await _hoaDonService.LichSuAsync(maKhachHang, User.IsInRole(VaiTroToken.NhanVien), User.MaNguoiDung()));
+            bool laNhanVien = User.IsInRole(VaiTroToken.NhanVien);
+            var maNguoiDung = User.MaNguoiDung();
+            if (laNhanVien)
+            {
+                var quyen = await _kiemTraQuyen.LayTrangThaiVaQuyenAsync(maNguoiDung);
+                if (!quyen.CoQuyen(MaQuyen.OrderView, MaQuyen.CrmCustomer)) return Forbid();
+            }
+
+            // Khách chỉ xem được lịch sử của chính mình; nhân viên có quyền xem được của mọi khách
+            return this.ToActionResult(await _hoaDonService.LichSuAsync(maKhachHang, laNhanVien, maNguoiDung));
         }
 
         // GET: api/HoaDon/{id} - Lấy chi tiết một đơn hàng
@@ -67,8 +88,16 @@ namespace RestaurantCRM.API.Controllers
         [Authorize(Roles = VaiTroToken.NhanVien + "," + VaiTroToken.KhachHang)]
         public async Task<IActionResult> GetChiTietHoaDon(string id)
         {
+            bool laNhanVien = User.IsInRole(VaiTroToken.NhanVien);
+            var maNguoiDung = User.MaNguoiDung();
+            if (laNhanVien)
+            {
+                var quyen = await _kiemTraQuyen.LayTrangThaiVaQuyenAsync(maNguoiDung);
+                if (!quyen.CoQuyen(MaQuyen.OrderView, MaQuyen.CrmCustomer)) return Forbid();
+            }
+
             // Khách chỉ xem được đơn của mình (đơn người khác trả 404 như không tồn tại, tránh dò mã đơn)
-            return this.ToActionResult(await _hoaDonService.ChiTietAsync(id, User.IsInRole(VaiTroToken.NhanVien), User.MaNguoiDung()));
+            return this.ToActionResult(await _hoaDonService.ChiTietAsync(id, laNhanVien, maNguoiDung));
         }
     }
 }

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.API.Helpers;
@@ -19,11 +20,12 @@ namespace RestaurantCRM.API.Controllers
 
         // POST: api/AdminAuth/Login - Đăng nhập cho hệ thống (Admin & Nhân viên)
         [HttpPost("Login")]
+        [EnableRateLimiting(GioiHanTanSuat.DangNhap)]
         public async Task<IActionResult> Login(AdminLoginRequest request)
         {
-            // JWT thật: App gửi kèm mọi request (Authorization: Bearer), API lấy mã nhân viên từ token
+            // JWT thật: App gửi kèm mọi request (Authorization: Bearer), nhúng mã nhân viên + danh sách quyền
             return this.ToActionResult(await _authService.DangNhapNhanVienAsync(request,
-                nhanVien => JwtHelper.TaoToken(nhanVien.MaNhanVien, nhanVien.HoTen, VaiTroToken.NhanVien, TimeSpan.FromHours(12))));
+                (nhanVien, perms) => JwtHelper.TaoToken(nhanVien.MaNhanVien, nhanVien.HoTen, VaiTroToken.NhanVien, TimeSpan.FromHours(12), perms)));
         }
     }
 }

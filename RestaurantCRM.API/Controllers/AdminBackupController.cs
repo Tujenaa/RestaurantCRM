@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using RestaurantCRM.API.Helpers;
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Services;
 
@@ -7,6 +8,7 @@ namespace RestaurantCRM.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [YeuCauQuyen(MaQuyen.AdminBackup)]
     public class AdminBackupController : ControllerBase
     {
         private readonly IBackupService _backupService;

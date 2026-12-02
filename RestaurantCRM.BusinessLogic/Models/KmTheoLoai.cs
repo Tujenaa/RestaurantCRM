@@ -21,7 +21,7 @@ public partial class KmTheoLoai
 
     public double? GiamToiDa { get; set; }
 
-    public int? SoLuongToiThieu { get; set; } = 1;
+    public int? SoLuongToiDa { get; set; } = 1;
 
     public virtual ICollection<ChiTietHoaDon> ChiTietHoaDon { get; set; } = new List<ChiTietHoaDon>();
 

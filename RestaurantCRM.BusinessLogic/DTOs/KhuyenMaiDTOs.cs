@@ -29,6 +29,6 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public string? PhamViApDung { get; set; } = "TOAN_DON"; // "TOAN_DON", "THEO_LOAI", "THEO_MON"
         public string? MaLoaiMon { get; set; } // Nếu phạm vi là THEO_LOAI
         public string? MaMon { get; set; } // Nếu phạm vi là THEO_MON
-        public int? SoLuongToiThieu { get; set; } = 1; // Số lượng món tối thiểu
+        public int? SoLuongToiDa { get; set; } = 1; // Số lượt sử dụng tối đa
     }
 }

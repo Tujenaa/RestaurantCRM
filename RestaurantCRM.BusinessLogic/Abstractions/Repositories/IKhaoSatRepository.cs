@@ -48,7 +48,6 @@ public interface IKhaoSatRepository
     Task<List<string?>> LayMaCauHoiDaCoTraLoiAsync(string id);
     Task<List<string>> LayMaTuyChonDaChonAsync(string id);
     Task<bool> TonTaiNhanVienAsync(string maNhanVien);
-    Task<bool> TonTaiNhanVienMaNVAsync(string maNV);
     Task<List<string>> LayMaKhaoSatAsync();
     Task<List<string>> LayMaCauHoiAsync();
     Task<List<string>> LayMaTuyChonAsync();

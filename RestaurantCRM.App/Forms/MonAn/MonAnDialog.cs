@@ -688,6 +688,8 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
         private void OnDinhLuongCellPainting(object sender, DataGridViewCellPaintingEventArgs e) {
             if (e.ColumnIndex < 0) return;
             string col = dgvDinhLuong.Columns[e.ColumnIndex].Name;
+            // DrawInputBox bật AntiAlias trên Graphics dùng chung → các ô vẽ sau bị viền mờ/vệt tối ở mép.
+            e.Graphics.SmoothingMode = SmoothingMode.None;
 
             // Header
             if (e.RowIndex == -1) {
@@ -757,11 +759,13 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
         }
 
         private static void DrawInputBox(Graphics g, Rectangle r, bool activeRow) {
+            var oldMode = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             using (var path = SkinUtil.Round(new RectangleF(r.X + 0.5f, r.Y + 0.5f, r.Width - 1f, r.Height - 1f), 6f)) {
                 using (var br = new SolidBrush(Color.White)) g.FillPath(br, path);
                 using (var pen = new Pen(activeRow ? Color.FromArgb(228, 212, 196) : FieldBorder)) g.DrawPath(pen, path);
             }
+            g.SmoothingMode = oldMode;
         }
 
         private static TextFormatFlags AlignFlag(DataGridViewContentAlignment a) {

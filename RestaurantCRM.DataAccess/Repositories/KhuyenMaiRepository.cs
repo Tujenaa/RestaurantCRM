@@ -18,7 +18,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
 
                      && (v.MaVoucher == null || !v.MaVoucher.StartsWith("[DA_HUY]_"))
                      && ((v.PhanTramGiam.HasValue && v.PhanTramGiam > 0) || (v.TienGiam.HasValue && v.TienGiam > 0))
-                     && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.HoaDon.Count(h => h.TrangThai != "Cancelled") < v.SoLuongToiThieu.Value)
+                     && (!v.SoLuongToiDa.HasValue || v.SoLuongToiDa <= 0 || v.HoaDon.Count(h => h.TrangThai != "Cancelled") < v.SoLuongToiDa.Value)
                      && (v.MaChuongTrinhNavigation.NgayBatDau == null || v.MaChuongTrinhNavigation.NgayBatDau <= today)
                      && (v.MaChuongTrinhNavigation.NgayKetThuc == null || v.MaChuongTrinhNavigation.NgayKetThuc >= today))
             .Select(v => new VoucherCongKhaiDto
@@ -35,7 +35,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
                 TenLoaiMon = (string?)null,
                 MaMon = (string?)null,
                 TenMon = (string?)null,
-                SoLuongToiThieu = v.SoLuongToiThieu,
+                SoLuongToiDa = v.SoLuongToiDa,
                 NgayBatDau = v.MaChuongTrinhNavigation.NgayBatDau,
                 NgayKetThuc = v.MaChuongTrinhNavigation.NgayKetThuc,
                 MaChuongTrinh = v.MaChuongTrinh,
@@ -55,7 +55,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
 
                      && (v.MaVoucher == null || !v.MaVoucher.StartsWith("[DA_HUY]_"))
                      && ((v.PhanTramGiam.HasValue && v.PhanTramGiam > 0) || (v.TienGiam.HasValue && v.TienGiam > 0))
-                     && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < v.SoLuongToiThieu.Value)
+                     && (!v.SoLuongToiDa.HasValue || v.SoLuongToiDa <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < v.SoLuongToiDa.Value)
                      && (v.MaChuongTrinhNavigation.NgayBatDau == null || v.MaChuongTrinhNavigation.NgayBatDau <= today)
                      && (v.MaChuongTrinhNavigation.NgayKetThuc == null || v.MaChuongTrinhNavigation.NgayKetThuc >= today))
             .Select(v => new VoucherCongKhaiDto
@@ -72,7 +72,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
                 TenLoaiMon = v.MaLoaiMonNavigation != null ? v.MaLoaiMonNavigation.TenLoaiMon : null,
                 MaMon = (string?)null,
                 TenMon = (string?)null,
-                SoLuongToiThieu = v.SoLuongToiThieu,
+                SoLuongToiDa = v.SoLuongToiDa,
                 NgayBatDau = v.MaChuongTrinhNavigation.NgayBatDau,
                 NgayKetThuc = v.MaChuongTrinhNavigation.NgayKetThuc,
                 MaChuongTrinh = v.MaChuongTrinh,
@@ -93,7 +93,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
 
                      && !v.MaVoucher.StartsWith("[DA_HUY]_")
                      && ((v.PhanTramGiam.HasValue && v.PhanTramGiam > 0) || (v.TienGiam.HasValue && v.TienGiam > 0))
-                     && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < v.SoLuongToiThieu.Value)
+                     && (!v.SoLuongToiDa.HasValue || v.SoLuongToiDa <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < v.SoLuongToiDa.Value)
                      && (v.MaChuongTrinhNavigation.NgayBatDau == null || v.MaChuongTrinhNavigation.NgayBatDau <= today)
                      && (v.MaChuongTrinhNavigation.NgayKetThuc == null || v.MaChuongTrinhNavigation.NgayKetThuc >= today))
             .Select(v => new VoucherCongKhaiDto
@@ -110,7 +110,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
                 TenLoaiMon = (string?)null,
                 MaMon = v.MaMon,
                 TenMon = v.MaMonNavigation != null ? v.MaMonNavigation.TenMon : null,
-                SoLuongToiThieu = v.SoLuongToiThieu,
+                SoLuongToiDa = v.SoLuongToiDa,
                 NgayBatDau = v.MaChuongTrinhNavigation.NgayBatDau,
                 NgayKetThuc = v.MaChuongTrinhNavigation.NgayKetThuc,
                 MaChuongTrinh = v.MaChuongTrinh,
@@ -132,6 +132,9 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
         return await Db.Set<HoaDon>()
             .CountAsync(h => h.MaKMDonHang == maKmDon && h.TrangThai != "Cancelled");
     }
+
+    public Task<bool> KhachDaDungVoucherDonAsync(string maKmDon, string maKhachHang) =>
+        Db.Set<HoaDon>().AnyAsync(h => h.MaKMDonHang == maKmDon && h.MaKhachHang == maKhachHang && h.TrangThai != "Cancelled");
 
     public async Task<KmTheoLoai?> LayVoucherLoaiTheoMaAsync(string searchCode)
     {
@@ -180,7 +183,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
         {
             await Db.Set<KmTheoSp>()
                 .Where(c => c.MaKmsp == maKmsp)
-                .ExecuteUpdateAsync(u => u.SetProperty(c => c.SoLuongToiThieu, c => c.SoLuongToiThieu));
+                .ExecuteUpdateAsync(u => u.SetProperty(c => c.SoLuongToiDa, c => c.SoLuongToiDa));
         }
     }
 
@@ -200,7 +203,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
         {
             await Db.Set<KmTheoLoai>()
                 .Where(c => c.MaKMLoai == maKmLoai)
-                .ExecuteUpdateAsync(u => u.SetProperty(c => c.SoLuongToiThieu, c => c.SoLuongToiThieu));
+                .ExecuteUpdateAsync(u => u.SetProperty(c => c.SoLuongToiDa, c => c.SoLuongToiDa));
         }
     }
 
@@ -260,7 +263,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
     {
         await Db.Set<KmTheoDonHang>()
             .Where(v => v.MaKMDonHang == maKm)
-            .ExecuteUpdateAsync(u => u.SetProperty(v => v.SoLuongToiThieu, v => v.SoLuongToiThieu));
+            .ExecuteUpdateAsync(u => u.SetProperty(v => v.SoLuongToiDa, v => v.SoLuongToiDa));
     }
 
     public Task<int> DemDonDungVoucherKhiLapDonAsync(string maKm) =>
@@ -316,13 +319,12 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
                 NgayBatDau = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayBatDau : null,
                 NgayKetThuc = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayKetThuc : null,
                 SoLuongDaDung = v.HoaDon.Count(h => h.TrangThai != "Cancelled"),
-                SoLuongToiDa = v.SoLuongToiThieu,
+                SoLuongToiDa = v.SoLuongToiDa,
                 IsDeleted = v.MaVoucher != null && v.MaVoucher.StartsWith("[DA_HUY]_"),
                 v.PhanTramGiam,
                 v.TienGiam,
                 v.GiaTriDonToiThieu,
-                v.GiamToiDa,
-                v.SoLuongToiThieu
+                v.GiamToiDa
             })
             .ToListAsync();
 
@@ -340,8 +342,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
             PhanTramGiam = v.PhanTramGiam,
             TienGiam = v.TienGiam,
             GiaTriDonToiThieu = v.GiaTriDonToiThieu,
-            GiamToiDa = v.GiamToiDa,
-            SoLuongToiThieu = v.SoLuongToiThieu
+            GiamToiDa = v.GiamToiDa
         }).ToList();
     }
 
@@ -361,15 +362,14 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
                 NgayBatDau = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayBatDau : null,
                 NgayKetThuc = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayKetThuc : null,
                 SoLuongDaDung = v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0),
-                SoLuongToiDa = v.SoLuongToiThieu,
+                SoLuongToiDa = v.SoLuongToiDa,
                 IsDeleted = v.MaVoucher != null && v.MaVoucher.StartsWith("[DA_HUY]_"),
                 v.PhanTramGiam,
                 v.TienGiam,
                 v.GiaTriDonToiThieu,
                 v.GiamToiDa,
                 v.MaLoaiMon,
-                TenLoaiMon = v.MaLoaiMonNavigation != null ? v.MaLoaiMonNavigation.TenLoaiMon : null,
-                v.SoLuongToiThieu
+                TenLoaiMon = v.MaLoaiMonNavigation != null ? v.MaLoaiMonNavigation.TenLoaiMon : null
             })
             .ToListAsync();
 
@@ -389,8 +389,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
             GiaTriDonToiThieu = v.GiaTriDonToiThieu,
             GiamToiDa = v.GiamToiDa,
             MaLoaiMon = v.MaLoaiMon,
-            TenLoaiMon = v.TenLoaiMon,
-            SoLuongToiThieu = v.SoLuongToiThieu
+            TenLoaiMon = v.TenLoaiMon
         }).ToList();
     }
 
@@ -411,14 +410,13 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
                 NgayBatDau = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayBatDau : null,
                 NgayKetThuc = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayKetThuc : null,
                 SoLuongDaDung = v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0),
-                SoLuongToiDa = v.SoLuongToiThieu,
+                SoLuongToiDa = v.SoLuongToiDa,
                 IsDeleted = v.MaVoucher != null && v.MaVoucher.StartsWith("[DA_HUY]_"),
                 v.PhanTramGiam,
                 v.TienGiam,
                 v.GiamToiDa,
                 v.MaMon,
-                TenMon = v.MaMonNavigation != null ? v.MaMonNavigation.TenMon : null,
-                v.SoLuongToiThieu
+                TenMon = v.MaMonNavigation != null ? v.MaMonNavigation.TenMon : null
             })
             .ToListAsync();
 
@@ -437,8 +435,7 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
             TienGiam = v.TienGiam,
             GiamToiDa = v.GiamToiDa,
             MaMon = v.MaMon,
-            TenMon = v.TenMon,
-            SoLuongToiThieu = v.SoLuongToiThieu
+            TenMon = v.TenMon
         }).ToList();
     }
 

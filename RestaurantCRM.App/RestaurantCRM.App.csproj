@@ -98,7 +98,9 @@
     <Compile Include="Controls\Common\ComboChip.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Controls\Common\KpiChip.cs" />
+    <Compile Include="Controls\Common\KpiChip.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Controls\Common\KpiTile.cs">
       <SubType>Component</SubType>
     </Compile>

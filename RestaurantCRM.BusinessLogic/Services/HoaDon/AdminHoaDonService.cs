@@ -104,21 +104,36 @@ namespace RestaurantCRM.BusinessLogic.Services
             { "Completed", 5 }
         };
 
-        private static string NormalizeStatus(string? status)
+        /// <summary>Whitelist trạng thái đơn hàng khớp chính xác (không dò chuỗi con, không tự rơi về Pending).</summary>
+        private static readonly Dictionary<string, string> StatusWhitelist = new(StringComparer.OrdinalIgnoreCase)
         {
-            if (string.IsNullOrWhiteSpace(status)) return "Pending";
-            var s = status.Trim().ToLower();
-            if (s.Contains("cancel") || s.Contains("hủy")) return "Cancelled";
-            if (s.Contains("complete") || s.Contains("hoàn thành")) return "Completed";
-            if (s.Contains("deliver") || s.Contains("giao") || s.Contains("shipping")) return "Delivering";
-            if (s.Contains("prepar") || s.Contains("chuẩn bị") || s.Contains("processing")) return "Preparing";
-            if (s.Contains("confirm") || s.Contains("xác nhận")) return "Confirmed";
-            return "Pending";
+            ["Pending"] = "Pending",         ["Chờ xử lý"] = "Pending",
+            ["Confirmed"] = "Confirmed",     ["Đã xác nhận"] = "Confirmed",
+            ["Preparing"] = "Preparing",     ["Đang chuẩn bị"] = "Preparing",
+            ["Delivering"] = "Delivering",   ["Đang giao"] = "Delivering",
+            ["Completed"] = "Completed",     ["Hoàn thành"] = "Completed",
+            ["Cancelled"] = "Cancelled",     ["Đã hủy"] = "Cancelled"
+        };
+
+        internal static bool TryNormalizeStatus(string? status, out string normalized)
+        {
+            if (!string.IsNullOrWhiteSpace(status) && StatusWhitelist.TryGetValue(status.Trim(), out var mapped))
+            {
+                normalized = mapped;
+                return true;
+            }
+            normalized = string.Empty;
+            return false;
         }
 
         // PUT: api/AdminHoaDon/{id}/TrangThai - Cập nhật trạng thái mới cho đơn hàng và lưu log
         public async Task<KetQua<CapNhatTrangThaiHoaDonKetQua>> CapNhatTrangThaiAsync(string id, UpdateOrderStatusRequest request)
         {
+            if (request == null || !TryNormalizeStatus(request.TrangThaiMoi, out var newNorm))
+            {
+                return KetQua.BadRequest("Trạng thái đơn hàng không hợp lệ. Chỉ chấp nhận: Pending, Confirmed, Preparing, Delivering, Completed, Cancelled.");
+            }
+
             var hoaDon = await _hoaDon.LayKemThanhToanAsync(id);
 
             if (hoaDon == null)
@@ -127,8 +142,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             var trangThaiCu = hoaDon.TrangThai ?? "Pending";
-            var curNorm = NormalizeStatus(trangThaiCu);
-            var newNorm = NormalizeStatus(request.TrangThaiMoi);
+            var curNorm = TryNormalizeStatus(trangThaiCu, out var curMapped) ? curMapped : "Pending";
 
             // Kiểm tra trạng thái kết thúc
             if (curNorm == "Completed")
@@ -162,7 +176,8 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             // Khóa đơn rồi so trạng thái mới nhất trong CSDL: 2 người cùng xử lý 1 đơn thì người sau phải tải lại
             var trangThaiMoiNhat = await _khoService.KhoaHoaDonAsync(id);
-            if (NormalizeStatus(trangThaiMoiNhat) != curNorm)
+            var moiNhatNorm = TryNormalizeStatus(trangThaiMoiNhat, out var mn) ? mn : "Pending";
+            if (moiNhatNorm != curNorm)
             {
                 await transaction.RollbackAsync();
                 return KetQua.Conflict($"Đơn hàng vừa được cập nhật sang '{trangThaiMoiNhat}' bởi người khác. Vui lòng tải lại danh sách.");

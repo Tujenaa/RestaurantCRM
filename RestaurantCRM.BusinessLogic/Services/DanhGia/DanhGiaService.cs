@@ -20,10 +20,10 @@ namespace RestaurantCRM.BusinessLogic.Services
         Task<List<string>> DonHangDaDanhGiaAsync(string maKhachHang);
 
         /// <summary>DanhGiaController.KiemTraDonHang</summary>
-        Task<KiemTraDanhGiaDonHangKetQua> KiemTraDonHangAsync(string maHoaDon);
+        Task<KetQua<KiemTraDanhGiaDonHangKetQua>> KiemTraDonHangAsync(string maHoaDon, bool laNhanVien, string? maNguoiDung);
 
         /// <summary>DanhGiaController.GetOrderReviewDetail</summary>
-        Task<KetQua<OrderReviewDetailDto>> ChiTietDonHangAsync(string maHoaDon);
+        Task<KetQua<OrderReviewDetailDto>> ChiTietDonHangAsync(string maHoaDon, bool laNhanVien, string? maNguoiDung);
 
         /// <summary>DanhGiaController.CreateOrderReviewBatch</summary>
         Task<KetQua<GuiDanhGiaKetQua>> GuiDanhGiaAsync(OrderReviewBatchRequest request);
@@ -71,14 +71,29 @@ namespace RestaurantCRM.BusinessLogic.Services
         }
 
         // GET: api/DanhGia/KiemTraDonHang/{maHoaDon} - Kiểm tra đơn hàng cụ thể đã có đánh giá chưa
-        public async Task<KiemTraDanhGiaDonHangKetQua> KiemTraDonHangAsync(string maHoaDon)
+        public async Task<KetQua<KiemTraDanhGiaDonHangKetQua>> KiemTraDonHangAsync(string maHoaDon, bool laNhanVien, string? maNguoiDung)
         {
+            if (string.IsNullOrWhiteSpace(maHoaDon))
+            {
+                return KetQua.BadRequest("Mã đơn hàng không hợp lệ.");
+            }
+
+            if (!laNhanVien)
+            {
+                var (tonTai, chuDon) = await _danhGia.LayChuSoHuuDonAsync(maHoaDon);
+                if (!tonTai || string.IsNullOrWhiteSpace(maNguoiDung)
+                    || !string.Equals(chuDon, maNguoiDung, StringComparison.OrdinalIgnoreCase))
+                {
+                    return KetQua.NotFound("Không tìm thấy đơn hàng.");
+                }
+            }
+
             bool daDanhGia = await _danhGia.DaDanhGiaDonAsync(maHoaDon);
-            return new KiemTraDanhGiaDonHangKetQua { MaHoaDon = maHoaDon, DaDanhGia = daDanhGia };
+            return KetQua.Ok(new KiemTraDanhGiaDonHangKetQua { MaHoaDon = maHoaDon, DaDanhGia = daDanhGia });
         }
 
         // GET: api/DanhGia/DonHang/{maHoaDon} - Lấy chi tiết toàn bộ đánh giá của 1 đơn hàng (Master & Detail)
-        public async Task<KetQua<OrderReviewDetailDto>> ChiTietDonHangAsync(string maHoaDon)
+        public async Task<KetQua<OrderReviewDetailDto>> ChiTietDonHangAsync(string maHoaDon, bool laNhanVien, string? maNguoiDung)
         {
             if (string.IsNullOrWhiteSpace(maHoaDon))
             {
@@ -88,6 +103,12 @@ namespace RestaurantCRM.BusinessLogic.Services
             var dg = await _danhGia.LayDanhGiaDonDayDuAsync(maHoaDon);
 
             if (dg == null)
+            {
+                return KetQua.NotFound("Chưa có đánh giá nào cho đơn hàng này.");
+            }
+
+            if (!laNhanVien && (string.IsNullOrWhiteSpace(maNguoiDung)
+                || !string.Equals(dg.MaKhachHang, maNguoiDung, StringComparison.OrdinalIgnoreCase)))
             {
                 return KetQua.NotFound("Chưa có đánh giá nào cho đơn hàng này.");
             }

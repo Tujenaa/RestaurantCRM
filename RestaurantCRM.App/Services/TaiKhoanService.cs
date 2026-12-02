@@ -124,7 +124,7 @@ namespace RestaurantCRM.AdminApp.Services
             }
         }
 
-        public async Task<(bool Success, string Message)> ChangePasswordAsync(string maNV, string matKhauMoi)
+        public async Task<(bool Success, string Message)> ChangePasswordAsync(string maNV, string matKhauMoi, string matKhauCu = null)
         {
             try
             {
@@ -132,6 +132,10 @@ namespace RestaurantCRM.AdminApp.Services
                 {
                     { "MatKhauMoi", matKhauMoi }
                 };
+                if (!string.IsNullOrEmpty(matKhauCu))
+                {
+                    payload["MatKhauCu"] = matKhauCu;
+                }
 
                 var content = new StringContent(_serializer.Serialize(payload), Encoding.UTF8, "application/json");
                 var resp = await _http.PutAsync($"/api/AdminNhanVien/{maNV}/doi-mat-khau", content);

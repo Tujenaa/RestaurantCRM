@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.API.Helpers;
 using RestaurantCRM.BusinessLogic.Services;
@@ -20,6 +21,7 @@ namespace RestaurantCRM.API.Controllers
         // GET: api/AdminKhachHang?search=&trangThai=
         // Danh sách khách hàng; tìm theo mã, tên, số điện thoại, email; lọc theo trạng thái (Active / Locked).
         [HttpGet]
+        [YeuCauQuyen(MaQuyen.CrmCustomer, MaQuyen.CrmSurvey, MaQuyen.CrmAnalytics)]
         public async Task<IActionResult> GetKhachHangs([FromQuery] string? search, [FromQuery] string? trangThai)
         {
             return Ok(await _adminKhachHangService.DanhSachAsync(search, trangThai));
@@ -27,6 +29,7 @@ namespace RestaurantCRM.API.Controllers
 
         // GET: api/AdminKhachHang/{id} - Chi tiết khách hàng kèm lịch sử tương tác và sở thích món.
         [HttpGet("{id}")]
+        [YeuCauQuyen(MaQuyen.CrmCustomer, MaQuyen.CrmSurvey, MaQuyen.CrmAnalytics)]
         public async Task<IActionResult> GetKhachHang(string id)
         {
             return this.ToActionResult(await _adminKhachHangService.ChiTietAsync(id));
@@ -34,6 +37,7 @@ namespace RestaurantCRM.API.Controllers
 
         // GET: api/AdminKhachHang/{id}/SoThich - Sở thích khách tự khai báo, nhóm theo câu hỏi (câu dị ứng đứng đầu).
         [HttpGet("{id}/SoThich")]
+        [YeuCauQuyen(MaQuyen.CrmCustomer, MaQuyen.CrmSurvey, MaQuyen.CrmAnalytics)]
         public async Task<IActionResult> GetSoThich(string id)
         {
             return this.ToActionResult(await _adminKhachHangService.SoThichAsync(id));
@@ -41,6 +45,7 @@ namespace RestaurantCRM.API.Controllers
 
         // POST: api/AdminKhachHang - Thêm khách hàng mới.
         [HttpPost]
+        [YeuCauQuyen(MaQuyen.CrmCustomer)]
         public async Task<IActionResult> CreateKhachHang(AdminCreateKhachHangRequest request)
         {
             return this.ToActionResult(await _adminKhachHangService.ThemAsync(request));
@@ -48,6 +53,7 @@ namespace RestaurantCRM.API.Controllers
 
         // PUT: api/AdminKhachHang/{id} - Cập nhật thông tin khách hàng.
         [HttpPut("{id}")]
+        [YeuCauQuyen(MaQuyen.CrmCustomer)]
         public async Task<IActionResult> UpdateKhachHang(string id, AdminUpdateKhachHangRequest request)
         {
             return this.ToActionResult(await _adminKhachHangService.CapNhatAsync(id, request));
@@ -55,6 +61,7 @@ namespace RestaurantCRM.API.Controllers
 
         // PUT: api/AdminKhachHang/{id}/Status - Khóa / mở khóa tài khoản khách hàng.
         [HttpPut("{id}/Status")]
+        [YeuCauQuyen(MaQuyen.CrmCustomer)]
         public async Task<IActionResult> UpdateStatus(string id, AdminLockKhachHangRequest request)
         {
             return this.ToActionResult(await _adminKhachHangService.CapNhatTrangThaiAsync(id, request));
@@ -62,6 +69,7 @@ namespace RestaurantCRM.API.Controllers
 
         // DELETE: api/AdminKhachHang/{id} - Khóa tài khoản nếu có dữ liệu liên quan, xóa vĩnh viễn nếu chưa có.
         [HttpDelete("{id}")]
+        [YeuCauQuyen(MaQuyen.CrmCustomer)]
         public async Task<IActionResult> DeleteKhachHang(string id)
         {
             return this.ToActionResult(await _adminKhachHangService.XoaAsync(id));
@@ -69,6 +77,7 @@ namespace RestaurantCRM.API.Controllers
 
         // PUT: api/AdminKhachHang/{id}/DoiMatKhau - Đổi/đặt lại mật khẩu cho khách hàng từ quản trị
         [HttpPut("{id}/DoiMatKhau")]
+        [YeuCauQuyen(MaQuyen.CrmCustomer)]
         public async Task<IActionResult> DoiMatKhau(string id, [FromBody] AdminDoiMatKhauKhachHangRequest request)
         {
             return this.ToActionResult(await _adminKhachHangService.DoiMatKhauAsync(id, request));

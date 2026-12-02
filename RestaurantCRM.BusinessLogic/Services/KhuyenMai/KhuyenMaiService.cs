@@ -12,7 +12,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         Task<List<VoucherCongKhaiDto>> DanhSachVoucherAsync();
 
         /// <summary>KhuyenMaiController.KiemTraVoucher (DuLieu: KiemTraVoucherLoi / KiemTraVoucherHopLe / KiemTraVoucherMonHopLe)</summary>
-        Task<KetQua<object>> KiemTraVoucherAsync(string code, double subtotal);
+        Task<KetQua<object>> KiemTraVoucherAsync(string code, double subtotal, string? maKhachHang = null);
     }
 
     public class KhuyenMaiService : IKhuyenMaiService
@@ -43,7 +43,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         }
 
         // GET: api/KhuyenMai/KiemTraVoucher?code=...&subtotal=...
-        public async Task<KetQua<object>> KiemTraVoucherAsync(string code, double subtotal)
+        public async Task<KetQua<object>> KiemTraVoucherAsync(string code, double subtotal, string? maKhachHang = null)
         {
             if (string.IsNullOrWhiteSpace(code))
                 return KetQua.BadRequest(new KiemTraVoucherLoi { Valid = false, Message = "Vui lòng nhập mã giảm giá." });
@@ -61,13 +61,19 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (vDon.MaVoucher != null && vDon.MaVoucher.StartsWith("[DA_HUY]_"))
                     return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Mã voucher này đã bị ẩn hoặc hủy áp dụng." });
 
-                if (vDon.SoLuongToiThieu.HasValue && vDon.SoLuongToiThieu.Value > 0)
+                if (vDon.SoLuongToiDa.HasValue && vDon.SoLuongToiDa.Value > 0)
                 {
                     var maKmDon = vDon.MaKMDonHang;
                     int daDung = await _khuyenMai.DemDonDungVoucherAsync(maKmDon);
 
-                    if (daDung >= vDon.SoLuongToiThieu.Value)
+                    if (daDung >= vDon.SoLuongToiDa.Value)
                         return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Mã voucher này đã hết lượt sử dụng." });
+                }
+
+                if (!string.IsNullOrWhiteSpace(maKhachHang)
+                    && await _khuyenMai.KhachDaDungVoucherDonAsync(vDon.MaKMDonHang, maKhachHang))
+                {
+                    return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Bạn đã sử dụng mã voucher này trước đó. Mỗi khách hàng chỉ được dùng tối đa 1 lần." });
                 }
 
                 if ((!vDon.PhanTramGiam.HasValue || vDon.PhanTramGiam <= 0) && (!vDon.TienGiam.HasValue || vDon.TienGiam <= 0))
@@ -109,7 +115,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     TenLoaiMon = (string?)null,
                     MaMon = (string?)null,
                     TenMon = (string?)null,
-                    SoLuongToiThieu = vDon.SoLuongToiThieu ?? 1,
+                    SoLuongToiDa = vDon.SoLuongToiDa ?? 1,
                     GiaTriGiamThucTe = discount,
                     TongTienSauGiam = Math.Max(0, subtotal - discount),
                     Message = $"Áp dụng thành công! Giảm {discount:N0} đ."
@@ -126,12 +132,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (vLoai.MaVoucher != null && vLoai.MaVoucher.StartsWith("[DA_HUY]_"))
                     return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Mã voucher này đã bị ẩn hoặc hủy áp dụng." });
 
-                if (vLoai.SoLuongToiThieu.HasValue && vLoai.SoLuongToiThieu.Value > 0)
+                if (vLoai.SoLuongToiDa.HasValue && vLoai.SoLuongToiDa.Value > 0)
                 {
                     var maKmLoai = vLoai.MaKMLoai;
                     int daDung = await _khuyenMai.DemSuatDungKmLoaiAsync(maKmLoai);
 
-                    if (daDung >= vLoai.SoLuongToiThieu.Value)
+                    if (daDung >= vLoai.SoLuongToiDa.Value)
                         return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Mã voucher này đã hết lượt sử dụng." });
                 }
 
@@ -159,7 +165,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     TenLoaiMon = vLoai.MaLoaiMonNavigation?.TenLoaiMon,
                     MaMon = (string?)null,
                     TenMon = (string?)null,
-                    SoLuongToiThieu = vLoai.SoLuongToiThieu ?? 1,
+                    SoLuongToiDa = vLoai.SoLuongToiDa ?? 1,
                     GiaTriGiamThucTe = 0,
                     TongTienSauGiam = subtotal,
                     Message = $"Mã voucher hợp lệ áp dụng cho nhóm món '{vLoai.MaLoaiMonNavigation?.TenLoaiMon ?? vLoai.MaLoaiMon}'."
@@ -176,12 +182,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (vMonItem.MaVoucher != null && vMonItem.MaVoucher.StartsWith("[DA_HUY]_"))
                     return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Mã voucher này đã bị ẩn hoặc hủy áp dụng." });
 
-                if (vMonItem.SoLuongToiThieu.HasValue && vMonItem.SoLuongToiThieu.Value > 0)
+                if (vMonItem.SoLuongToiDa.HasValue && vMonItem.SoLuongToiDa.Value > 0)
                 {
                     var maKmSp = vMonItem.MaKmsp;
                     int daDung = await _khuyenMai.DemSuatDungKmSpAsync(maKmSp);
 
-                    if (daDung >= vMonItem.SoLuongToiThieu.Value)
+                    if (daDung >= vMonItem.SoLuongToiDa.Value)
                         return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Mã voucher này đã hết lượt sử dụng." });
                 }
 
@@ -208,7 +214,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     TenLoaiMon = (string?)null,
                     MaMon = vMonItem.MaMon,
                     TenMon = vMonItem.MaMonNavigation?.TenMon,
-                    SoLuongToiThieu = vMonItem.SoLuongToiThieu ?? 1,
+                    SoLuongToiDa = vMonItem.SoLuongToiDa ?? 1,
                     GiaTriGiamThucTe = 0,
                     TongTienSauGiam = subtotal,
                     Message = $"Mã voucher hợp lệ áp dụng cho món '{vMonItem.MaMonNavigation?.TenMon ?? vMonItem.MaMon}'."

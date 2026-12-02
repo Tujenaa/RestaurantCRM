@@ -1,21 +1,25 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+using RestaurantCRM.API.Helpers;
 using RestaurantCRM.BusinessLogic;
-using RestaurantCRM.BusinessLogic.Services;
 using RestaurantCRM.DataAccess;
-using System.Text;
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
 builder.Services.AddDataAccess(builder.Configuration);
 builder.Services.AddBusinessLogic();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, QuyenPolicyProvider>();
+builder.Services.AddScoped<IAuthorizationHandler, KiemTraQuyenHandler>();
+builder.Services.AddGioiHanTanSuat();
 builder.Services.AddControllers(options =>
 {
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
-    // Admin* (trừ AdminAuth) và ThongKe: chỉ nhân viên có JWT hợp lệ
-    options.Conventions.Add(new RestaurantCRM.API.Helpers.ChiNhanVienConvention());
+    // Admin* (trừ AdminAuth) và ThongKe: chỉ nhân viên đang hoạt động có JWT hợp lệ
+    options.Conventions.Add(new ChiNhanVienConvention());
 })
 .AddJsonOptions(options =>
 {
@@ -68,6 +72,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapControllers();
 

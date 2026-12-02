@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 
+using RestaurantCRM.API.Helpers;
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.Services;
 
 namespace RestaurantCRM.API.Controllers
@@ -38,6 +40,7 @@ namespace RestaurantCRM.API.Controllers
 
         // GET: api/ThongKe/PhanTichKhachHang - Báo cáo phân tích cơ cấu độ tuổi, giới tính và sở thích món ăn
         [HttpGet("PhanTichKhachHang")]
+        [YeuCauQuyen(MaQuyen.CrmAnalytics)]
         public async Task<IActionResult> GetPhanTichKhachHang()
         {
             return Ok(await _thongKeService.PhanTichKhachHangAsync());
@@ -45,6 +48,7 @@ namespace RestaurantCRM.API.Controllers
 
         // GET: api/ThongKe/BaoCaoDoanhThuTheoQuy - Báo cáo tổng hợp chu kỳ Quý/Năm
         [HttpGet("BaoCaoDoanhThuTheoQuy")]
+        [YeuCauQuyen(MaQuyen.ReportView)]
         public async Task<IActionResult> GetBaoCaoDoanhThuTheoQuy([FromQuery] int nam)
         {
             return Ok(await _thongKeService.BaoCaoDoanhThuTheoQuyAsync(nam));

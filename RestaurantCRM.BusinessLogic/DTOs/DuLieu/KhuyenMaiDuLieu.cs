@@ -23,6 +23,5 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public string? TenLoaiMon { get; init; }
         public string? MaMon { get; init; }
         public string? TenMon { get; init; }
-        public int? SoLuongToiThieu { get; init; }
     }
 }

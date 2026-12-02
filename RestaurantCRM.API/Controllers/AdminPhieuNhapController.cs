@@ -9,6 +9,7 @@ namespace RestaurantCRM.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [YeuCauQuyen(MaQuyen.ImportView)]
     // Phiếu nhập: chỉ lập và xem. Lập phiếu là cộng kho; phiếu không sửa / hủy được.
     // Nhập sai thì điều chỉnh tồn bằng kiểm kê (api/AdminKho/KiemKe).
     public class AdminPhieuNhapController : ControllerBase
@@ -38,6 +39,8 @@ namespace RestaurantCRM.API.Controllers
         [HttpPost]
         public async Task<IActionResult> Create(PhieuNhapCreateRequest request)
         {
+            // Bỏ qua MaNhanVien từ body, luôn lấy đúng nhân viên đang đăng nhập từ JWT
+            request.MaNhanVien = User.MaNguoiDung();
             var kq = await _phieuNhapService.LapPhieuAsync(request);
             if (kq.Loai == KetQuaLoai.Created)
             {

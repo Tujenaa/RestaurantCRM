@@ -119,11 +119,14 @@ public sealed class SqlServerSaoLuuCsdl : ISaoLuuCsdl
             using var conn = new SqlConnection(builder.ConnectionString);
             await conn.OpenAsync();
 
-            // Chuyển DB sang SINGLE_USER để ngắt toàn bộ connection đang mở, sau đó RESTORE và trả về MULTI_USER
+            // Chuyển DB sang OFFLINE (không phải SINGLE_USER): OFFLINE ngắt mọi connection và không ai chiếm lại được,
+            // còn SINGLE_USER để hở 1 chỗ cho API/connection pool chen vào -> RESTORE lỗi và DB kẹt ở SINGLE_USER.
+            // RESTORE ... WITH REPLACE chạy được trên DB đang OFFLINE và đưa DB về ONLINE.
+            // Sau RESTORE đặt lại MULTI_USER phòng khi bản sao lưu được tạo lúc DB đang SINGLE_USER.
             string sql = $@"
-                    ALTER DATABASE [{dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+                    ALTER DATABASE [{dbName}] SET OFFLINE WITH ROLLBACK IMMEDIATE;
                     RESTORE DATABASE [{dbName}] FROM DISK = @FilePath WITH REPLACE;
-                    ALTER DATABASE [{dbName}] SET MULTI_USER;
+                    ALTER DATABASE [{dbName}] SET MULTI_USER WITH ROLLBACK IMMEDIATE;
                 ";
 
             using var cmd = new SqlCommand(sql, conn);
@@ -134,12 +137,24 @@ public sealed class SqlServerSaoLuuCsdl : ISaoLuuCsdl
         }
         catch
         {
-            // Cố gắng mở lại MULTI_USER nếu lỗi
+            // Lỗi: đưa DB trở lại ONLINE + MULTI_USER (ngắt phiên đang chiếm DB nếu còn kẹt SINGLE_USER)
             try
             {
                 using var connRecovery = new SqlConnection(builder.ConnectionString);
                 await connRecovery.OpenAsync();
-                using var cmdRecovery = new SqlCommand($"ALTER DATABASE [{dbName}] SET MULTI_USER;", connRecovery);
+                string sqlRecovery = $@"
+                    IF DATABASEPROPERTYEX(N'{dbName}', 'Status') = 'OFFLINE'
+                        ALTER DATABASE [{dbName}] SET ONLINE;
+                    IF DATABASEPROPERTYEX(N'{dbName}', 'UserAccess') <> 'MULTI_USER'
+                    BEGIN
+                        DECLARE @kill NVARCHAR(MAX) = N'';
+                        SELECT @kill += N'KILL ' + CAST(session_id AS NVARCHAR(10)) + N';'
+                        FROM sys.dm_exec_sessions
+                        WHERE database_id = DB_ID(N'{dbName}') AND session_id <> @@SPID;
+                        IF @kill <> N'' EXEC (@kill);
+                        ALTER DATABASE [{dbName}] SET MULTI_USER WITH ROLLBACK IMMEDIATE;
+                    END";
+                using var cmdRecovery = new SqlCommand(sqlRecovery, connRecovery);
                 await cmdRecovery.ExecuteNonQueryAsync();
             }
             catch { }

@@ -13,6 +13,8 @@ public interface IDanhGiaRepository
     Task<List<DanhGiaKhachHangDto>> TheoKhachHangAsync(string maKhachHang);
     Task<List<string>> DonHangDaDanhGiaAsync(string maKhachHang);
     Task<bool> DaDanhGiaDonAsync(string maHoaDon);
+    /// <summary>Mã khách hàng chủ sở hữu của đơn (TonTai = false nếu không có đơn).</summary>
+    Task<(bool TonTai, string? MaKhachHang)> LayChuSoHuuDonAsync(string maHoaDon);
     /// <summary>Đánh giá của đơn kèm khách, chi tiết món + món, trả lời + nhân viên.</summary>
     Task<DanhGia?> LayDanhGiaDonDayDuAsync(string maHoaDon);
     /// <summary>Khách và trạng thái của đơn cần đánh giá (TonTai = false nếu không có đơn).</summary>

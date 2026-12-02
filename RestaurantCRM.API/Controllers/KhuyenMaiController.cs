@@ -27,7 +27,8 @@ namespace RestaurantCRM.API.Controllers
         [HttpGet("KiemTraVoucher")]
         public async Task<IActionResult> KiemTraVoucher([FromQuery] string code, [FromQuery] double subtotal)
         {
-            return this.ToActionResult(await _khuyenMaiService.KiemTraVoucherAsync(code, subtotal));
+            var maKh = User.IsInRole(VaiTroToken.KhachHang) ? User.MaNguoiDung() : null;
+            return this.ToActionResult(await _khuyenMaiService.KiemTraVoucherAsync(code, subtotal, maKh));
         }
     }
 }

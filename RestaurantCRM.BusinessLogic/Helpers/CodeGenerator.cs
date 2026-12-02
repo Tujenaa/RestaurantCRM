@@ -36,6 +36,7 @@ namespace RestaurantCRM.BusinessLogic.Helpers
         public static async Task<string> GenerateMaLoaiMonAsync(IMaChungTuRepository repo)
         {
             const string prefix = "LM";
+            await repo.KhoaSinhMaAsync($"CodeGen:{prefix}");
             var codes = await repo.LayMaLoaiMonAsync();
 
             int maxNum = 0;
@@ -59,7 +60,7 @@ namespace RestaurantCRM.BusinessLogic.Helpers
         public static async Task<string> GenerateMaMonAnAsync(IMaChungTuRepository repo)
         {
             const string prefix = "MA";
-
+            await repo.KhoaSinhMaAsync($"CodeGen:{prefix}");
             var codes = await repo.LayMaMonAnAsync();
 
             int maxNum = 0;
@@ -82,6 +83,7 @@ namespace RestaurantCRM.BusinessLogic.Helpers
 
         public static async Task<string> GenerateMaNhaCungCapAsync(IMaChungTuRepository repo)
         {
+            await repo.KhoaSinhMaAsync("CodeGen:NCC");
             var codes = await repo.LayMaNhaCungCapAsync();
 
             int maxNum = 0;
@@ -104,6 +106,7 @@ namespace RestaurantCRM.BusinessLogic.Helpers
 
         public static async Task<string> GenerateMaNguyenLieuAsync(IMaChungTuRepository repo)
         {
+            await repo.KhoaSinhMaAsync("CodeGen:NL");
             var codes = await repo.LayMaNguyenLieuAsync();
 
             int maxNum = 0;
@@ -126,6 +129,7 @@ namespace RestaurantCRM.BusinessLogic.Helpers
 
         public static async Task<string> GenerateMaDinhLuongAsync(IMaChungTuRepository repo)
         {
+            await repo.KhoaSinhMaAsync("CodeGen:DL");
             var codes = await repo.LayMaDinhLuongAsync();
 
             int maxNum = 0;
@@ -149,6 +153,7 @@ namespace RestaurantCRM.BusinessLogic.Helpers
         public static async Task<string> GenerateMaPhieuNhapAsync(IMaChungTuRepository repo)
         {
             string prefix = $"PN{DateTime.Now:yyMMdd}-";
+            await repo.KhoaSinhMaAsync($"CodeGen:{prefix}");
             var codes = await repo.LayMaPhieuNhapAsync(prefix);
 
             int maxNum = 0;
@@ -176,6 +181,7 @@ namespace RestaurantCRM.BusinessLogic.Helpers
         public static async Task<string> GenerateMaKhachHangAsync(IMaChungTuRepository repo)
         {
             const string prefix = "KH";
+            await repo.KhoaSinhMaAsync($"CodeGen:{prefix}");
             var codes = await repo.LayMaKhachHangAsync();
 
             int maxNum = 0;
@@ -196,13 +202,10 @@ namespace RestaurantCRM.BusinessLogic.Helpers
             return $"{prefix}{nextNum:D3}";
         }
 
-        private static readonly object _hoaDonCodeLock = new();
-        private static string _lastHoaDonPrefix = string.Empty;
-        private static int _lastHoaDonSeq = 0;
-
         public static async Task<string> GenerateMaHoaDonAsync(IMaChungTuRepository repo)
         {
             string prefix = $"HD{DateTime.Now:yyMMdd}-";
+            await repo.KhoaSinhMaAsync($"CodeGen:{prefix}");
             var codes = await repo.LayMaHoaDonAsync(prefix);
 
             int maxNum = 0;
@@ -215,25 +218,10 @@ namespace RestaurantCRM.BusinessLogic.Helpers
                 }
             }
 
-            int nextNum;
-            lock (_hoaDonCodeLock)
-            {
-                if (_lastHoaDonPrefix != prefix)
-                {
-                    _lastHoaDonPrefix = prefix;
-                    _lastHoaDonSeq = 0;
-                }
-                nextNum = Math.Max(maxNum, _lastHoaDonSeq) + 1;
-                _lastHoaDonSeq = nextNum;
-            }
-
+            int nextNum = maxNum + 1;
             while (await repo.TonTaiMaHoaDonAsync(prefix, nextNum))
             {
-                lock (_hoaDonCodeLock)
-                {
-                    nextNum = Math.Max(nextNum, _lastHoaDonSeq) + 1;
-                    _lastHoaDonSeq = nextNum;
-                }
+                nextNum++;
             }
             return $"{prefix}{nextNum:D3}";
         }

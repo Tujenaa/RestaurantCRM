@@ -29,7 +29,7 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public string? TenLoaiMon { get; init; }
         public string? MaMon { get; init; }
         public string? TenMon { get; init; }
-        public int? SoLuongToiThieu { get; init; }
+        public int? SoLuongToiDa { get; init; }
         public DateOnly? NgayBatDau { get; init; }
         public DateOnly? NgayKetThuc { get; init; }
         public string? MaChuongTrinh { get; init; }
@@ -63,7 +63,7 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public string? TenLoaiMon { get; init; }
         public string? MaMon { get; init; }
         public string? TenMon { get; init; }
-        public int SoLuongToiThieu { get; init; }
+        public int SoLuongToiDa { get; init; }
         public double GiaTriGiamThucTe { get; init; }
         public double TongTienSauGiam { get; init; }
         public string Message { get; init; } = null!;
@@ -84,7 +84,7 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public string? TenLoaiMon { get; init; }
         public string? MaMon { get; init; }
         public string? TenMon { get; init; }
-        public int SoLuongToiThieu { get; init; }
+        public int SoLuongToiDa { get; init; }
         public double GiaTriGiamThucTe { get; init; }
         public double TongTienSauGiam { get; init; }
         public string Message { get; init; } = null!;
@@ -122,7 +122,6 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public string? TenLoaiMon { get; init; }
         public string? MaMon { get; init; }
         public string? TenMon { get; init; }
-        public int? SoLuongToiThieu { get; init; }
         public string HinhThuc { get; init; } = null!;
     }
 

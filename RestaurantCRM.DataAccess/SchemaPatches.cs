@@ -21,11 +21,20 @@ IF COL_LENGTH('DANH_GIA', 'daXuLy') IS NULL
 BEGIN
     ALTER TABLE DANH_GIA ADD daXuLy BIT NOT NULL CONSTRAINT DF_DANH_GIA_daXuLy DEFAULT 0;
     EXEC('UPDATE DANH_GIA SET daXuLy = 1 WHERE EXISTS (SELECT 1 FROM TRA_LOI_DANH_GIA t WHERE t.maDanhGia = DANH_GIA.maDanhGia)');
-END");
+END
+
+IF COL_LENGTH('KM_THEO_DON_HANG', 'soLuongToiThieu') IS NOT NULL AND COL_LENGTH('KM_THEO_DON_HANG', 'soLuongToiDa') IS NULL
+    EXEC sp_rename 'KM_THEO_DON_HANG.soLuongToiThieu', 'soLuongToiDa', 'COLUMN';
+
+IF COL_LENGTH('KM_THEO_LOAI', 'soLuongToiThieu') IS NOT NULL AND COL_LENGTH('KM_THEO_LOAI', 'soLuongToiDa') IS NULL
+    EXEC sp_rename 'KM_THEO_LOAI.soLuongToiThieu', 'soLuongToiDa', 'COLUMN';
+
+IF COL_LENGTH('KM_THEO_SP', 'soLuongToiThieu') IS NOT NULL AND COL_LENGTH('KM_THEO_SP', 'soLuongToiDa') IS NULL
+    EXEC sp_rename 'KM_THEO_SP.soLuongToiThieu', 'soLuongToiDa', 'COLUMN';");
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Không thể kiểm tra/bổ sung cột DANH_GIA.daXuLy");
+            logger.LogWarning(ex, "Không thể áp dụng bản vá lược đồ CSDL (SchemaPatches)");
         }
     }
 }

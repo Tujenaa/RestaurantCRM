@@ -129,7 +129,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     k.MaChuongTrinhNavigation != null &&
                     (k.MaVoucher == null || !k.MaVoucher.StartsWith("[DA_HUY]_")) &&
                     ((k.PhanTramGiam.HasValue && k.PhanTramGiam > 0) || (k.TienGiam.HasValue && k.TienGiam > 0)) &&
-                    (!k.SoLuongToiThieu.HasValue || k.SoLuongToiThieu <= 0 || k.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < k.SoLuongToiThieu.Value) &&
+                    (!k.SoLuongToiDa.HasValue || k.SoLuongToiDa <= 0 || k.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < k.SoLuongToiDa.Value) &&
                     (k.MaChuongTrinhNavigation.NgayBatDau == null || k.MaChuongTrinhNavigation.NgayBatDau <= today) &&
                     (k.MaChuongTrinhNavigation.NgayKetThuc == null || k.MaChuongTrinhNavigation.NgayKetThuc >= today));
 

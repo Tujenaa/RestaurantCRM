@@ -285,7 +285,7 @@ namespace RestaurantCRM.AdminApp.Forms.TaiKhoan
                     {
                         if (isNew)
                         {
-                            string pass = txtPass?.Text?.Trim() ?? "123456";
+                            string pass = txtPass?.Text ?? "123456";
                             var res = await _taiKhoanService.CreateAsync(hoTen, username, pass, maVaiTro, trangThai);
                             if (res.Success)
                             {
@@ -331,10 +331,12 @@ namespace RestaurantCRM.AdminApp.Forms.TaiKhoan
 
         private async Task ShowChangePasswordDialog(string maNV, string hoTen)
         {
+            bool laChinhMinh = string.Equals(maNV, UserSession.CurrentUserId, StringComparison.OrdinalIgnoreCase);
+
             using (var dlg = new Form())
             {
                 dlg.Text = "Đổi Mật Khẩu";
-                dlg.Size = new Size(380, 220);
+                dlg.Size = new Size(380, laChinhMinh ? 275 : 220);
                 dlg.StartPosition = FormStartPosition.CenterParent;
                 dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
                 dlg.MaximizeBox = false;
@@ -342,13 +344,25 @@ namespace RestaurantCRM.AdminApp.Forms.TaiKhoan
                 dlg.BackColor = Color.White;
 
                 var lblInfo = new Label { Text = $"Đổi mật khẩu cho: {hoTen} ({maNV})", Location = new Point(20, 16), AutoSize = true, Font = new Font("Segoe UI", 9F, FontStyle.Bold) };
-                var lblPass = new Label { Text = "Mật khẩu mới:", Location = new Point(20, 50), AutoSize = true };
-                var txtPass = new TextBox { Location = new Point(20, 72), Width = 320, UseSystemPasswordChar = true };
-
-                var btnOk = new Button { Text = "Cập nhật", Location = new Point(140, 120), Size = new Size(100, 32), BackColor = ThemeManager.Primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
-                var btnCancel = new Button { Text = "Hủy", Location = new Point(250, 120), Size = new Size(90, 32), FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.Cancel };
-
                 dlg.Controls.Add(lblInfo);
+
+                TextBox txtOldPass = null;
+                int y = 50;
+                if (laChinhMinh)
+                {
+                    var lblOld = new Label { Text = "Mật khẩu cũ:", Location = new Point(20, y), AutoSize = true };
+                    txtOldPass = new TextBox { Location = new Point(20, y + 22), Width = 320, UseSystemPasswordChar = true };
+                    dlg.Controls.Add(lblOld);
+                    dlg.Controls.Add(txtOldPass);
+                    y += 58;
+                }
+
+                var lblPass = new Label { Text = "Mật khẩu mới:", Location = new Point(20, y), AutoSize = true };
+                var txtPass = new TextBox { Location = new Point(20, y + 22), Width = 320, UseSystemPasswordChar = true };
+
+                var btnOk = new Button { Text = "Cập nhật", Location = new Point(140, y + 70), Size = new Size(100, 32), BackColor = ThemeManager.Primary, ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
+                var btnCancel = new Button { Text = "Hủy", Location = new Point(250, y + 70), Size = new Size(90, 32), FlatStyle = FlatStyle.Flat, DialogResult = DialogResult.Cancel };
+
                 dlg.Controls.Add(lblPass);
                 dlg.Controls.Add(txtPass);
                 dlg.Controls.Add(btnOk);
@@ -356,6 +370,11 @@ namespace RestaurantCRM.AdminApp.Forms.TaiKhoan
 
                 btnOk.Click += async (s, e) =>
                 {
+                    if (laChinhMinh && string.IsNullOrWhiteSpace(txtOldPass.Text))
+                    {
+                        MessageBox.Show("Vui lòng nhập mật khẩu cũ.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
                     if (string.IsNullOrWhiteSpace(txtPass.Text))
                     {
                         MessageBox.Show("Mật khẩu mới không được để trống.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -364,7 +383,7 @@ namespace RestaurantCRM.AdminApp.Forms.TaiKhoan
                     btnOk.Enabled = false;
                     try
                     {
-                        var res = await _taiKhoanService.ChangePasswordAsync(maNV, txtPass.Text.Trim());
+                        var res = await _taiKhoanService.ChangePasswordAsync(maNV, txtPass.Text, laChinhMinh ? txtOldPass.Text : null);
                         if (res.Success)
                         {
                             MessageBox.Show("Đổi mật khẩu thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);

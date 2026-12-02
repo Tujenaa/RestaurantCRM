@@ -52,6 +52,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // POST: api/AdminLoaiMon - Thêm một loại món mới.
         public async Task<KetQua<LoaiMon>> ThemAsync(LoaiMon loaiMon)
         {
+            await using var tx = await _uow.BatDauGiaoDichAsync();
             if (string.IsNullOrWhiteSpace(loaiMon.MaLoaiMon))
             {
                 loaiMon.MaLoaiMon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaLoaiMonAsync(_maChungTu);
@@ -61,12 +62,14 @@ namespace RestaurantCRM.BusinessLogic.Services
                 loaiMon.MaLoaiMon = loaiMon.MaLoaiMon.Trim().ToUpper();
                 if (await _loaiMon.TrungMaAsync(loaiMon))
                 {
+                    await tx.RollbackAsync();
                     return KetQua.BadRequest($"Mã loại món '{loaiMon.MaLoaiMon}' đã tồn tại trong hệ thống.");
                 }
             }
 
             _loaiMon.Them(loaiMon);
             await _uow.LuuAsync();
+            await tx.CommitAsync();
 
             return KetQua.Created(loaiMon);
         }

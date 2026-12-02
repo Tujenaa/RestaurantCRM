@@ -1,8 +1,7 @@
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
+using RestaurantCRM.BusinessLogic.Helpers;
 using RestaurantCRM.BusinessLogic.Models;
-using System.Security.Cryptography;
-using System.Text;
 using RestaurantCRM.BusinessLogic.Abstractions;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
@@ -18,10 +17,10 @@ namespace RestaurantCRM.BusinessLogic.Services
         Task<KetQua<NhanVienMoiKetQua>> ThemAsync(CreateNhanVienRequest request);
 
         /// <summary>AdminNhanVienController.UpdateNhanVien</summary>
-        Task<KetQua<ThongBaoKetQua>> CapNhatAsync(string id, UpdateNhanVienRequest request);
+        Task<KetQua<ThongBaoKetQua>> CapNhatAsync(string id, UpdateNhanVienRequest request, string? maNguoiThucHien = null);
 
         /// <summary>AdminNhanVienController.ChangePassword</summary>
-        Task<KetQua<ThongBaoKetQua>> DoiMatKhauAsync(string id, NhanVienChangePasswordRequest request);
+        Task<KetQua<ThongBaoKetQua>> DoiMatKhauAsync(string id, NhanVienChangePasswordRequest request, string? maNguoiThucHien = null);
 
         /// <summary>AdminNhanVienController.DeleteNhanVien</summary>
         Task<KetQua<ThongBaoKetQua>> KhoaAsync(string id);
@@ -86,14 +85,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                 maNV = $"NV{next:D2}";
             }
 
-            // Băm mật khẩu dạng MD5 khớp hệ thống hiện tại
-            var md5Pass = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(request.MatKhau.Trim()))).ToLowerInvariant();
-
+            // Băm mật khẩu bằng BCrypt (không Trim — giữ nguyên mọi ký tự người dùng nhập)
             var entity = new NhanVien
             {
                 MaNhanVien = maNV,
                 TenDangNhap = username,
-                MatKhau = md5Pass,
+                MatKhau = PasswordVerifier.Hash(request.MatKhau),
                 HoTen = request.HoTen.Trim(),
                 MaVaiTro = request.MaVaiTro,
                 TrangThai = string.IsNullOrWhiteSpace(request.TrangThai) ? "Active" : request.TrangThai
@@ -106,10 +103,31 @@ namespace RestaurantCRM.BusinessLogic.Services
         }
 
         // PUT: api/AdminNhanVien/{id} - Cập nhật thông tin nhân viên
-        public async Task<KetQua<ThongBaoKetQua>> CapNhatAsync(string id, UpdateNhanVienRequest request)
+        public async Task<KetQua<ThongBaoKetQua>> CapNhatAsync(string id, UpdateNhanVienRequest request, string? maNguoiThucHien = null)
         {
             var entity = await _nhanVien.LayAsync(id);
             if (entity == null) return KetQua.NotFound("Không tìm thấy nhân viên.");
+
+            bool laTaiKhoanAdmin = string.Equals(entity.TenDangNhap, "admin", StringComparison.OrdinalIgnoreCase);
+            bool laChinhMinh = !string.IsNullOrWhiteSpace(maNguoiThucHien)
+                && string.Equals(maNguoiThucHien, entity.MaNhanVien, StringComparison.OrdinalIgnoreCase);
+
+            if (laTaiKhoanAdmin)
+            {
+                if (!laChinhMinh)
+                {
+                    return KetQua.Forbidden();
+                }
+                if (!string.Equals(request.MaVaiTro, entity.MaVaiTro, StringComparison.OrdinalIgnoreCase))
+                {
+                    return KetQua.BadRequest("Không thể thay đổi vai trò của tài khoản admin quản trị tối cao.");
+                }
+                if (!string.IsNullOrWhiteSpace(request.TrangThai)
+                    && !string.Equals(request.TrangThai, "Active", StringComparison.OrdinalIgnoreCase))
+                {
+                    return KetQua.BadRequest("Không thể vô hiệu hóa tài khoản admin quản trị tối cao.");
+                }
+            }
 
             entity.HoTen = request.HoTen.Trim();
             entity.MaVaiTro = request.MaVaiTro;
@@ -124,7 +142,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         }
 
         // PUT: api/AdminNhanVien/{id}/doi-mat-khau - Đổi/Đặt lại mật khẩu
-        public async Task<KetQua<ThongBaoKetQua>> DoiMatKhauAsync(string id, NhanVienChangePasswordRequest request)
+        public async Task<KetQua<ThongBaoKetQua>> DoiMatKhauAsync(string id, NhanVienChangePasswordRequest request, string? maNguoiThucHien = null)
         {
             if (string.IsNullOrWhiteSpace(request.MatKhauMoi))
             {
@@ -134,8 +152,30 @@ namespace RestaurantCRM.BusinessLogic.Services
             var entity = await _nhanVien.LayAsync(id);
             if (entity == null) return KetQua.NotFound("Không tìm thấy nhân viên.");
 
-            var md5Pass = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(request.MatKhauMoi.Trim()))).ToLowerInvariant();
-            entity.MatKhau = md5Pass;
+            bool laTaiKhoanAdmin = string.Equals(entity.TenDangNhap, "admin", StringComparison.OrdinalIgnoreCase);
+            bool laChinhMinh = !string.IsNullOrWhiteSpace(maNguoiThucHien)
+                && string.Equals(maNguoiThucHien, entity.MaNhanVien, StringComparison.OrdinalIgnoreCase);
+
+            // Tài khoản khác (kể cả có quyền ADMIN_ACCOUNT) không được đặt lại mật khẩu của admin tối cao
+            if (laTaiKhoanAdmin && !laChinhMinh)
+            {
+                return KetQua.Forbidden();
+            }
+
+            // Tự đổi mật khẩu của chính mình (bao gồm admin) bắt buộc xác thực mật khẩu cũ
+            if (laChinhMinh)
+            {
+                if (string.IsNullOrWhiteSpace(request.MatKhauCu))
+                {
+                    return KetQua.BadRequest("Vui lòng nhập mật khẩu cũ khi tự đổi mật khẩu của chính mình.");
+                }
+                if (!PasswordVerifier.Verify(request.MatKhauCu, entity.MatKhau))
+                {
+                    return KetQua.BadRequest("Mật khẩu cũ không chính xác.");
+                }
+            }
+
+            entity.MatKhau = PasswordVerifier.Hash(request.MatKhauMoi);
 
             _nhanVien.GhiDe(entity);
             await _uow.LuuAsync();

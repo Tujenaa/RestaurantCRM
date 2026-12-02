@@ -48,6 +48,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // POST: api/AdminNhaCungCap - Thêm nhà cung cấp mới
         public async Task<KetQua<NhaCungCap>> ThemAsync(NhaCungCap nhaCungCap)
         {
+            await using var tx = await _uow.BatDauGiaoDichAsync();
             if (string.IsNullOrWhiteSpace(nhaCungCap.MaNhaCungCap))
             {
                 nhaCungCap.MaNhaCungCap = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaNhaCungCapAsync(_maChungTu);
@@ -58,6 +59,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
             _nhaCungCap.Them(nhaCungCap);
             await _uow.LuuAsync();
+            await tx.CommitAsync();
 
             return KetQua.Created(nhaCungCap);
         }

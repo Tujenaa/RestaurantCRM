@@ -19,7 +19,7 @@ public partial class KmTheoDonHang
 
     public double? GiamToiDa { get; set; }
 
-    public int? SoLuongToiThieu { get; set; } = 1;
+    public int? SoLuongToiDa { get; set; } = 1;
 
     public virtual ICollection<HoaDon> HoaDon { get; set; } = new List<HoaDon>();
 

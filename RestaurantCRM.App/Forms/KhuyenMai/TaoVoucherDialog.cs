@@ -94,7 +94,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
                 }
 
                 if (_voucherToEdit.GiaTriDonToiThieu.HasValue) _nudDonToiThieu.Value = ClampNud(_nudDonToiThieu, (decimal)_voucherToEdit.GiaTriDonToiThieu.Value);
-                if (_voucherToEdit.SoLuongToiThieu.HasValue) _nudSoLuongVoucher.Value = ClampNud(_nudSoLuongVoucher, Math.Max(0, _voucherToEdit.SoLuongToiThieu.Value));
+                if (_voucherToEdit.SoLuongToiDa.HasValue) _nudSoLuongVoucher.Value = ClampNud(_nudSoLuongVoucher, Math.Max(0, _voucherToEdit.SoLuongToiDa.Value));
             }
 
             ToggleScope();

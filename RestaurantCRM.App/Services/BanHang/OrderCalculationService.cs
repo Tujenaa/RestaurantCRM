@@ -17,7 +17,7 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
         public static int GetRemainingQuota(VoucherDto v)
         {
             if (v == null) return 0;
-            int? limit = v.SoLuongToiDa ?? v.SoLuongToiThieu;
+            int? limit = v.SoLuongToiDa;
             if (!limit.HasValue || limit.Value <= 0) return int.MaxValue;
             int used = v.SoLuongDaDung ?? 0;
             return Math.Max(0, limit.Value - used);

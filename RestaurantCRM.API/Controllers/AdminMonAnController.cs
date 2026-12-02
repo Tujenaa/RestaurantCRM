@@ -20,6 +20,7 @@ namespace RestaurantCRM.API.Controllers
 
         // GET: api/AdminMonAn - Lấy danh sách món ăn kèm định lượng, giá vốn ước tính và số suất khả dụng
         [HttpGet]
+        [YeuCauQuyen(MaQuyen.MenuView, MaQuyen.OrderCreate, MaQuyen.CrmSurvey, MaQuyen.PromoView)]
         public async Task<ActionResult<IEnumerable<object>>> GetMonAns()
         {
             return Ok(await _adminMonAnService.DanhSachAsync());
@@ -27,6 +28,7 @@ namespace RestaurantCRM.API.Controllers
 
         // GET: api/AdminMonAn/{id} - Xem chi tiết 1 món ăn cùng công thức định lượng (BOM)
         [HttpGet("{id}")]
+        [YeuCauQuyen(MaQuyen.MenuView, MaQuyen.OrderCreate, MaQuyen.CrmSurvey, MaQuyen.PromoView)]
         public async Task<ActionResult<object>> GetMonAn(string id)
         {
             return this.ToActionResult(await _adminMonAnService.ChiTietAsync(id));
@@ -34,6 +36,7 @@ namespace RestaurantCRM.API.Controllers
 
         // POST: api/AdminMonAn - Thêm món ăn mới kèm bảng định lượng (Database Transaction)
         [HttpPost]
+        [YeuCauQuyen(MaQuyen.MenuView)]
         public async Task<IActionResult> PostMonAn([FromBody] TaoMonAnRequest request)
         {
             var kq = await _adminMonAnService.ThemAsync(request);
@@ -46,6 +49,7 @@ namespace RestaurantCRM.API.Controllers
 
         // PUT: api/AdminMonAn/{id} - Sửa món ăn & cập nhật công thức định lượng (Database Transaction)
         [HttpPut("{id}")]
+        [YeuCauQuyen(MaQuyen.MenuView)]
         public async Task<IActionResult> PutMonAn(string id, [FromBody] CapNhatMonAnRequest request)
         {
             return this.ToActionResult(await _adminMonAnService.CapNhatAsync(id, request));
@@ -53,6 +57,7 @@ namespace RestaurantCRM.API.Controllers
 
         // DELETE: api/AdminMonAn/{id} - Xóa món ăn (kiểm tra ràng buộc đơn hàng/đánh giá/khuyến mãi)
         [HttpDelete("{id}")]
+        [YeuCauQuyen(MaQuyen.MenuView)]
         public async Task<IActionResult> DeleteMonAn(string id)
         {
             return this.ToActionResult(await _adminMonAnService.XoaAsync(id));

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
@@ -31,13 +32,15 @@ namespace RestaurantCRM.BusinessLogic.Services
         private readonly IKhaoSatRepository _khaoSat;
         private readonly IMaChungTuRepository _maChungTu;
         private readonly IUnitOfWork _uow;
+        private readonly ILogger<AdminMonAnService> _logger;
 
-        public AdminMonAnService(IMonAnRepository monAn, IKhaoSatRepository khaoSat, IMaChungTuRepository maChungTu, IUnitOfWork uow)
+        public AdminMonAnService(IMonAnRepository monAn, IKhaoSatRepository khaoSat, IMaChungTuRepository maChungTu, IUnitOfWork uow, ILogger<AdminMonAnService> logger)
         {
             _monAn = monAn;
             _khaoSat = khaoSat;
             _maChungTu = maChungTu;
             _uow = uow;
+            _logger = logger;
         }
 
         // GET: api/AdminMonAn - Lấy danh sách món ăn kèm định lượng, giá vốn ước tính và số suất khả dụng
@@ -223,7 +226,8 @@ namespace RestaurantCRM.BusinessLogic.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                return KetQua.LoiHeThong($"Lỗi hệ thống khi lưu món ăn: {ex.Message}");
+                _logger.LogError(ex, "Lỗi hệ thống khi lưu món ăn mới");
+                return KetQua.LoiHeThong("Đã xảy ra lỗi hệ thống khi lưu món ăn. Vui lòng thử lại sau.");
             }
         }
 
@@ -334,7 +338,8 @@ namespace RestaurantCRM.BusinessLogic.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                return KetQua.LoiHeThong($"Lỗi khi cập nhật món ăn: {ex.Message}");
+                _logger.LogError(ex, "Lỗi hệ thống khi cập nhật món ăn {MaMon}", id);
+                return KetQua.LoiHeThong("Đã xảy ra lỗi hệ thống khi cập nhật món ăn. Vui lòng thử lại sau.");
             }
         }
 
@@ -393,7 +398,8 @@ namespace RestaurantCRM.BusinessLogic.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                return KetQua.LoiHeThong($"Lỗi khi xóa món ăn: {ex.Message}");
+                _logger.LogError(ex, "Lỗi hệ thống khi xóa món ăn {MaMon}", id);
+                return KetQua.LoiHeThong("Đã xảy ra lỗi hệ thống khi xóa món ăn. Vui lòng thử lại sau.");
             }
         }
 

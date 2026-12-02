@@ -86,12 +86,14 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (!TrangThaiHopLe.Contains(trangThai))
                 return KetQua.BadRequest("Trạng thái chỉ nhận 'Active' hoặc 'Inactive'.");
 
+            await using var tx = await _uow.BatDauGiaoDichAsync();
             var maNl = string.IsNullOrWhiteSpace(req.MaNguyenLieu)
                 ? await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaNguyenLieuAsync(_maChungTu)
                 : req.MaNguyenLieu.Trim();
 
             if (await _nguyenLieu.TonTaiMaAsync(maNl))
             {
+                await tx.RollbackAsync();
                 return KetQua.Conflict("Mã nguyên liệu đã tồn tại.");
             }
 
@@ -111,10 +113,12 @@ namespace RestaurantCRM.BusinessLogic.Services
             try
             {
                 await _uow.LuuAsync();
+                await tx.CommitAsync();
                 return KetQua.Created(nl);
             }
             catch (Exception ex) when (_uow.LaLoiLuuDuLieu(ex))
             {
+                await tx.RollbackAsync();
                 if (await _nguyenLieu.TonTaiMaAsync(maNl))
                 {
                     return KetQua.Conflict("Mã nguyên liệu đã tồn tại.");

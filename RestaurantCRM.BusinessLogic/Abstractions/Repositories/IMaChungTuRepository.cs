@@ -6,6 +6,12 @@ namespace RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 /// </summary>
 public interface IMaChungTuRepository
 {
+    /// <summary>
+    /// Giữ khóa ứng dụng độc quyền theo tên tài nguyên trong giao dịch SQL Server hiện tại (sp_getapplock)
+    /// để chống trùng mã khi nhiều yêu cầu hoặc nhiều tiến trình cùng sinh mã đồng thời.
+    /// </summary>
+    Task KhoaSinhMaAsync(string khoaTaiNguyen);
+
     Task<List<string>> LayMaLoaiMonAsync();
     Task<bool> TonTaiMaLoaiMonAsync(int nextNum);
 

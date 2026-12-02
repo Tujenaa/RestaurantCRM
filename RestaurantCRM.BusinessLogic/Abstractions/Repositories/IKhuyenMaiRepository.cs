@@ -16,6 +16,8 @@ public interface IKhuyenMaiRepository
     /// <summary>Voucher toàn đơn theo mã voucher hoặc mã KM (kèm chương trình).</summary>
     Task<KmTheoDonHang?> LayVoucherDonTheoMaAsync(string searchCode);
     Task<int> DemDonDungVoucherAsync(string maKmDon);
+    /// <summary>Kiểm tra khách hàng đã dùng voucher toàn đơn này trên ít nhất 1 đơn chưa hủy chưa.</summary>
+    Task<bool> KhachDaDungVoucherDonAsync(string maKmDon, string maKhachHang);
     Task<KmTheoLoai?> LayVoucherLoaiTheoMaAsync(string searchCode);
     Task<int> DemSuatDungKmLoaiAsync(string maKmLoai);
     Task<KmTheoSp?> LayVoucherMonTheoMaAsync(string searchCode);

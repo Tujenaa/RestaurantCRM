@@ -1,6 +1,8 @@
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RestaurantCRM.API.Helpers;
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Services;
 
@@ -8,6 +10,7 @@ namespace RestaurantCRM.API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [YeuCauQuyen(MaQuyen.AdminAccount)]
     public class AdminNhanVienController : ControllerBase
     {
         private readonly INhanVienService _nhanVienService;
@@ -35,14 +38,15 @@ namespace RestaurantCRM.API.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateNhanVien(string id, [FromBody] UpdateNhanVienRequest request)
         {
-            return this.ToActionResult(await _nhanVienService.CapNhatAsync(id, request));
+            return this.ToActionResult(await _nhanVienService.CapNhatAsync(id, request, User.MaNguoiDung()));
         }
 
         // PUT: api/AdminNhanVien/{id}/doi-mat-khau - Đổi/Đặt lại mật khẩu
         [HttpPut("{id}/doi-mat-khau")]
+        [EnableRateLimiting(GioiHanTanSuat.DoiMatKhau)]
         public async Task<IActionResult> ChangePassword(string id, [FromBody] NhanVienChangePasswordRequest request)
         {
-            return this.ToActionResult(await _nhanVienService.DoiMatKhauAsync(id, request));
+            return this.ToActionResult(await _nhanVienService.DoiMatKhauAsync(id, request, User.MaNguoiDung()));
         }
 
         // DELETE: api/AdminNhanVien/{id} - Vô hiệu hóa / Tạm khóa tài khoản nhân viên (Bảo lưu dữ liệu lịch sử)

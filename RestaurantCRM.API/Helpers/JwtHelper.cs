@@ -23,29 +23,42 @@ public static class JwtHelper
 {
     private static byte[]? _key;
 
-    /// <summary>Khóa ký lấy từ cấu hình "Jwt:Key" (gọi 1 lần lúc khởi động trong Program.cs).</summary>
+    /// <summary>Khóa ký lấy từ cấu hình "Jwt:Key" (User Secrets ở Development hoặc biến môi trường Jwt__Key ở Production).</summary>
     public static byte[] KhoiTao(IConfiguration config)
     {
         var key = config["Jwt:Key"];
         if (string.IsNullOrWhiteSpace(key) || key.Length < 32)
-            throw new InvalidOperationException("Thiếu cấu hình Jwt:Key (tối thiểu 32 ký tự) trong appsettings.json.");
+            throw new InvalidOperationException(
+                "Thiếu cấu hình Jwt:Key (tối thiểu 32 ký tự). " +
+                "Ở máy phát triển, chạy: dotnet user-secrets set \"Jwt:Key\" \"<chuoi-bi-mat-toi-thieu-32-ky-tu>\" --project RestaurantCRM.API " +
+                "(hoặc đặt biến môi trường Jwt__Key).");
         _key = Encoding.UTF8.GetBytes(key);
         return _key;
     }
 
-    public static string TaoToken(string ma, string? ten, string vaiTro, TimeSpan hieuLuc)
+    public static string TaoToken(string ma, string? ten, string vaiTro, TimeSpan hieuLuc, IEnumerable<string>? quyens = null)
     {
         if (_key == null) throw new InvalidOperationException("JwtHelper chưa được khởi tạo.");
+
+        var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.NameIdentifier, ma),
+            new Claim(ClaimTypes.Name, ten ?? ""),
+            new Claim(ClaimTypes.Role, vaiTro)
+        };
+
+        if (quyens != null)
+        {
+            foreach (var q in quyens.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                claims.Add(new Claim("perm", q));
+            }
+        }
 
         var handler = new JwtSecurityTokenHandler();
         var token = handler.CreateToken(new SecurityTokenDescriptor
         {
-            Subject = new ClaimsIdentity(new[]
-            {
-                new Claim(ClaimTypes.NameIdentifier, ma),
-                new Claim(ClaimTypes.Name, ten ?? ""),
-                new Claim(ClaimTypes.Role, vaiTro)
-            }),
+            Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow.Add(hieuLuc),
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(_key), SecurityAlgorithms.HmacSha256Signature)
         });
@@ -57,21 +70,18 @@ public static class JwtHelper
 }
 
 /// <summary>
-/// Mọi controller Admin* (trừ AdminAuth = đăng nhập) và ThongKe chỉ cho nhân viên đã đăng nhập gọi.
-/// Áp dụng tự động theo tên, nên controller Admin mới thêm sau này cũng được bảo vệ.
+/// Mọi controller Admin* (trừ AdminAuth = đăng nhập) và ThongKe chỉ cho nhân viên đang hoạt động (Active) gọi.
+/// Quyền chi tiết theo VAI_TRO_QUYEN được gắn bằng [YeuCauQuyen(...)] trên từng controller/action.
 /// </summary>
 public sealed class ChiNhanVienConvention : IControllerModelConvention
 {
-    private static readonly AuthorizationPolicy Policy =
-        new AuthorizationPolicyBuilder().RequireAuthenticatedUser().RequireRole(VaiTroToken.NhanVien).Build();
-
     public void Apply(ControllerModel controller)
     {
         var ten = controller.ControllerName;
         bool laAdmin = ten.StartsWith("Admin", StringComparison.Ordinal) && ten != "AdminAuth";
         if (laAdmin || ten == "ThongKe")
         {
-            controller.Filters.Add(new AuthorizeFilter(Policy));
+            controller.Filters.Add(new AuthorizeFilter(QuyenPolicyProvider.PolicyNhanVienHoatDong));
         }
     }
 }

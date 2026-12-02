@@ -134,6 +134,18 @@ namespace RestaurantCRM.BusinessLogic.Services
                 StringComparer.OrdinalIgnoreCase
             );
 
+            // Bảo vệ vai trò quản trị mặc định (VT01 / admin) không bị gỡ mất 3 quyền hệ thống cốt lõi
+            bool laVaiTroAdmin = string.Equals(entity.MaVaiTro, "VT01", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(entity.TenVaiTro, "admin", StringComparison.OrdinalIgnoreCase);
+            if (laVaiTroAdmin)
+            {
+                var quyenCotLoi = new[] { MaQuyen.AdminAccount, MaQuyen.AdminRole, MaQuyen.AdminBackup };
+                if (quyenCotLoi.Any(q => !newPermCodes.Contains(q)))
+                {
+                    return KetQua.BadRequest("Không thể gỡ quyền quản trị cốt lõi (ADMIN_ACCOUNT, ADMIN_ROLE, ADMIN_BACKUP) khỏi vai trò Quản trị viên mặc định.");
+                }
+            }
+
             // 1. Xóa những quyền bị bỏ chọn
             foreach (var ep in existingPerms)
             {

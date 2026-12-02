@@ -80,6 +80,16 @@ public sealed class DanhGiaRepository(RestaurantCrmContext db) : RepositoryBase(
 
     public Task<bool> DaDanhGiaDonAsync(string maHoaDon) => Db.Set<DanhGia>().AnyAsync(d => d.MaHoaDon == maHoaDon);
 
+    public async Task<(bool TonTai, string? MaKhachHang)> LayChuSoHuuDonAsync(string maHoaDon)
+    {
+        var row = await Db.Set<HoaDon>()
+            .AsNoTracking()
+            .Where(h => h.MaHoaDon == maHoaDon)
+            .Select(h => new { h.MaKhachHang })
+            .FirstOrDefaultAsync();
+        return row == null ? (false, null) : (true, row.MaKhachHang);
+    }
+
     public async Task<DanhGia?> LayDanhGiaDonDayDuAsync(string maHoaDon)
     {
         return await Db.Set<DanhGia>()

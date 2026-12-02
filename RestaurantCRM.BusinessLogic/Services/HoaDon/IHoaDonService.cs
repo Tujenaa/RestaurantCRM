@@ -10,7 +10,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         Task<CartCheckResult> KiemTraGioHangAsync(CartCheckRequest request);
 
         /// <summary>HoaDonController.TinhTienGioHang</summary>
-        Task<CartPreviewResult> TinhTienGioHangAsync(CartPreviewRequest request);
+        Task<CartPreviewResult> TinhTienGioHangAsync(CartPreviewRequest request, string? maKhachHang = null);
 
         /// <summary>HoaDonController.CreateOrder. <paramref name="maTuToken"/> = User.MaNguoiDung(), <paramref name="laNhanVien"/> = User.IsInRole(NhanVien).</summary>
         Task<KetQua<TaoDonKetQua>> TaoDonAsync(OrderRequest request, string? maTuToken, bool laNhanVien);

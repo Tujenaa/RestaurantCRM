@@ -513,7 +513,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (daCo != null) return KetQua.Ok(new KhaoSatKetQua { Message = "Hồ sơ sở thích đã có sẵn.", MaKhaoSat = daCo });
 
             string? maNV = string.IsNullOrWhiteSpace(maNhanVien) ? null : maNhanVien.Trim();
-            if (maNV != null && !await _khaoSat.TonTaiNhanVienMaNVAsync(maNV))
+            if (maNV != null && !await _khaoSat.TonTaiNhanVienAsync(maNV))
                 maNV = null;
 
             var khaoSat = new KhaoSat

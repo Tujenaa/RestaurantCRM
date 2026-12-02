@@ -29,6 +29,7 @@ namespace RestaurantCRM.BusinessLogic.DTOs
 
     public class NhanVienChangePasswordRequest
     {
+        public string? MatKhauCu { get; set; }
         public string MatKhauMoi { get; set; } = null!;
     }
 }

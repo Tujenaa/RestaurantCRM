@@ -45,8 +45,12 @@ Thư mục chính:
 Cách chạy (theo thứ tự):
   1. Tạo CSDL trên SQL Server (.\SQLEXPRESS): chạy Database/RestaurantCRM.sql, sau đó Database/SampleData.sql.
      Chuỗi kết nối ở RestaurantCRM.API/appsettings.json (ConnectionStrings:DefaultConnection).
-  2. Chạy RestaurantCRM.API (profile "http", cổng 5275).
-  3. Chạy RestaurantCRM.Web (profile "http", cổng 5134) và/hoặc RestaurantCRM.App.
+  2. Cấu hình khóa ký JWT (không lưu trong appsettings.json):
+     - Môi trường Development (máy cá nhân): chạy 1 lần trong thư mục gốc solution:
+       dotnet user-secrets set "Jwt:Key" "<chuoi-bi-mat-ngau-nhien-toi-thieu-32-ky-tu>" --project RestaurantCRM.API
+     - Môi trường Production: đặt biến môi trường Jwt__Key (tối thiểu 32 ký tự).
+  3. Chạy RestaurantCRM.API (profile "http", cổng 5275).
+  4. Chạy RestaurantCRM.Web (profile "http", cổng 5134) và/hoặc RestaurantCRM.App.
      Địa chỉ API: Web lấy ở appsettings.json (Api:BaseUrl), App lấy ở Config/ApiConfig.cs
      (có thể đổi bằng biến môi trường RESTAURANTCRM_API_URL).
   Tài khoản mẫu (nhân viên và khách hàng) trong SampleData.sql dùng mật khẩu 123456.
