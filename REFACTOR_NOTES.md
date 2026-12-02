@@ -368,6 +368,20 @@ Sao chép nguyên file controller rồi thay cơ học (chữ ký hàm, `return 
 | `ThongKeController.GetPhanTichKhachHang` / `GetBaoCaoDoanhThuTheoQuy` | `PhanTichKhachHangAsync` / `BaoCaoDoanhThuTheoQuyAsync(nam)` (DTO có sẵn) |
 | `ThongKeController.NgayGhiNhan`, `TinhDoanhThuThucThuTheoDong` (private static) | nguyên văn trong `ThongKeService` |
 
+### 5.13 Backup — `IBackupService` / `BackupService` (`Services/Backup/`)
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `AdminBackupController` constructor (xác định + tạo thư mục sao lưu) | constructor `BackupService` (Scoped → vẫn chạy 1 lần mỗi request, khi controller được tạo) |
+| `AdminBackupController.GetBackups` | `IBackupService.DanhSach` (đồng bộ như cũ) |
+| `AdminBackupController.CreateBackup` | `IBackupService.TaoAsync` (→ `TaoSaoLuuKetQua`) |
+| `AdminBackupController.RestoreBackup` | `IBackupService.PhucHoiAsync` |
+| `AdminBackupController.DownloadBackup` | `IBackupService.TaiVe` → `TepSaoLuu`; controller vẫn trả `File(bytes, "application/octet-stream", fileName)` |
+| `AdminBackupController.DeleteBackup` | `IBackupService.Xoa` |
+| `GetConnectionString`, `GetDatabaseName`, `IsSafeBackupName`, `GetNoteForFile`, `FormatBytes`, `InvalidNameMessage` (private) | nguyên văn trong `BackupService` |
+
+BusinessLogic thêm `Microsoft.Extensions.Configuration.Abstractions` 8.0.0 (đúng version đang resolve trong API) để `BackupService` đọc `IConfiguration` như controller cũ.
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
@@ -379,6 +393,6 @@ _(chưa có)_
 | 1 | `AdminNhanVienController.CreateNhanVien` | `MaVaiTro` không tồn tại → `DbUpdateException` (vi phạm FK) lọt ra thành HTTP 500, ở môi trường Development trả cả stack trace. | Snapshot `NhanVien_VaiTro_Auth` bước “nv them vai tro sai” |
 | 2 | `AdminVaiTroController.CreateVaiTro` | Mã quyền không có trong bảng `QUYEN` → HTTP 500 (FK), không kiểm tra trước. | Snapshot `NhanVien_VaiTro_Auth` bước “vt them quyen sai” |
 | 3 | `KhachHangController`, `DanhGiaController`, `KhaoSatController` | Không có `[Authorize]`; mã khách hàng lấy từ route/query/body (`ThongTin/{id}`, `DoiMatKhau/{id}`, `OrderReviewBatchRequest.MaKhachHang`, `SurveyAnswerRequest.MaKhachHang`, `SoThichLuuRequest.MaKhachHang`…) → ai cũng có thể đọc/sửa dữ liệu của khách khác. | Snapshot `KhachHang` bước “thong tin an danh” trả 200 |
-| 4 | `AdminBackupController` (constructor) | Tạo thư mục backup ngay trong constructor (mỗi request, kể cả request bị từ chối quyền). | Đọc code |
+| 4 | `AdminBackupController` (constructor) | Tạo thư mục backup (Directory.CreateDirectory) ngay trong constructor, tức chạy lại ở mỗi request tới controller này (nay nằm trong constructor của `BackupService`, cùng thời điểm). | Đọc code |
 | 5 | `DanhGiaController`/`AdminDanhGiaController` | Danh sách `chiTietMon` không có `OrderBy`, thứ tự phụ thuộc khóa chính Guid nên thay đổi giữa các lần tạo. | Snapshot `DanhGia` không ổn định nếu không sắp lại |
 | 6 | `AdminKhuyenMaiController.UpdateVoucher` | Mã voucher không tồn tại vẫn chạy kiểm tra dữ liệu trước, trả 400 thay vì 404. | Snapshot `AdminKhuyenMai` bước “voucher sua khong ton tai” |
