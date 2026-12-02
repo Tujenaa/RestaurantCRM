@@ -297,6 +297,28 @@ Tạm thời (đến module HoaDon): `HoaDonController`, `AdminHoaDonController`
 Ghi chú: `KiemTraVoucherHopLe.GiaTriGiamThucTe` là `double`; nhánh theo loại cũ gán hằng `0` kiểu `int` — JSON vẫn là `0`, snapshot khớp.
 Warning giảm (CS8620 ×4 do `Concat` các anonymous lệch nullability biến mất vì dùng chung record).
 
+### 5.9 HoaDon / AdminHoaDon — `IHoaDonService` / `HoaDonService`, `IAdminHoaDonService` / `AdminHoaDonService` (`Services/HoaDon/`)
+
+`HoaDonService` được tạo bằng cách sao chép nguyên file controller rồi chỉ thay cơ học: `return X(` → `return KetQua.X(`, chữ ký hàm, 4 chỗ đọc `User`, và anonymous → record (diff controller cũ ↔ service chỉ gồm đúng các dòng đó).
+Thứ tự trong transaction tạo đơn giữ nguyên: `BeginTransaction` → `CodeGenerator.GenerateMaHoaDonAsync` → `KhoService.XuatChoHoaDonAsync` (khóa nguyên liệu theo mã tăng dần) → `LoadActiveTier1PromosAsync(lockRows: true)` (khóa KM theo mã tăng dần) → `ApplyVoucherAsync(lockRow: true)` → so `TongThanhToanDuKien` → `SaveChanges` → `Commit`/`Rollback`.
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `HoaDonController.KiemTraGioHang` | `IHoaDonService.KiemTraGioHangAsync` (trả `CartCheckResult`) |
+| `HoaDonController.TinhTienGioHang` | `IHoaDonService.TinhTienGioHangAsync` (trả `CartPreviewResult`) |
+| `HoaDonController.CreateOrder` | `IHoaDonService.TaoDonAsync(request, maTuToken, laNhanVien)` — controller đọc `User.MaNguoiDung()`, `User.IsInRole(NhanVien)`; thứ tự kiểm tra (đơn rỗng → 400 trước, thiếu mã token → 401 sau) giữ nguyên trong service (→ `TaoDonKetQua`) |
+| `HoaDonController.CancelOrder` | `IHoaDonService.HuyDonAsync(id, maKhachHang)` |
+| `HoaDonController.GetLichSuHoaDon` | `IHoaDonService.LichSuAsync(maKhachHang, laNhanVien, maNguoiDung)` (`Forbid()` → `KetQua.Forbidden()`; → `DonHangLichSuDto`) |
+| `HoaDonController.GetChiTietHoaDon` | `IHoaDonService.ChiTietAsync(id, laNhanVien, maNguoiDung)` (→ `DonHangChiTietDto`) |
+| `PhanTichDon`, `PhanTichDonAsync`, `Tier1PromoContext`, `TinhMucGiamDonVi`, `LoadActiveTier1PromosAsync`, `ChonKhuyenMaiTang1TuDong`, `PhanBoDongMonTang1`, `KiemTraVoucherCoBanAsync`, `ApplyVoucherAsync`, `SoLuongToiDaMoiDong` (private) | nguyên văn, private trong `HoaDonService` |
+| `AdminHoaDonController.GetAllHoaDons` / `GetChiTietHoaDon` / `GetLichSuTrangThai` | `IAdminHoaDonService.DanhSachAsync` / `ChiTietAsync` / `LichSuTrangThaiAsync` (→ `HoaDonQuanTriDto`, `HoaDonQuanTriChiTietDto`, `LichSuTrangThaiDto`) |
+| `AdminHoaDonController.UpdateTrangThaiHoaDon` | `IAdminHoaDonService.CapNhatTrangThaiAsync` (transaction không try/catch giữ nguyên → exception vẫn thành 500) |
+| `AdminHoaDonController.StatusOrder`, `NormalizeStatus` (private static) | nguyên văn trong `AdminHoaDonService` |
+
+Logger: `ILogger<HoaDonController>` → `ILogger<HoaDonService>` (category đổi theo tên lớp), message template và tham số giữ nguyên.
+Lời gọi tạm `IKhoService` trong 2 controller (ghi ở 5.5) đã bỏ: controller giờ chỉ phụ thuộc `IHoaDonService` / `IAdminHoaDonService`.
+Warning giảm CS8619 ×1 (2 anonymous `KhachHang` lệch nullability → cùng record `KhachHangHoaDonDto`).
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_
