@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 
 namespace RestaurantCRM.BusinessLogic.Services
@@ -18,7 +19,7 @@ namespace RestaurantCRM.BusinessLogic.Services
     /// <summary>
     /// Nghiệp vụ chuẩn hóa dữ liệu, xác thực câu hỏi và tổng hợp thống kê kết quả khảo sát.
     /// </summary>
-    public static class AdminKhaoSatService
+    public partial class AdminKhaoSatService : IAdminKhaoSatService
     {
         public const string Nhap = "Draft";
         public const string DangMo = "Open";
@@ -116,27 +117,27 @@ namespace RestaurantCRM.BusinessLogic.Services
                     var thongKeTuyChon = SapXep(ch.TuyChonCauHoi, t => t.MaTuyChon).Select(tc =>
                     {
                         int soNguoiChon = cuaCauHoi.Count(c => c.MaTuyChon == tc.MaTuyChon);
-                        return new
+                        return new ThongKeTuyChonDto
                         {
-                            tc.MaTuyChon,
-                            tc.NoiDungTuyChon,
+                            MaTuyChon = tc.MaTuyChon,
+                            NoiDungTuyChon = tc.NoiDungTuyChon,
                             SoNguoiChon = soNguoiChon,
                             // Tỷ lệ trên số phiếu đã trả lời câu này (câu nhiều lựa chọn có thể vượt 100% khi cộng lại)
                             TyLe = soLuotTraLoi > 0 ? Math.Round((double)soNguoiChon / soLuotTraLoi * 100, 2) : 0.0
                         };
                     }).ToList();
 
-                    cauHoiResults.Add(new
+                    cauHoiResults.Add(new KetQuaCauHoiKhaoSatDto
                     {
-                        ch.MaCauHoi,
-                        ch.NoiDungCauHoi,
+                        MaCauHoi = ch.MaCauHoi,
+                        NoiDungCauHoi = ch.NoiDungCauHoi,
                         LoaiCauHoi = "TracNghiem",
-                        ch.ChonNhieu,
+                        ChonNhieu = ch.ChonNhieu,
                         GhiChu = ch.ChonNhieu ? GhiChuChonNhieu : null,
                         SoLuotTraLoi = soLuotTraLoi,
                         KetQuaTN = thongKeTuyChon,
-                        KetQuaTuLuan = (object?)null,
-                        TraLoiTuLuan = (object?)null
+                        KetQuaTuLuan = null,
+                        TraLoiTuLuan = null
                     });
                 }
                 else
@@ -146,17 +147,17 @@ namespace RestaurantCRM.BusinessLogic.Services
                         .OrderByDescending(c => c.NgayTraLoi)
                         .ToList();
 
-                    cauHoiResults.Add(new
+                    cauHoiResults.Add(new KetQuaCauHoiKhaoSatDto
                     {
-                        ch.MaCauHoi,
-                        ch.NoiDungCauHoi,
+                        MaCauHoi = ch.MaCauHoi,
+                        NoiDungCauHoi = ch.NoiDungCauHoi,
                         LoaiCauHoi = "TuLuan",
                         ChonNhieu = false,
                         GhiChu = (string?)null,
                         SoLuotTraLoi = soLuotTraLoi,
-                        KetQuaTN = (object?)null,
+                        KetQuaTN = null,
                         KetQuaTuLuan = tuLuan.Select(c => c.NoiDungTuDien).ToList(),
-                        TraLoiTuLuan = tuLuan.Select(c => new { NoiDung = c.NoiDungTuDien, c.TenKhachHang, c.NgayTraLoi }).ToList()
+                        TraLoiTuLuan = tuLuan.Select(c => new TraLoiTuLuanDto { NoiDung = c.NoiDungTuDien, TenKhachHang = c.TenKhachHang, NgayTraLoi = c.NgayTraLoi }).ToList()
                     });
                 }
             }

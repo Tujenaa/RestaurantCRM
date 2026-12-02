@@ -334,6 +334,28 @@ Warning giảm CS8619 ×1 (2 anonymous `KhachHang` lệch nullability → cùng 
 | `AdminDanhGiaController.UpdateTrangThai` | `CapNhatHienThiAsync` (→ `HienThiDanhGiaKetQua`) |
 | `AdminDanhGiaController.KiemTraNoiDungTraLoi`, `KiemTraNhanVienTraLoiAsync`, hằng số (private) | nguyên văn trong `AdminDanhGiaService` |
 
+### 5.11 KhaoSat / SoThich — `IKhaoSatService`, `ISoThichService`, `IAdminKhaoSatService` (`Services/KhaoSat/`)
+
+`SoThichService` và `AdminKhaoSatService` (trước là static class) chuyển thành `partial class ... : ISoThichService / IAdminKhaoSatService`:
+- File cũ (`SoThichService.cs`, `AdminKhaoSatService.cs`) **giữ nguyên mọi thành viên `public static`** (hằng số, `LayBoSoThichAsync(IRestaurantService)`, `DongBoMonVaoCauYeuThichAsync(IRestaurantService, MonAn)`, `XoaPhieuSoThichAsync`, `ChuanHoaLoai`, `SapXep`, `KiemTraCauHoi`…), thân hàm nguyên văn; nơi gọi cũ (`AdminMonAnService`, `AdminKhachHangService`) không phải sửa.
+  Thay đổi duy nhất trong file cũ: `AggregateQuestionResults` đổi 2 anonymous sang `KetQuaCauHoiKhaoSatDto`, `ThongKeTuyChonDto`, `TraLoiTuLuanDto` (kiểu trả về vẫn `List<object>`).
+- Phần endpoint (instance, dùng trường `_service`) nằm ở file mới `SoThichService.HoSo.cs`, `AdminKhaoSatService.QuanTri.cs`.
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `KhaoSatController.SubmitTraLoi` / `GetDanhSach` / `GetLichSu` / `GetById` | `IKhaoSatService.GuiTraLoiAsync` / `DanhSachAsync` / `LichSuAsync` / `ChiTietAsync` (→ `KhaoSatKhachDto`, `LichSuKhaoSatDto`, `KhaoSatKhachChiTietDto`; các `Select` lười giữ nguyên là `IEnumerable`) |
+| `KhaoSatController.DuocThamGia`, `KiemTraCauTraLoi`, `DoDaiTuLuanToiDa` (private) | nguyên văn trong `KhaoSatService` |
+| `KhaoSatController.GetSoThich` | `ISoThichService.HoSoAsync` → `object`: `SoThichChuaCoHoSoDto` (`{coHoSo:false}`) hoặc `SoThichHoSoDto` |
+| `KhaoSatController.GetMonYeuThich` / `LuuSoThich` / `DatMonYeuThich` | `ISoThichService.MonYeuThichAsync` / `LuuAsync` / `DatMonYeuThichAsync` (transaction ghi đè phiếu giữ nguyên) |
+| `AdminKhaoSatController.GetAll` / `GetById` / `Update` / `ChangeStatus` / `Delete` | `IAdminKhaoSatService.DanhSachAsync` / `ChiTietAsync` / `CapNhatAsync` / `DoiTrangThaiAsync` / `XoaAsync` |
+| `AdminKhaoSatController.Create` | `IAdminKhaoSatService.TaoAsync` → `Created`; controller giữ `CreatedAtAction(nameof(GetById), ...)` |
+| `AdminKhaoSatController.AddCauHoi` / `UpdateCauHoi` / `DeleteCauHoi` / `UpdateTuyChon` | `ThemCauHoiAsync` / `SuaCauHoiAsync` / `XoaCauHoiAsync` / `SuaTuyChonAsync` |
+| `AdminKhaoSatController.GetBoSoThich` / `CreateBoSoThich` / `GetSoThichKhachHang` | `LayBoSoThichAsync` / `TaoBoSoThichAsync` / `SoThichKhachHangAsync` (đặt ở `AdminKhaoSatService` vì dùng chung `MaTiepTheoAsync`) |
+| `AdminKhaoSatController.GetDoiTuong` / `GetNguoiDaTraLoi` / `SetDoiTuong` / `GetResults` | `DoiTuongAsync` / `NguoiDaTraLoiAsync` / `DatDoiTuongAsync` / `KetQuaAsync` |
+| `AdminKhaoSatController.LyDoKhoaNoiDungAsync`, `KiemTraCauMonYeuThichAsync`, `SoTiepTheoAsync`, `MaTiepTheoAsync`, `ThongBaoDaDong`, `ThongBaoDaCoPhieu` (private) | nguyên văn trong `AdminKhaoSatService` |
+
+Các hằng `public const` `Nhap/DangMo/DaDong/TracNghiem/TuLuan` trên `AdminKhaoSatController` được giữ (không phải endpoint, không ảnh hưởng Swagger).
+
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 
 _(chưa có)_

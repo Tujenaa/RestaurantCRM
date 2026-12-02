@@ -8,7 +8,7 @@ namespace RestaurantCRM.BusinessLogic.Services
     /// Hồ sơ sở thích khách hàng: một bộ khảo sát đặc biệt (KHAO_SAT.laSoThich = 1), luôn Open, cho mọi khách.
     /// Câu hỏi + đáp án = danh mục sở thích; phiếu của khách = hồ sơ sở thích (ngayTraLoi = lần cập nhật gần nhất).
     /// </summary>
-    public static class SoThichService
+    public partial class SoThichService : ISoThichService
     {
         public const int SoMonYeuThichToiDa = 30;
         public const int DoDaiGhiChuToiDa = 500;
