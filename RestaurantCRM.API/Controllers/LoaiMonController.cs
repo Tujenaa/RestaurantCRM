@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.BusinessLogic.Services;
 
 namespace RestaurantCRM.API.Controllers
 {
@@ -9,20 +9,18 @@ namespace RestaurantCRM.API.Controllers
     [ApiController]
     public class LoaiMonController : ControllerBase
     {
-        private readonly RestaurantCRM.BusinessLogic.Services.IRestaurantService _service;
+        private readonly ILoaiMonService _loaiMonService;
 
-        public LoaiMonController(RestaurantCRM.BusinessLogic.Services.IRestaurantService service)
+        public LoaiMonController(ILoaiMonService loaiMonService)
         {
-            _service = service;
+            _loaiMonService = loaiMonService;
         }
 
         // GET: api/LoaiMon - Lấy danh sách tất cả loại món ăn
         [HttpGet]
         public async Task<ActionResult<IEnumerable<LoaiMon>>> GetLoaiMons()
         {
-            return await _service.Query<LoaiMon>()
-                .AsNoTracking()
-                .ToListAsync();
+            return await _loaiMonService.DanhSachAsync();
         }
     }
 }

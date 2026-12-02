@@ -181,7 +181,19 @@ _(cập nhật theo từng giai đoạn)_
 
 ## 5. Bảng ánh xạ Controller → Service
 
-_(cập nhật sau mỗi module)_
+Quy ước: thân hàm được cắt nguyên khối sang service; `return X(...)` → `return KetQua.X(...)`; controller gọi `this.ToActionResult(...)`.
+Anonymous object trả JSON → record cùng tên/thứ tự/kiểu thuộc tính trong `BusinessLogic/DTOs/Responses`.
+
+### 5.1 LoaiMon — `ILoaiMonService` / `LoaiMonService` (`Services/LoaiMon/LoaiMonService.cs`)
+
+| Hàm cũ | Hàm mới |
+|---|---|
+| `LoaiMonController.GetLoaiMons` | `ILoaiMonService.DanhSachAsync` |
+| `AdminLoaiMonController.GetLoaiMons` | `ILoaiMonService.DanhSachQuanTriAsync` |
+| `AdminLoaiMonController.PostLoaiMon` | `ILoaiMonService.ThemAsync` |
+| `AdminLoaiMonController.PutLoaiMon` | `ILoaiMonService.CapNhatAsync` |
+| `AdminLoaiMonController.DeleteLoaiMon` | `ILoaiMonService.XoaAsync` (anonymous `{ Message }` → `XoaLoaiMonKetQua`) |
+| `AdminLoaiMonController.LoaiMonExists` (private) | `LoaiMonService.LoaiMonExists` (private) |
 
 ## 6. Chỗ giữ lại trong controller (không tách được mà không đổi hành vi)
 

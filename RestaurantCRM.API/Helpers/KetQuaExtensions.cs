@@ -9,7 +9,7 @@ namespace RestaurantCRM.API.Helpers;
 /// </summary>
 public static class KetQuaExtensions
 {
-    public static IActionResult ToActionResult<T>(this ControllerBase c, KetQua<T> kq) => kq.Loai switch
+    public static ActionResult ToActionResult<T>(this ControllerBase c, KetQua<T> kq) => kq.Loai switch
     {
         KetQuaLoai.Ok => c.Ok(kq.DuLieu),
         KetQuaLoai.Created => c.StatusCode(201, kq.DuLieu),
