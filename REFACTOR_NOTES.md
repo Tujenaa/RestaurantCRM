@@ -12,6 +12,8 @@ không đổi route, status code, chuỗi thông báo, JSON, truy vấn EF, th�
 
 ## 2. Cách kiểm chứng hành vi
 
+> **Ghi chú:** Project `RestaurantCRM.API.Tests` và `docs/swagger_*.json` đã được gỡ sau khi hoàn tất kiểm chứng; có thể khôi phục từ lịch sử git (commit trước commit gỡ bỏ).
+
 Project `RestaurantCRM.API.Tests` (xUnit + WebApplicationFactory):
 
 - CSDL test **`RestaurantCRM_Test`** trên `.\SQLEXPRESS`, tạo lại trước **mỗi** luồng từ `Database/RestaurantCRM.sql` + `SampleData.sql`.
@@ -164,7 +166,7 @@ Chạy: `dotnet test RestaurantCRM.API.Tests` (cần SQL Server Express `.\SQLEX
 
 _(cập nhật theo từng giai đoạn)_
 
-- `RestaurantCRM.API.csproj` thêm `<InternalsVisibleTo Include="RestaurantCRM.API.Tests" />` để `WebApplicationFactory<Program>` dùng được `Program` (internal). Không ảnh hưởng runtime.
+- `RestaurantCRM.API.csproj` thêm `<InternalsVisibleTo Include="RestaurantCRM.API.Tests" />` để `WebApplicationFactory<Program>` dùng được `Program` (internal). Không ảnh hưởng runtime. **(Đã gỡ cùng project test** — project `RestaurantCRM.API.Tests` và `docs/swagger_*.json` đã được gỡ sau khi hoàn tất kiểm chứng; có thể khôi phục từ lịch sử git (commit trước commit gỡ bỏ).)
 - **Package BusinessLogic** (cùng version đang resolve trong API/DataAccess, không đổi version package hiện có):
   `Microsoft.EntityFrameworkCore` 8.0.0 + `Microsoft.EntityFrameworkCore.Relational` 8.0.0 (để service giữ nguyên `Include/AsNoTracking/ExecuteUpdateAsync/ToListAsync`),
   `Microsoft.Data.SqlClient` 5.1.1 (`DbErrorHelper` đọc `SqlException.Number`), `BCrypt.Net-Next` 4.2.0 (`PasswordVerifier`).
@@ -466,6 +468,8 @@ RestaurantCRM.API.Tests           xUnit + WebApplicationFactory, snapshot respon
 Biến static dùng chung toàn ứng dụng giữ nguyên static: `KhoService._demMa` (+ `Interlocked`), `CodeGenerator._hoaDonCodeLock/_lastHoaDonPrefix/_lastHoaDonSeq`.
 
 ### 8.3 Kết quả kiểm chứng
+
+> **Ghi chú:** Project `RestaurantCRM.API.Tests` và `docs/swagger_*.json` đã được gỡ sau khi hoàn tất kiểm chứng; có thể khôi phục từ lịch sử git (commit trước commit gỡ bỏ).
 
 | Hạng mục | Kết quả |
 |---|---|

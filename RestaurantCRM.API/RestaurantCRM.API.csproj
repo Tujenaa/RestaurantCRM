@@ -13,10 +13,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="RestaurantCRM.API.Tests" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\RestaurantCRM.BusinessLogic\RestaurantCRM.BusinessLogic.csproj" />
     <ProjectReference Include="..\RestaurantCRM.DataAccess\RestaurantCRM.DataAccess.csproj" />
   </ItemGroup>
