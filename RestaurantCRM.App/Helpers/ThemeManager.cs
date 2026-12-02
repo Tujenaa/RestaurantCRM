@@ -26,7 +26,6 @@ namespace RestaurantCRM.AdminApp.Helpers
         public static readonly Color PrimaryDark = ColorTranslator.FromHtml("#933412");
         public static readonly Color PrimarySoft = ColorTranslator.FromHtml("#FCEDE3");
         public static readonly Color Violet = ColorTranslator.FromHtml("#7B6CF6");
-        public static readonly Color VioletSoft = ColorTranslator.FromHtml("#F2F0FE");
         public static readonly Color Teal = ColorTranslator.FromHtml("#14A99A");
         public static readonly Color Sky = ColorTranslator.FromHtml("#3BA4F5");
 

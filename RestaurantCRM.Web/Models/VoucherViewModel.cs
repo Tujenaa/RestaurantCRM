@@ -14,7 +14,7 @@ public class VoucherViewModel
     public string? TenLoaiMon { get; set; }
     public string? MaMon { get; set; }
     public string? TenMon { get; set; }
-    public int? SoLuongToiThieu { get; set; }
+    public int? SoLuongToiDa { get; set; }
     public DateOnly? NgayBatDau { get; set; }
     public DateOnly? NgayKetThuc { get; set; }
 

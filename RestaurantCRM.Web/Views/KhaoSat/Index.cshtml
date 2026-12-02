@@ -1,7 +1,7 @@
 @model KhaoSatIndexViewModel
 @{
     ViewData["Title"] = "Khảo sát khách hàng — Lẩu Phố";
-    Layout = "/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     var isLoggedIn = ViewBag.IsLoggedIn as bool? ?? false;
     var chuaLam = Model.DanhSach.Where(ks => !ks.DaTraLoi).ToList();
     var lichSuDuyNhat = Model.LichSu.DistinctBy(x => x.MaKhaoSat).ToList();

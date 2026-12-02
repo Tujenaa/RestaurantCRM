@@ -331,14 +331,18 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
             await LoadData();
         }
 
+        private static readonly Dictionary<string, string> StatusWhitelist = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
+            ["Pending"] = "Pending",         ["Chờ xử lý"] = "Pending",
+            ["Confirmed"] = "Confirmed",     ["Đã xác nhận"] = "Confirmed",
+            ["Preparing"] = "Preparing",     ["Đang chuẩn bị"] = "Preparing",
+            ["Delivering"] = "Delivering",   ["Đang giao"] = "Delivering",
+            ["Completed"] = "Completed",     ["Hoàn thành"] = "Completed",
+            ["Cancelled"] = "Cancelled",     ["Đã hủy"] = "Cancelled"
+        };
+
         private static string NormalizeStatus(string status) {
-            if (string.IsNullOrWhiteSpace(status)) return "Pending";
-            var s = status.Trim().ToLower();
-            if (s.Contains("cancel") || s.Contains("hủy")) return "Cancelled";
-            if (s.Contains("complete") || s.Contains("hoàn thành")) return "Completed";
-            if (s.Contains("deliver") || s.Contains("giao") || s.Contains("shipping")) return "Delivering";
-            if (s.Contains("prepar") || s.Contains("chuẩn bị")) return "Preparing";
-            if (s.Contains("confirm") || s.Contains("xác nhận")) return "Confirmed";
+            if (!string.IsNullOrWhiteSpace(status) && StatusWhitelist.TryGetValue(status.Trim(), out var mapped))
+                return mapped;
             return "Pending";
         }
 

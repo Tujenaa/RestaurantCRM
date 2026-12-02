@@ -2,6 +2,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\RestaurantCRM.BusinessLogic\RestaurantCRM.BusinessLogic.csproj" />
+    <!-- Microsoft.Data.SqlClient 5.1.9 (bản vá GHSA-98g6-xh36-x2p7) thay cho 5.1.1 kéo theo từ EF Core SqlServer 8.0.0;
+         chuyển từ BusinessLogic sang đây vì chỉ tầng dữ liệu dùng SqlClient. -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.1.9" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.0">
       <PrivateAssets>all</PrivateAssets>

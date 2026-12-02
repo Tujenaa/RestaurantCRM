@@ -1,7 +1,7 @@
 ﻿@model KhaoSatViewModel
 @{
     ViewData["Title"] = Model.TieuDe + " — Lẩu Phố";
-    Layout = "/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     var posted = ViewBag.Posted as GuiPhieuTraLoiViewModel;
 
     bool IsChecked(string maCauHoi, string maTuyChon) =>

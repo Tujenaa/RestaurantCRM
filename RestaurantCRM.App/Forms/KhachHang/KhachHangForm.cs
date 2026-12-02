@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.DTOs.KhachHang;
+using RestaurantCRM.AdminApp.Models.KhachHang;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Services;
 

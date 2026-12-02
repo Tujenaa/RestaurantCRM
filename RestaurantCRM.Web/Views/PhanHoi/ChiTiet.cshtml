@@ -1,7 +1,7 @@
 @model ChiTietDanhGiaDonHangViewModel
 @{
     ViewData["Title"] = $"Chi tiết đánh giá đơn hàng #{Model.MaHoaDon} — Lẩu Phố";
-    Layout = "/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
 
     var ratingText = Model.DanhGiaChung switch
     {

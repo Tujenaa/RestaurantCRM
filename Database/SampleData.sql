@@ -398,21 +398,21 @@ INSERT INTO CHUONG_TRINH_KHUYEN_MAI (maChuongTrinh, tenChuongTrinh, ngayBatDau, 
 ('CTKM04',N'Ưu đãi mùa tựu trường','2026-07-01','2026-09-30'),
 ('CTKM05',N'Tri ân khách hàng','2026-10-01','2026-12-31');
 GO
-INSERT INTO KM_THEO_DON_HANG (maKMDonHang, maChuongTrinh, maVoucher, giaTriDonToiThieu, phanTramGiam, tienGiam, giamToiDa, soLuongToiThieu) VALUES
+INSERT INTO KM_THEO_DON_HANG (maKMDonHang, maChuongTrinh, maVoucher, giaTriDonToiThieu, phanTramGiam, tienGiam, giamToiDa, soLuongToiDa) VALUES
 ('KMDH01','CTKM01','XUAN5',200000,5,NULL,30000,100),
 ('KMDH02','CTKM02','LAU8',300000,8,NULL,40000,100),
 ('KMDH03','CTKM03','HE10',400000,10,NULL,50000,100),
 ('KMDH04','CTKM04','BACK12',500000,12,NULL,60000,100),
 ('KMDH05','CTKM05','THANK15',600000,15,NULL,80000,100);
 GO
-INSERT INTO KM_THEO_LOAI (maKMLoai, maChuongTrinh, maLoaiMon, maVoucher, giaTriDonToiThieu, phanTramGiam, tienGiam, giamToiDa, soLuongToiThieu) VALUES
+INSERT INTO KM_THEO_LOAI (maKMLoai, maChuongTrinh, maLoaiMon, maVoucher, giaTriDonToiThieu, phanTramGiam, tienGiam, giamToiDa, soLuongToiDa) VALUES
 ('KML001','CTKM01','LM001','LAU5',NULL,5,NULL,30000,100),
 ('KML002','CTKM02','LM002','THIT10',NULL,10,NULL,50000,100),
 ('KML003','CTKM03','LM003','RAU8',NULL,8,NULL,25000,100),
 ('KML004','CTKM04','LM004','NUOC10',NULL,10,NULL,20000,100),
 ('KML005','CTKM05','LM005','COMBO12',NULL,12,NULL,70000,100);
 GO
-INSERT INTO KM_THEO_SP (maKMSP, maChuongTrinh, maMon, maVoucher, phanTramGiam, tienGiam, giamToiDa, soLuongToiThieu) VALUES
+INSERT INTO KM_THEO_SP (maKMSP, maChuongTrinh, maMon, maVoucher, phanTramGiam, tienGiam, giamToiDa, soLuongToiDa) VALUES
 ('KMSP01','CTKM01','MA001','THAI5',5,NULL,20000,100),
 ('KMSP02','CTKM02','MA005','BO10',10,NULL,25000,100),
 ('KMSP03','CTKM03','MA008','TOM8',8,NULL,20000,100),

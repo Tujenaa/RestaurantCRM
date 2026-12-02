@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
+using RestaurantCRM.API.Helpers;
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.BusinessLogic.Services;
 
 namespace RestaurantCRM.API.Controllers
 {
@@ -9,100 +11,43 @@ namespace RestaurantCRM.API.Controllers
     [ApiController]
     public class AdminLoaiMonController : ControllerBase
     {
-        private readonly RestaurantCRM.BusinessLogic.Services.IRestaurantService _service;
+        private readonly ILoaiMonService _loaiMonService;
 
-        public AdminLoaiMonController(RestaurantCRM.BusinessLogic.Services.IRestaurantService service)
+        public AdminLoaiMonController(ILoaiMonService loaiMonService)
         {
-            _service = service;
+            _loaiMonService = loaiMonService;
         }
 
         // GET: api/AdminLoaiMon - Lấy danh sách toàn bộ loại món.
         [HttpGet]
+        [YeuCauQuyen(MaQuyen.MenuView, MaQuyen.OrderCreate, MaQuyen.PromoView)]
         public async Task<ActionResult<IEnumerable<LoaiMon>>> GetLoaiMons()
         {
-            return await _service.Query<LoaiMon>().OrderByDescending(l => l.MaLoaiMon).ToListAsync();
+            return await _loaiMonService.DanhSachQuanTriAsync();
         }
 
         // POST: api/AdminLoaiMon - Thêm một loại món mới.
         [HttpPost]
+        [YeuCauQuyen(MaQuyen.MenuView)]
         public async Task<ActionResult<LoaiMon>> PostLoaiMon(LoaiMon loaiMon)
         {
-            if (string.IsNullOrWhiteSpace(loaiMon.MaLoaiMon))
-            {
-                loaiMon.MaLoaiMon = await RestaurantCRM.BusinessLogic.Services.CodeGenerator.GenerateMaLoaiMonAsync(_service);
-            }
-            else
-            {
-                loaiMon.MaLoaiMon = loaiMon.MaLoaiMon.Trim().ToUpper();
-                if (await _service.AnyAsync<LoaiMon>(x => x.MaLoaiMon == loaiMon.MaLoaiMon))
-                {
-                    return BadRequest($"Mã loại món '{loaiMon.MaLoaiMon}' đã tồn tại trong hệ thống.");
-                }
-            }
-            
-            _service.Add(loaiMon);
-            await _service.SaveChangesAsync();
-
-            return StatusCode(201, loaiMon);
+            return this.ToActionResult(await _loaiMonService.ThemAsync(loaiMon));
         }
 
         // PUT: api/AdminLoaiMon/{id} - Cập nhật thông tin loại món.
         [HttpPut("{id}")]
+        [YeuCauQuyen(MaQuyen.MenuView)]
         public async Task<IActionResult> PutLoaiMon(string id, LoaiMon loaiMon)
         {
-            if (id != loaiMon.MaLoaiMon)
-            {
-                return BadRequest("Mã loại món không khớp.");
-            }
-
-            _service.Update(loaiMon);
-
-            try
-            {
-                await _service.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!LoaiMonExists(id))
-                {
-                    return NotFound("Không tìm thấy loại món để cập nhật.");
-                }
-                else
-                {
-                    throw;
-                }
-            }
-
-            return NoContent();
+            return this.ToActionResult(await _loaiMonService.CapNhatAsync(id, loaiMon));
         }
 
         // DELETE: api/AdminLoaiMon/{id} - Xóa vĩnh viễn loại món (Kiểm tra ràng buộc món ăn).
         [HttpDelete("{id}")]
+        [YeuCauQuyen(MaQuyen.MenuView)]
         public async Task<IActionResult> DeleteLoaiMon(string id)
         {
-            var loaiMon = await _service.Query<LoaiMon>()
-                .Include(lm => lm.MonAn)
-                .FirstOrDefaultAsync(lm => lm.MaLoaiMon == id);
-            
-            if (loaiMon == null)
-            {
-                return NotFound("Không tìm thấy loại món để xóa.");
-            }
-
-            if (loaiMon.MonAn.Any())
-            {
-                return BadRequest("Không thể xóa loại món này vì vẫn còn các món ăn thuộc loại này. Vui lòng chuyển các món ăn sang loại khác trước khi xóa.");
-            }
-
-            _service.Remove(loaiMon);
-            await _service.SaveChangesAsync();
-
-            return Ok(new { Message = "Đã xóa vĩnh viễn loại món khỏi hệ thống." });
-        }
-
-        private bool LoaiMonExists(string id)
-        {
-            return _service.Query<LoaiMon>().Any(e => e.MaLoaiMon == id);
+            return this.ToActionResult(await _loaiMonService.XoaAsync(id));
         }
     }
 }

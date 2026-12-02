@@ -542,9 +542,9 @@ public partial class RestaurantCrmContext : DbContext
             entity.Property(e => e.PhanTramGiam).HasColumnName("phanTramGiam");
             entity.Property(e => e.TienGiam).HasColumnName("tienGiam");
             entity.Property(e => e.GiamToiDa).HasColumnName("giamToiDa");
-            entity.Property(e => e.SoLuongToiThieu)
+            entity.Property(e => e.SoLuongToiDa)
                 .HasDefaultValue(1)
-                .HasColumnName("soLuongToiThieu");
+                .HasColumnName("soLuongToiDa");
 
             entity.HasOne(d => d.MaChuongTrinhNavigation).WithMany(p => p.KmTheoSp)
                 .HasForeignKey(d => d.MaChuongTrinh);
@@ -579,9 +579,9 @@ public partial class RestaurantCrmContext : DbContext
             entity.Property(e => e.PhanTramGiam).HasColumnName("phanTramGiam");
             entity.Property(e => e.TienGiam).HasColumnName("tienGiam");
             entity.Property(e => e.GiamToiDa).HasColumnName("giamToiDa");
-            entity.Property(e => e.SoLuongToiThieu)
+            entity.Property(e => e.SoLuongToiDa)
                 .HasDefaultValue(1)
-                .HasColumnName("soLuongToiThieu");
+                .HasColumnName("soLuongToiDa");
 
             entity.HasOne(d => d.MaChuongTrinhNavigation).WithMany(p => p.KmTheoLoai)
                 .HasForeignKey(d => d.MaChuongTrinh);
@@ -614,9 +614,9 @@ public partial class RestaurantCrmContext : DbContext
             entity.Property(e => e.PhanTramGiam).HasColumnName("phanTramGiam");
             entity.Property(e => e.TienGiam).HasColumnName("tienGiam");
             entity.Property(e => e.GiamToiDa).HasColumnName("giamToiDa");
-            entity.Property(e => e.SoLuongToiThieu)
+            entity.Property(e => e.SoLuongToiDa)
                 .HasDefaultValue(1)
-                .HasColumnName("soLuongToiThieu");
+                .HasColumnName("soLuongToiDa");
 
             entity.HasOne(d => d.MaChuongTrinhNavigation).WithMany(p => p.KmTheoDonHang)
                 .HasForeignKey(d => d.MaChuongTrinh);

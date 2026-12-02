@@ -1,7 +1,7 @@
 @model GioHangPageViewModel
 @{
     ViewData["Title"] = "Giỏ hàng — Lẩu Phố";
-    Layout = "/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
     var selectedItems = Model.GioHang.ItemsDaChon;
     var unavailCount = Model.GioHang.Items.Count(x => !x.KhaDung);
 }

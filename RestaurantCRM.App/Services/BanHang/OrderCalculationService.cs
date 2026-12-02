@@ -17,26 +17,28 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
         public static int GetRemainingQuota(VoucherDto v)
         {
             if (v == null) return 0;
-            int? limit = v.SoLuongToiDa ?? v.SoLuongToiThieu;
+            int? limit = v.SoLuongToiDa;
             if (!limit.HasValue || limit.Value <= 0) return int.MaxValue;
             int used = v.SoLuongDaDung ?? 0;
             return Math.Max(0, limit.Value - used);
         }
 
+        /// <summary>
+        /// Mức giảm (dùng cho 1 phần món và cho voucher toàn đơn), giống server HoaDonService.TinhMucGiamDonVi:
+        /// tính % (chưa làm tròn) hoặc lấy số tiền giảm → áp trần GiamToiDa (cả 2 loại) → làm tròn 0 chữ số.
+        /// </summary>
         private static decimal ComputeUnitDiscount(decimal basePrice, VoucherDto v)
         {
             decimal disc = 0m;
             if (v.PhanTramGiam.HasValue && v.PhanTramGiam.Value > 0)
-            {
-                disc = Math.Round(basePrice * (decimal)v.PhanTramGiam.Value / 100m, 0);
-                if (v.GiamToiDa.HasValue && v.GiamToiDa.Value > 0 && disc > (decimal)v.GiamToiDa.Value)
-                    disc = (decimal)v.GiamToiDa.Value;
-            }
+                disc = basePrice * (decimal)v.PhanTramGiam.Value / 100m;
             else if (v.TienGiam.HasValue && v.TienGiam.Value > 0)
-            {
-                disc = Math.Round((decimal)v.TienGiam.Value, 0);
-            }
-            return disc;
+                disc = (decimal)v.TienGiam.Value;
+
+            if (v.GiamToiDa.HasValue && v.GiamToiDa.Value > 0 && disc > (decimal)v.GiamToiDa.Value)
+                disc = (decimal)v.GiamToiDa.Value;
+
+            return Math.Round(Math.Max(0m, disc), 0);
         }
 
         /// <summary>
@@ -67,6 +69,11 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
             string bestPromoText = null;
             VoucherDto bestVoucher = null;
 
+            // Giống server HoaDonService.ChonKhuyenMaiTang1TuDong: tìm mức giảm lớn nhất riêng cho THEO_MON và THEO_LOAI
+            // (trong mỗi nhóm chỉ thay khi lớn hơn hẳn), bằng nhau thì ưu tiên THEO_MON.
+            decimal discMon = 0m, discLoai = 0m;
+            VoucherDto bestMon = null, bestLoai = null;
+
             if (vouchers != null)
             {
                 foreach (var v in vouchers)
@@ -84,28 +91,53 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
                         : GetRemainingQuota(v);
                     if (rem <= 0) continue;
 
-                    decimal minItemPrice = (decimal)(v.GiaTriDonToiThieu ?? 0);
-                    if (minItemPrice > 0 && basePrice < minItemPrice) continue;
+                    // Giá tối thiểu của món chỉ áp cho voucher THEO_LOAI (như server)
+                    if (isCatMatch)
+                    {
+                        decimal minItemPrice = (decimal)(v.GiaTriDonToiThieu ?? 0);
+                        if (minItemPrice > 0 && basePrice < minItemPrice) continue;
+                    }
 
                     decimal disc = ComputeUnitDiscount(basePrice, v);
-                    if (disc > maxDiscount)
+                    if (isDishMatch)
                     {
-                        maxDiscount = disc;
-                        bestPromoText = isCatMatch
-                            ? $"{v.MaVoucher} (Nhóm -{disc:N0}đ)"
-                            : $"{v.MaVoucher} (-{disc:N0}đ)";
-                        bestVoucher = v;
+                        if (disc > discMon) { discMon = disc; bestMon = v; }
+                    }
+                    else if (disc > discLoai)
+                    {
+                        discLoai = disc; bestLoai = v;
                     }
                 }
             }
 
-            // Chốt chặn giá vốn BOM chống bán lỗ trên đĩa món
-            decimal giaVon = mon.GiaVonUocTinh;
-            decimal effectivePrice = basePrice - maxDiscount;
-            if (giaVon > 0 && effectivePrice < giaVon)
+            if (discMon >= discLoai && discMon > 0 && bestMon != null)
             {
-                maxDiscount = Math.Max(0m, basePrice - giaVon);
+                maxDiscount = discMon;
+                bestVoucher = bestMon;
+                bestPromoText = $"{bestMon.MaVoucher} (-{discMon:N0}đ)";
+            }
+            else if (discLoai > discMon && discLoai > 0 && bestLoai != null)
+            {
+                maxDiscount = discLoai;
+                bestVoucher = bestLoai;
+                bestPromoText = $"{bestLoai.MaVoucher} (Nhóm -{discLoai:N0}đ)";
+            }
+
+            // Chốt chặn giá vốn BOM chống bán lỗ trên đĩa món (giống server HoaDonService.PhanBoDongMonTang1):
+            // giá vốn làm tròn 2 chữ số; chỉ chặn khi có giảm; mức giảm mới = Floor(giá gốc - giá vốn).
+            decimal giaVonMon = Math.Round(mon.GiaVonUocTinh, 2);
+            decimal effectivePrice = Math.Max(0m, basePrice - maxDiscount);
+            if (maxDiscount > 0 && giaVonMon > 0 && effectivePrice < giaVonMon)
+            {
+                maxDiscount = Math.Max(0m, Math.Floor(basePrice - giaVonMon));
                 effectivePrice = basePrice - maxDiscount;
+            }
+
+            // Server chỉ gắn mã KM cho dòng món khi mức giảm sau chốt chặn > 0
+            if (maxDiscount <= 0)
+            {
+                bestVoucher = null;
+                bestPromoText = null;
             }
 
             return (effectivePrice, bestPromoText, maxDiscount, bestVoucher);
@@ -197,26 +229,15 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
                 return (false, 0m, minOrder - subTotalAfterTier1);
             }
 
-            decimal discount = 0m;
-            if (v.PhanTramGiam.HasValue && v.PhanTramGiam.Value > 0)
-            {
-                discount = Math.Round(subTotalAfterTier1 * (decimal)v.PhanTramGiam.Value / 100m, 0);
-                if (v.GiamToiDa.HasValue && v.GiamToiDa.Value > 0 && discount > (decimal)v.GiamToiDa.Value)
-                {
-                    discount = (decimal)v.GiamToiDa.Value;
-                }
-            }
-            else if (v.TienGiam.HasValue && v.TienGiam.Value > 0)
-            {
-                discount = Math.Round((decimal)v.TienGiam.Value, 0);
-            }
+            // Giống server HoaDonService.ApplyVoucherAsync: cùng công thức mức giảm, rồi không vượt tổng tiền hàng
+            decimal discount = ComputeUnitDiscount(subTotalAfterTier1, v);
 
             if (discount > subTotalAfterTier1) discount = subTotalAfterTier1;
 
-            // Chốt chặn bảo vệ giá vốn (Floor Margin) cho nhà hàng
+            // Chốt chặn bảo vệ giá vốn (Floor Margin) cho nhà hàng (giá vốn từng món làm tròn 2 chữ số như server)
             if (cart != null)
             {
-                decimal totalCogs = cart.Sum(x => Math.Round(x.GiaVon, 0) * x.Quantity);
+                decimal totalCogs = cart.Sum(x => Math.Round(x.GiaVon, 2) * x.Quantity);
                 if (totalCogs > 0 && (subTotalAfterTier1 - discount) < totalCogs)
                 {
                     decimal safeDiscount = Math.Max(0m, subTotalAfterTier1 - totalCogs);

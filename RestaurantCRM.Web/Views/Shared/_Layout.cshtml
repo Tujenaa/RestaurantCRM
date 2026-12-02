@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>@(ViewData["Title"] ?? "Lẩu Phố — Cổng khách hàng")</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script>
+        (function() {
+            try {
+                var y = sessionStorage.getItem('restoreScrollY');
+                if (y !== null) {
+                    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+                    window.scrollTo(0, parseInt(y, 10));
+                }
+            } catch(e){}
+        })();
+
+        // Chế độ chụp ảnh toàn trang: thêm ?chup vào URL để bật (giữ trong phiên), ?chup=0 để tắt.
+        // Khi bật, header không còn dính (sticky) nên công cụ chụp cuộn-ghép không vẽ header giữa trang.
+        (function() {
+            try {
+                var m = /[?&]chup(?:=([^&]*))?(?:&|$)/.exec(location.search);
+                if (m) sessionStorage.setItem('cheDoChup', m[1] === '0' ? '0' : '1');
+                if (sessionStorage.getItem('cheDoChup') === '1')
+                    document.documentElement.classList.add('che-do-chup');
+            } catch(e){}
+        })();
+    </script>
+</head>
+<body>
+    <partial name="~/Views/Shared/_Header.cshtml" />
+    <main>
+        @RenderBody()
+    </main>
+    <partial name="~/Views/Shared/_Footer.cshtml" />
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <!-- Quick View Modal Container -->
+    <div class="quickview-modal" id="quickViewModal" aria-hidden="true" role="dialog">
+        <div class="quickview-modal__backdrop" onclick="closeQuickView()"></div>
+        <div class="quickview-modal__dialog">
+            <button class="quickview-modal__close" onclick="closeQuickView()" aria-label="Đóng">Đóng</button>
+            <div class="quickview-modal__content" id="quickViewContent">
+                <div class="quickview-loading">
+                    <div class="spinner"></div>
+                    <p>Đang tải thông tin món ăn...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @if (TempData["ThongBao"] is string notifyMsg)
+    {
+        var isErr = TempData["IsError"] as bool? == true;
+        <script>
+            (function() {
+                var msg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(notifyMsg));
+                var isErr = @(isErr ? "true" : "false");
+                var trigger = function() {
+                    if (typeof window.showToast === 'function') {
+                        window.showToast(msg, isErr);
+                    }
+                };
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', trigger);
+                } else {
+                    trigger();
+                }
+            })();
+        </script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

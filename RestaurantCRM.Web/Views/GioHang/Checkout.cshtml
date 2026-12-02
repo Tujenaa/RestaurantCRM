@@ -1,7 +1,7 @@
 @model CheckoutPageViewModel
 @{
     ViewData["Title"] = "Xác nhận đặt hàng — Lẩu Phố";
-    Layout = "/Shared/_Layout.cshtml";
+    Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
 <div class="page-intro">
@@ -405,7 +405,7 @@
 }
 
 @section Scripts {
-    <partial name="/Shared/_ValidationScriptsPartial.cshtml" />
+    <partial name="~/Views/Shared/_ValidationScriptsPartial.cshtml" />
     <script>
         // Online payment toggle
         const payCod = document.getElementById('payCod');

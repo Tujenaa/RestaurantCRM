@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.DTOs.KhaoSat;
+using RestaurantCRM.AdminApp.Models.KhaoSat;
 using RestaurantCRM.AdminApp.Forms.KhaoSat;
 
 namespace RestaurantCRM.AdminApp.Services

@@ -9,10 +9,29 @@ USE master;
 GO
 
 -- Xóa CSDL cũ (nếu có) để tạo lại từ đầu. CẢNH BÁO: mất toàn bộ dữ liệu hiện có.
+-- Không dùng SINGLE_USER: nếu API/App đang chạy, nó kết nối lại ngay và chiếm chỗ duy nhất,
+-- DROP thất bại và CSDL bị kẹt ở SINGLE_USER (mọi request đồng thời sau đó đều lỗi).
+-- Thay vào đó: ngắt các phiên đang dùng CSDL rồi DROP, thử lại vài lần.
+DECLARE @lan INT = 0, @kill NVARCHAR(MAX);
+WHILE DB_ID('RestaurantCRM') IS NOT NULL AND @lan < 10
+BEGIN
+    SET @kill = N'';
+    SELECT @kill += N'KILL ' + CAST(session_id AS NVARCHAR(10)) + N';'
+    FROM sys.dm_exec_sessions
+    WHERE database_id = DB_ID('RestaurantCRM') AND session_id <> @@SPID;
+    BEGIN TRY
+        IF @kill <> N'' EXEC (@kill);
+        DROP DATABASE RestaurantCRM;
+    END TRY
+    BEGIN CATCH
+        SET @lan += 1;
+        WAITFOR DELAY '00:00:00.300';
+    END CATCH
+END
 IF DB_ID('RestaurantCRM') IS NOT NULL
 BEGIN
-    ALTER DATABASE RestaurantCRM SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-    DROP DATABASE RestaurantCRM;
+    RAISERROR (N'Không xóa được CSDL RestaurantCRM vì đang có kết nối. Hãy tắt RestaurantCRM.API/App/Web rồi chạy lại script.', 16, 1);
+    SET NOEXEC ON; -- dừng các batch phía sau, không tạo bảng chồng lên CSDL cũ
 END
 GO
 
@@ -194,7 +213,7 @@ CREATE TABLE KM_THEO_DON_HANG (
     phanTramGiam FLOAT NULL,
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
-    soLuongToiThieu INT NULL DEFAULT 1,
+    soLuongToiDa INT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_DON_HANG_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
@@ -211,7 +230,7 @@ CREATE TABLE KM_THEO_LOAI (
     phanTramGiam FLOAT NULL,
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
-    soLuongToiThieu INT NULL DEFAULT 1,
+    soLuongToiDa INT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_LOAI_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
@@ -227,7 +246,7 @@ CREATE TABLE KM_THEO_SP (
     phanTramGiam FLOAT NULL,
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
-    soLuongToiThieu INT NULL DEFAULT 1,
+    soLuongToiDa INT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_SP_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)

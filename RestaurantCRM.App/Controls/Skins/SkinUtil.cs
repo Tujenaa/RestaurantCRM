@@ -51,26 +51,6 @@ namespace RestaurantCRM.AdminApp.Controls
             return r.Substring(0, j);
         }
 
-        public static string GlyphFor(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return null;
-            string t = text.ToLowerInvariant();
-            string raw = text.TrimStart();
-            if (raw.StartsWith("+") || raw.StartsWith("＋") || t.Contains("thêm") || t.StartsWith("tạo") || t.Contains("lập phiếu")) return ThemeManager.Glyph.Add;
-            if (t.Contains("sửa") || t.Contains("chỉnh")) return ThemeManager.Glyph.Edit;
-            if (t.Contains("xóa") || t.Contains("xoá")) return ThemeManager.Glyph.Delete;
-            if (t.Contains("làm mới") || t.Contains("tải lại") || t.Contains("nhập lại") || t.Contains("kinh doanh lại") || t.Contains("khôi phục")) return "\uE72C";
-            if (t.Contains("ngừng") || t.Contains("khóa")) return "\uE711";
-            if (t.Contains("chi tiết") || t.StartsWith("xem")) return "\uE890";
-            if (t.Contains("lưu") || t.Contains("sao lưu")) return ThemeManager.Glyph.Save;
-            if (t.Contains("xác nhận") || t.Contains("áp dụng") || t.Contains("cập nhật")) return "\uE8FB";
-            if (t.Contains("loại món") || t.Contains("danh mục")) return ThemeManager.Glyph.List;
-            if (t.Contains("tìm")) return ThemeManager.Glyph.Search;
-            if (t.Contains("xuất") || t.Contains("tải xuống")) return ThemeManager.Glyph.Download;
-            if (t.Contains("thống kê") || t.Contains("báo cáo")) return ThemeManager.Glyph.Chart;
-            return null;
-        }
-
         public static GraphicsPath Round(RectangleF r, float radius)
         {
             var path = new GraphicsPath();

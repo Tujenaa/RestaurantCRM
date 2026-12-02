@@ -48,7 +48,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
         private UcDataGridView _dgvSpending;
         private TextBox _txtSearchSpend;
         private ComboBox _cboSegmentSpend;
-        private List<RestaurantCRM.AdminApp.DTOs.KhachHang.KhachHangDto> _allTopCustomers = new List<RestaurantCRM.AdminApp.DTOs.KhachHang.KhachHangDto>();
+        private List<RestaurantCRM.AdminApp.Models.KhachHang.KhachHangDto> _allTopCustomers = new List<RestaurantCRM.AdminApp.Models.KhachHang.KhachHangDto>();
 
         public PhanTichForm()
         {
@@ -507,7 +507,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
                 }
 
                 var tim = new List<KeyValuePair<string, double>>();
-                foreach (var c in bo?.CauHoi ?? new List<RestaurantCRM.AdminApp.DTOs.KhaoSat.CauHoiDto>())
+                foreach (var c in bo?.CauHoi ?? new List<RestaurantCRM.AdminApp.Models.KhaoSat.CauHoiDto>())
                 {
                     if (!c.LaTracNghiem) continue;
                     int mau = demCau.TryGetValue(c.MaCauHoi, out var m) ? m : 0;
@@ -634,7 +634,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
 
                 if (ds != null)
                 {
-                    var topList = new List<RestaurantCRM.AdminApp.DTOs.KhachHang.KhachHangDto>();
+                    var topList = new List<RestaurantCRM.AdminApp.Models.KhachHang.KhachHangDto>();
                     foreach (var x in ds) if (x.TongChiTieu > 0) topList.Add(x);
                     topList.Sort((a, b) => b.TongChiTieu.CompareTo(a.TongChiTieu));
                     _allTopCustomers = topList;
