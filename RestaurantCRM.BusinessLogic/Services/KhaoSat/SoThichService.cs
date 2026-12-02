@@ -1,7 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Services;
-using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 using RestaurantCRM.BusinessLogic.Helpers;
 
 namespace RestaurantCRM.BusinessLogic.Services
@@ -20,15 +19,11 @@ namespace RestaurantCRM.BusinessLogic.Services
         public const string ThongBaoKhongDatDoiTuong = "Hồ sơ sở thích áp dụng cho mọi khách hàng, không thể đặt đối tượng.";
 
         /// <summary>Bộ hồ sơ sở thích (kèm câu hỏi, đáp án và món của đáp án), hoặc null nếu chưa tạo.</summary>
-        public static Task<KhaoSat?> LayBoSoThichAsync(IRestaurantService service) =>
-            service.Query<KhaoSat>()
-                .Include(k => k.CauHoiKhaoSat)
-                    .ThenInclude(c => c.TuyChonCauHoi)
-                        .ThenInclude(t => t.MaMonNavigation)
-                .FirstOrDefaultAsync(k => k.LaSoThich);
+        public static Task<KhaoSat?> LayBoSoThichAsync(IKhaoSatRepository khaoSat) =>
+            khaoSat.LayBoSoThichAsync();
 
-        public static Task<string?> LayMaBoSoThichAsync(IRestaurantService service) =>
-            service.Query<KhaoSat>().Where(k => k.LaSoThich).Select(k => (string?)k.MaKhaoSat).FirstOrDefaultAsync();
+        public static Task<string?> LayMaBoSoThichAsync(IKhaoSatRepository khaoSat) =>
+            khaoSat.LayMaBoSoThichAsync();
 
         /// <summary>Câu "Món yêu thích" (R4): trắc nghiệm, chọn nhiều, có đáp án gắn món.</summary>
         public static bool LaCauMonYeuThich(CauHoiKhaoSat c) =>
@@ -53,10 +48,10 @@ namespace RestaurantCRM.BusinessLogic.Services
             trangThaiMon == "InStock" || trangThaiMon == "OutOfStock";
 
         /// <summary>Mã đáp án tiếp theo dạng TC091, TC092... (cùng cách sinh mã với màn quản trị khảo sát).</summary>
-        public static async Task<int> SoTuyChonTiepTheoAsync(IRestaurantService service)
+        public static async Task<int> SoTuyChonTiepTheoAsync(IKhaoSatRepository khaoSat)
         {
             const string prefix = "TC";
-            var codes = await service.ListAsync<TuyChonCauHoi, string>(t => t.MaTuyChon.StartsWith(prefix), t => t.MaTuyChon);
+            var codes = await khaoSat.LayMaTuyChonAsync();
             int max = 0;
             foreach (var code in codes)
             {
@@ -75,16 +70,16 @@ namespace RestaurantCRM.BusinessLogic.Services
         }
 
         /// <summary>Tạo (đánh dấu thêm) đáp án gắn món trong câu "Món yêu thích". Người gọi tự SaveChanges.</summary>
-        public static async Task<TuyChonCauHoi> TaoDapAnMonAsync(IRestaurantService service, CauHoiKhaoSat cauMon, MonAn mon)
+        public static async Task<TuyChonCauHoi> TaoDapAnMonAsync(IKhaoSatRepository khaoSat, CauHoiKhaoSat cauMon, MonAn mon)
         {
             var tuyChon = new TuyChonCauHoi
             {
-                MaTuyChon = $"TC{await SoTuyChonTiepTheoAsync(service):D2}",
+                MaTuyChon = $"TC{await SoTuyChonTiepTheoAsync(khaoSat):D2}",
                 MaCauHoi = cauMon.MaCauHoi,
                 NoiDungTuyChon = TenDapAnMon(mon),
                 MaMon = mon.MaMon
             };
-            service.Add(tuyChon);
+            khaoSat.ThemTuyChon(tuyChon);
             return tuyChon;
         }
 
@@ -94,9 +89,9 @@ namespace RestaurantCRM.BusinessLogic.Services
         ///  - chưa có và món đang kinh doanh (món mới hoặc bán lại) → tự thêm đáp án.
         /// Chưa có hồ sơ sở thích / câu món yêu thích thì bỏ qua. Người gọi tự SaveChanges.
         /// </summary>
-        public static async Task DongBoMonVaoCauYeuThichAsync(IRestaurantService service, MonAn mon)
+        public static async Task DongBoMonVaoCauYeuThichAsync(IKhaoSatRepository khaoSat, MonAn mon)
         {
-            var bo = await LayBoSoThichAsync(service);
+            var bo = await LayBoSoThichAsync(khaoSat);
             var cauMon = bo == null ? null : TimCauMonYeuThich(bo);
             if (cauMon == null) return;
 
@@ -107,12 +102,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                 foreach (var t in dapAns.Where(t => t.NoiDungTuyChon != ten))
                 {
                     t.NoiDungTuyChon = ten;
-                    service.Update(t);
+                    khaoSat.GhiDeTuyChon(t);
                 }
             }
             else if (DangKinhDoanh(mon.TrangThai))
             {
-                await TaoDapAnMonAsync(service, cauMon, mon);
+                await TaoDapAnMonAsync(khaoSat, cauMon, mon);
             }
         }
 
@@ -123,15 +118,12 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// Xóa phiếu sở thích (và câu trả lời) của khách. Chỉ đánh dấu xóa, người gọi tự SaveChanges.
         /// Dùng khi xóa vĩnh viễn khách hàng (R12).
         /// </summary>
-        public static async Task XoaPhieuSoThichAsync(IRestaurantService service, string maKhachHang)
+        public static async Task XoaPhieuSoThichAsync(IKhaoSatRepository khaoSat, string maKhachHang)
         {
-            var phieus = await service.Query<PhieuTraLoi>()
-                .Include(p => p.CauTraLoi)
-                .Where(p => p.MaKhachHang == maKhachHang && p.MaKhaoSatNavigation != null && p.MaKhaoSatNavigation.LaSoThich)
-                .ToListAsync();
+            var phieus = await khaoSat.LayPhieuSoThichCuaKhachAsync(maKhachHang);
             foreach (var p in phieus)
-                service.RemoveRange(p.CauTraLoi);
-            service.RemoveRange(phieus);
+                khaoSat.XoaCauTraLoi(p.CauTraLoi);
+            khaoSat.XoaPhieu(phieus);
         }
     }
 }

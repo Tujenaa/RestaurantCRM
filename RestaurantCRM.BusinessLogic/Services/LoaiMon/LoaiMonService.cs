@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -26,25 +26,27 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class LoaiMonService : ILoaiMonService
     {
-        private readonly IRestaurantService _service;
+        private readonly ILoaiMonRepository _loaiMon;
+        private readonly IMaChungTuRepository _maChungTu;
+        private readonly IUnitOfWork _uow;
 
-        public LoaiMonService(IRestaurantService service)
+        public LoaiMonService(ILoaiMonRepository loaiMon, IMaChungTuRepository maChungTu, IUnitOfWork uow)
         {
-            _service = service;
+            _loaiMon = loaiMon;
+            _maChungTu = maChungTu;
+            _uow = uow;
         }
 
         // GET: api/LoaiMon - Lấy danh sách tất cả loại món ăn
         public async Task<List<LoaiMon>> DanhSachAsync()
         {
-            return await _service.Query<LoaiMon>()
-                .AsNoTracking()
-                .ToListAsync();
+            return await _loaiMon.DanhSachAsync();
         }
 
         // GET: api/AdminLoaiMon - Lấy danh sách toàn bộ loại món.
         public async Task<List<LoaiMon>> DanhSachQuanTriAsync()
         {
-            return await _service.Query<LoaiMon>().OrderByDescending(l => l.MaLoaiMon).ToListAsync();
+            return await _loaiMon.DanhSachMaGiamDanAsync();
         }
 
         // POST: api/AdminLoaiMon - Thêm một loại món mới.
@@ -52,19 +54,19 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             if (string.IsNullOrWhiteSpace(loaiMon.MaLoaiMon))
             {
-                loaiMon.MaLoaiMon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaLoaiMonAsync(_service);
+                loaiMon.MaLoaiMon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaLoaiMonAsync(_maChungTu);
             }
             else
             {
                 loaiMon.MaLoaiMon = loaiMon.MaLoaiMon.Trim().ToUpper();
-                if (await _service.AnyAsync<LoaiMon>(x => x.MaLoaiMon == loaiMon.MaLoaiMon))
+                if (await _loaiMon.TrungMaAsync(loaiMon))
                 {
                     return KetQua.BadRequest($"Mã loại món '{loaiMon.MaLoaiMon}' đã tồn tại trong hệ thống.");
                 }
             }
 
-            _service.Add(loaiMon);
-            await _service.SaveChangesAsync();
+            _loaiMon.Them(loaiMon);
+            await _uow.LuuAsync();
 
             return KetQua.Created(loaiMon);
         }
@@ -77,13 +79,13 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Mã loại món không khớp.");
             }
 
-            _service.Update(loaiMon);
+            _loaiMon.GhiDe(loaiMon);
 
             try
             {
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
             }
-            catch (DbUpdateConcurrencyException)
+            catch (XungDotCapNhatException ex)
             {
                 if (!LoaiMonExists(id))
                 {
@@ -91,7 +93,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 }
                 else
                 {
-                    throw;
+                    ex.NemLaiLoiGoc();
                 }
             }
 
@@ -101,9 +103,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // DELETE: api/AdminLoaiMon/{id} - Xóa vĩnh viễn loại món (Kiểm tra ràng buộc món ăn).
         public async Task<KetQua<XoaLoaiMonKetQua>> XoaAsync(string id)
         {
-            var loaiMon = await _service.Query<LoaiMon>()
-                .Include(lm => lm.MonAn)
-                .FirstOrDefaultAsync(lm => lm.MaLoaiMon == id);
+            var loaiMon = await _loaiMon.LayKemMonAnAsync(id);
 
             if (loaiMon == null)
             {
@@ -115,15 +115,15 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Không thể xóa loại món này vì vẫn còn các món ăn thuộc loại này. Vui lòng chuyển các món ăn sang loại khác trước khi xóa.");
             }
 
-            _service.Remove(loaiMon);
-            await _service.SaveChangesAsync();
+            _loaiMon.Xoa(loaiMon);
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new XoaLoaiMonKetQua { Message = "Đã xóa vĩnh viễn loại món khỏi hệ thống." });
         }
 
         private bool LoaiMonExists(string id)
         {
-            return _service.Query<LoaiMon>().Any(e => e.MaLoaiMon == id);
+            return _loaiMon.TonTai(id);
         }
     }
 }

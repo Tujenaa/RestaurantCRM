@@ -1,9 +1,9 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Helpers;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -34,40 +34,22 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class DanhGiaService : IDanhGiaService
     {
-        private readonly IRestaurantService _service;
+        private readonly IDanhGiaRepository _danhGia;
+        private readonly IKhachHangRepository _khachHang;
+        private readonly IUnitOfWork _uow;
 
-        public DanhGiaService(IRestaurantService service)
+        public DanhGiaService(IDanhGiaRepository danhGia, IKhachHangRepository khachHang, IUnitOfWork uow)
         {
-            _service = service;
+            _danhGia = danhGia;
+            _khachHang = khachHang;
+            _uow = uow;
         }
 
         // GET: api/DanhGia/MonAn/{maMon} - Lấy danh sách đánh giá của một món ăn
         // Chỉ lấy lượt khách chấm riêng món (có số sao) hoặc có nhận xét món, của đánh giá Hiển thị.
         public async Task<List<DanhGiaMonDto>> TheoMonAsync(string maMon)
         {
-            var ctReviews = await _service.Query<ChiTietDanhGia>()
-                .Where(ct => ct.MaMon == maMon && ct.MaDanhGiaNavigation.TrangThai)
-                .Where(ct => ct.SoSao != null || (ct.NoiDung != null && ct.NoiDung.Trim() != ""))
-                .OrderByDescending(ct => ct.MaDanhGiaNavigation.NgayDanhGia)
-                .Select(ct => new DanhGiaMonDto
-                {
-                    MaDanhGia = ct.MaChiTietDanhGia,
-                    SoSao = ct.SoSao,
-                    NoiDung = ct.NoiDung,
-                    NgayDanhGia = ct.MaDanhGiaNavigation.NgayDanhGia,
-                    NgayCapNhat = ct.MaDanhGiaNavigation.NgayCapNhat,
-                    TenKhachHang = ct.MaDanhGiaNavigation.MaKhachHangNavigation != null
-                        ? ct.MaDanhGiaNavigation.MaKhachHangNavigation.HoTen
-                        : "Khách ẩn danh",
-                    HoiThoai = ct.MaDanhGiaNavigation.TraLoiDanhGia.OrderBy(t => t.NgayGui).Select(t => new HoiThoaiDanhGiaDto
-                    {
-                        MaTraLoi = t.MaTraLoi,
-                        NoiDung = t.NoiDung,
-                        NgayGui = t.NgayGui,
-                        NguoiTraLoi = t.MaNhanVienNavigation.HoTen
-                    })
-                })
-                .ToListAsync();
+            var ctReviews = await _danhGia.TheoMonAsync(maMon);
 
             return ctReviews;
         }
@@ -76,35 +58,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // Gồm cả đánh giá bị ẩn (ẩn chỉ để không hiện công khai); HienThi cho Web gắn nhãn "Không hiển thị công khai".
         public async Task<List<DanhGiaKhachHangDto>> TheoKhachHangAsync(string maKhachHang)
         {
-            var danhGias = await _service.Query<DanhGia>()
-                .Where(d => d.MaKhachHang == maKhachHang)
-                .Include(d => d.MaKhachHangNavigation)
-                .Include(d => d.MaMonNavigation)
-                .Include(d => d.TraLoiDanhGia)
-                .OrderByDescending(d => d.NgayDanhGia)
-                .Select(d => new DanhGiaKhachHangDto
-                {
-                    MaDanhGia = d.MaDanhGia,
-                    MaMon = d.MaMon,
-                    TenMon = d.MaMon != null && d.MaMonNavigation != null 
-                        ? d.MaMonNavigation.TenMon 
-                        : (d.MaMon != null ? "Món ăn Lẩu Phố" : "Đánh giá chung đơn hàng"),
-                    MaHoaDon = d.MaHoaDon,
-                    SoSao = d.SoSao,
-                    NoiDung = d.NoiDung,
-                    NgayDanhGia = d.NgayDanhGia,
-                    NgayCapNhat = d.NgayCapNhat,
-                    HienThi = d.TrangThai,
-                    TenKhachHang = d.MaKhachHangNavigation != null ? d.MaKhachHangNavigation.HoTen : "Khách hàng",
-                    HoiThoai = d.TraLoiDanhGia.OrderByDescending(t => t.NgayGui).Select(t => new HoiThoaiDanhGiaDto
-                    {
-                        MaTraLoi = t.MaTraLoi,
-                        NoiDung = t.NoiDung,
-                        NgayGui = t.NgayGui,
-                        NguoiTraLoi = t.MaNhanVienNavigation.HoTen
-                    })
-                })
-                .ToListAsync();
+            var danhGias = await _danhGia.TheoKhachHangAsync(maKhachHang);
 
             return danhGias;
         }
@@ -112,18 +66,14 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/DanhGia/DaDanhGia/{maKhachHang} - Danh sách mã đơn hàng mà khách đã đánh giá
         public async Task<List<string>> DonHangDaDanhGiaAsync(string maKhachHang)
         {
-            var ordersReviewed = await _service.Query<DanhGia>()
-                .Where(d => d.MaKhachHang == maKhachHang && !string.IsNullOrEmpty(d.MaHoaDon))
-                .Select(d => d.MaHoaDon!)
-                .Distinct()
-                .ToListAsync();
+            var ordersReviewed = await _danhGia.DonHangDaDanhGiaAsync(maKhachHang);
             return ordersReviewed;
         }
 
         // GET: api/DanhGia/KiemTraDonHang/{maHoaDon} - Kiểm tra đơn hàng cụ thể đã có đánh giá chưa
         public async Task<KiemTraDanhGiaDonHangKetQua> KiemTraDonHangAsync(string maHoaDon)
         {
-            bool daDanhGia = await _service.Query<DanhGia>().AnyAsync(d => d.MaHoaDon == maHoaDon);
+            bool daDanhGia = await _danhGia.DaDanhGiaDonAsync(maHoaDon);
             return new KiemTraDanhGiaDonHangKetQua { MaHoaDon = maHoaDon, DaDanhGia = daDanhGia };
         }
 
@@ -135,14 +85,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Mã đơn hàng không hợp lệ.");
             }
 
-            var dg = await _service.Query<DanhGia>()
-                .Where(d => d.MaHoaDon == maHoaDon)
-                .Include(d => d.MaKhachHangNavigation)
-                .Include(d => d.ChiTietDanhGia)
-                    .ThenInclude(ct => ct.MaMonNavigation)
-                .Include(d => d.TraLoiDanhGia)
-                    .ThenInclude(t => t.MaNhanVienNavigation)
-                .FirstOrDefaultAsync();
+            var dg = await _danhGia.LayDanhGiaDonDayDuAsync(maHoaDon);
 
             if (dg == null)
             {
@@ -196,11 +139,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Số sao đánh giá chung phải từ 1 đến 5.");
             }
 
-            var hoaDon = await _service.Query<HoaDon>()
-                .Where(h => h.MaHoaDon == request.MaHoaDon)
-                .Select(h => new { h.MaKhachHang, h.TrangThai })
-                .FirstOrDefaultAsync();
-            if (hoaDon == null)
+            var hoaDon = await _danhGia.LayHoaDonDeDanhGiaAsync(request);
+            if (!hoaDon.TonTai)
             {
                 return KetQua.BadRequest("Không tìm thấy đơn hàng.");
             }
@@ -214,11 +154,11 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Đơn hàng này không thuộc tài khoản của bạn.");
             }
 
-            var loiKhach = await KhachHangValidator.KiemTraHoatDongAsync(_service, request.MaKhachHang);
+            var loiKhach = await KhachHangValidator.KiemTraHoatDongAsync(_khachHang, request.MaKhachHang);
             if (loiKhach != null) return KetQua.BadRequest(loiKhach);
 
             // Kiểm tra xem đơn hàng này đã từng được đánh giá chưa
-            bool daDanhGia = await _service.Query<DanhGia>().AnyAsync(d => d.MaHoaDon == request.MaHoaDon);
+            bool daDanhGia = await _danhGia.DaDanhGiaAsync(request);
             if (daDanhGia)
             {
                 return KetQua.BadRequest("Đơn hàng này đã được đánh giá trước đó.");
@@ -243,7 +183,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 TrangThai = true,
                 DaXuLy = false
             };
-            _service.Add(dgChung);
+            _danhGia.Them(dgChung);
 
             // 2. Các bản ghi Detail: 1 dòng cho mỗi món trong đơn. Món gửi lên không thuộc đơn bị bỏ qua.
             var chamRieng = GomMonChamRieng(request.ChiTietMon);
@@ -253,7 +193,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     ? TinhDiemMon(item, request.SoSaoChung)
                     : (null, null);
 
-                _service.Add(new ChiTietDanhGia
+                _danhGia.ThemChiTiet(new ChiTietDanhGia
                 {
                     MaChiTietDanhGia = "CT" + Guid.NewGuid().ToString().Substring(0, 8).ToUpper(),
                     MaDanhGia = dgChung.MaDanhGia,
@@ -265,9 +205,9 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             try
             {
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
             }
-            catch (DbUpdateException ex) when (DbErrorHelper.IsUniqueViolation(ex))
+            catch (TrungKhoaException)
             {
                 // Gửi 2 lần cùng lúc: lần sau vướng UNIQUE(maHoaDon)
                 return KetQua.BadRequest("Đơn hàng này đã được đánh giá trước đó.");
@@ -299,10 +239,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Số sao đánh giá chung phải từ 1 đến 5.");
             }
 
-            var dg = await _service.Query<DanhGia>()
-                .Where(d => d.MaHoaDon == request.MaHoaDon)
-                .Include(d => d.ChiTietDanhGia)
-                .FirstOrDefaultAsync();
+            var dg = await _danhGia.LayDanhGiaDeSuaAsync(request);
 
             if (dg == null)
             {
@@ -315,7 +252,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.NotFound("Không tìm thấy đánh giá của đơn hàng này để cập nhật.");
             }
 
-            var loiKhach = await KhachHangValidator.KiemTraHoatDongAsync(_service, request.MaKhachHang);
+            var loiKhach = await KhachHangValidator.KiemTraHoatDongAsync(_khachHang, request.MaKhachHang);
             if (loiKhach != null) return KetQua.BadRequest(loiKhach);
 
             // Tính nội dung mới rồi so với nội dung đang lưu: chỉ ghi khi thật sự có thay đổi,
@@ -369,7 +306,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             foreach (var (maMon, (soSao, noiDung)) in monBoSung)
             {
-                _service.Add(new ChiTietDanhGia
+                _danhGia.ThemChiTiet(new ChiTietDanhGia
                 {
                     MaChiTietDanhGia = "CT" + Guid.NewGuid().ToString().Substring(0, 8).ToUpper(),
                     MaDanhGia = dg.MaDanhGia,
@@ -381,9 +318,9 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             try
             {
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
             }
-            catch (DbUpdateException ex) when (DbErrorHelper.IsUniqueViolation(ex))
+            catch (TrungKhoaException)
             {
                 // 2 lần cập nhật cùng lúc cùng bổ sung dòng chi tiết cho 1 món
                 return KetQua.BadRequest("Đánh giá vừa được cập nhật ở nơi khác, vui lòng tải lại trang.");
@@ -418,11 +355,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// <summary>Danh sách mã món (không trùng) thực sự có trong đơn hàng.</summary>
         private async Task<List<string>> LayMonTrongDonAsync(string maHoaDon)
         {
-            return await _service.Query<ChiTietHoaDon>()
-                .Where(ct => ct.MaHoaDon == maHoaDon && ct.MaMon != null && ct.SoLuong > 0)
-                .Select(ct => ct.MaMon!)
-                .Distinct()
-                .ToListAsync();
+            return await _danhGia.LayMonTrongDonAsync(maHoaDon);
         }
     }
 }

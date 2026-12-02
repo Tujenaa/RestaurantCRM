@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -27,22 +27,23 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class AdminMonAnService : IAdminMonAnService
     {
-        private readonly IRestaurantService _service;
+        private readonly IMonAnRepository _monAn;
+        private readonly IKhaoSatRepository _khaoSat;
+        private readonly IMaChungTuRepository _maChungTu;
+        private readonly IUnitOfWork _uow;
 
-        public AdminMonAnService(IRestaurantService service)
+        public AdminMonAnService(IMonAnRepository monAn, IKhaoSatRepository khaoSat, IMaChungTuRepository maChungTu, IUnitOfWork uow)
         {
-            _service = service;
+            _monAn = monAn;
+            _khaoSat = khaoSat;
+            _maChungTu = maChungTu;
+            _uow = uow;
         }
 
         // GET: api/AdminMonAn - Lấy danh sách món ăn kèm định lượng, giá vốn ước tính và số suất khả dụng
         public async Task<List<MonAnQuanTriDto>> DanhSachAsync()
         {
-            var dsMonAn = await _service.Query<MonAn>().OrderByDescending(m => m.MaMon)
-                .Include(m => m.MaLoaiMonNavigation)
-                .Include(m => m.DinhLuong)
-                    .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                .AsNoTracking()
-                .ToListAsync();
+            var dsMonAn = await _monAn.DanhSachQuanTriAsync();
 
             var result = dsMonAn.Select(m =>
             {
@@ -87,11 +88,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/AdminMonAn/{id} - Xem chi tiết 1 món ăn cùng công thức định lượng (BOM)
         public async Task<KetQua<MonAnQuanTriDto>> ChiTietAsync(string id)
         {
-            var monAn = await _service.Query<MonAn>()
-                .Include(m => m.MaLoaiMonNavigation)
-                .Include(m => m.DinhLuong)
-                    .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                .FirstOrDefaultAsync(m => m.MaMon == id);
+            var monAn = await _monAn.LayKemLoaiVaDinhLuongAsync(id);
 
             if (monAn == null)
             {
@@ -158,8 +155,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             // 1. Kiểm tra trùng tên món ăn (100%, không phân biệt hoa thường)
             var tenMonNorm = request.TenMon.Trim();
-            var duplicateName = await _service.Query<MonAn>()
-                .AnyAsync(m => m.TenMon.Trim().ToLower() == tenMonNorm.ToLower());
+            var duplicateName = await _monAn.TrungTenAsync(tenMonNorm);
             if (duplicateName)
             {
                 return KetQua.BadRequest("món đã có, vui lòng nhập tên mới");
@@ -174,11 +170,11 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             // Mở Database Transaction để đảm bảo tính toàn vẹn
-            using var transaction = await _service.BeginTransactionAsync();
+            using var transaction = await _uow.BatDauGiaoDichAsync();
             try
             {
                 // 1. Tạo Món ăn mới (mã tự sinh dạng MA001, MA002...)
-                var maMon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaMonAnAsync(_service);
+                var maMon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaMonAnAsync(_maChungTu);
 
                 string trangThai = string.IsNullOrWhiteSpace(request.TrangThai) ? "InStock" : ChuanHoaTrangThaiMon(request.TrangThai);
 
@@ -193,13 +189,13 @@ namespace RestaurantCRM.BusinessLogic.Services
                     TrangThai = trangThai
                 };
 
-                _service.Add(monAn);
-                await _service.SaveChangesAsync();
+                _monAn.Them(monAn);
+                await _uow.LuuAsync();
 
                 // 2. Thêm các bản ghi Định lượng
                 foreach (var item in request.DinhLuong)
                 {
-                    var maDl = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaDinhLuongAsync(_service);
+                    var maDl = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaDinhLuongAsync(_maChungTu);
                     var dinhLuong = new DinhLuong
                     {
                         MaDinhLuong = maDl,
@@ -207,13 +203,13 @@ namespace RestaurantCRM.BusinessLogic.Services
                         MaNguyenLieu = item.MaNguyenLieu,
                         SoLuongCan = item.SoLuongCan
                     };
-                    _service.Add(dinhLuong);
-                    await _service.SaveChangesAsync(); // Lưu từng dòng để đảm bảo sinh mã duy nhất
+                    _monAn.ThemDinhLuong(dinhLuong);
+                    await _uow.LuuAsync(); // Lưu từng dòng để đảm bảo sinh mã duy nhất
                 }
 
                 // 3. Món mới đang bán: tự thêm vào đáp án câu "Món yêu thích" của hồ sơ sở thích
-                await RestaurantCRM.BusinessLogic.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_service, monAn);
-                await _service.SaveChangesAsync();
+                await RestaurantCRM.BusinessLogic.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_khaoSat, monAn);
+                await _uow.LuuAsync();
 
                 await transaction.CommitAsync();
 
@@ -234,9 +230,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // PUT: api/AdminMonAn/{id} - Sửa món ăn & cập nhật công thức định lượng (Database Transaction)
         public async Task<KetQua<ThongBaoKetQua>> CapNhatAsync(string id, CapNhatMonAnRequest request)
         {
-            var monAn = await _service.Query<MonAn>()
-                .Include(m => m.DinhLuong)
-                .FirstOrDefaultAsync(m => m.MaMon == id);
+            var monAn = await _monAn.LayKemDinhLuongAsync(id);
 
             if (monAn == null)
             {
@@ -265,8 +259,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             // 1. Kiểm tra trùng tên món ăn (100%, không phân biệt hoa thường)
             var tenMonNormPut = request.TenMon.Trim();
-            var duplicateNamePut = await _service.Query<MonAn>()
-                .AnyAsync(m => m.MaMon != id && m.TenMon.Trim().ToLower() == tenMonNormPut.ToLower());
+            var duplicateNamePut = await _monAn.TrungTenKhacAsync(id, tenMonNormPut);
             if (duplicateNamePut)
             {
                 return KetQua.BadRequest("món đã có, vui lòng nhập tên mới");
@@ -283,7 +276,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 }
             }
 
-            using var transaction = await _service.BeginTransactionAsync();
+            using var transaction = await _uow.BatDauGiaoDichAsync();
             try
             {
                 // 1. Cập nhật thông tin cơ bản món ăn
@@ -312,28 +305,28 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (request.DinhLuong != null && request.DinhLuong.Any())
                 {
                     // Xóa các dòng định lượng cũ
-                    _service.RemoveRange(monAn.DinhLuong);
-                    await _service.SaveChangesAsync();
+                    _monAn.XoaDinhLuong(monAn.DinhLuong);
+                    await _uow.LuuAsync();
 
                     // Thêm lại các dòng định lượng mới
                     foreach (var item in request.DinhLuong)
                     {
-                        var maDl = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaDinhLuongAsync(_service);
-                        _service.Add(new DinhLuong
+                        var maDl = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaDinhLuongAsync(_maChungTu);
+                        _monAn.ThemDinhLuong(new DinhLuong
                         {
                             MaDinhLuong = maDl,
                             MaMon = id,
                             MaNguyenLieu = item.MaNguyenLieu.Trim(),
                             SoLuongCan = item.SoLuongCan
                         });
-                        await _service.SaveChangesAsync();
+                        await _uow.LuuAsync();
                     }
                 }
 
                 // 3. Đồng bộ câu "Món yêu thích": đổi tên đáp án theo tên món; món bán lại mà chưa có đáp án thì thêm
-                await RestaurantCRM.BusinessLogic.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_service, monAn);
+                await RestaurantCRM.BusinessLogic.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_khaoSat, monAn);
 
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 await transaction.CommitAsync();
 
                 return KetQua.Ok(new ThongBaoKetQua { Message = "Cập nhật món ăn và định lượng thành công." });
@@ -348,28 +341,21 @@ namespace RestaurantCRM.BusinessLogic.Services
         // DELETE: api/AdminMonAn/{id} - Xóa món ăn (kiểm tra ràng buộc đơn hàng/đánh giá/khuyến mãi)
         public async Task<KetQua<ThongBaoKetQua>> XoaAsync(string id)
         {
-            var monAn = await _service.Query<MonAn>()
-                .Include(m => m.ChiTietHoaDon)
-                .Include(m => m.DanhGia)
-                .Include(m => m.KmTheoSp)
-                .Include(m => m.DinhLuong)
-                .Include(m => m.TuyChonCauHoi)
-                    .ThenInclude(t => t.CauTraLoi)
-                .FirstOrDefaultAsync(m => m.MaMon == id);
+            var monAn = await _monAn.LayKemLichSuAsync(id);
 
             if (monAn == null)
             {
                 return KetQua.NotFound("Không tìm thấy món ăn để xóa.");
             }
 
-            using var transaction = await _service.BeginTransactionAsync();
+            using var transaction = await _uow.BatDauGiaoDichAsync();
             try
             {
                 // Đáp án "Món yêu thích" tự tạo khi khách ♥ mà chưa ai chọn (khách đã bỏ ♥): dọn trước, không tính là lịch sử
                 var dapAnKhongDung = monAn.TuyChonCauHoi.Where(t => !t.CauTraLoi.Any()).ToList();
                 if (dapAnKhongDung.Any())
                 {
-                    _service.RemoveRange(dapAnKhongDung);
+                    _khaoSat.XoaTuyChon(dapAnKhongDung);
                 }
 
                 // Đáp án "Món yêu thích" đã có khách chọn (FK TUY_CHON_CAU_HOI.maMon) vẫn là dữ liệu lịch sử
@@ -379,15 +365,15 @@ namespace RestaurantCRM.BusinessLogic.Services
                 {
                     if (monAn.TrangThai == "Discontinued")
                     {
-                        await _service.SaveChangesAsync();
+                        await _uow.LuuAsync();
                         await transaction.CommitAsync();
                         return KetQua.BadRequest("Món ăn này đã ở trạng thái 'Ngừng kinh doanh' và có dữ liệu lịch sử liên quan (hóa đơn bán/đánh giá/món yêu thích của khách). Hệ thống bảo lưu toàn bộ dữ liệu lịch sử và không xóa khỏi cơ sở dữ liệu.");
                     }
 
                     // Tự động chuyển sang trạng thái Ngừng kinh doanh
                     monAn.TrangThai = "Discontinued";
-                    _service.Update(monAn);
-                    await _service.SaveChangesAsync();
+                    _monAn.GhiDe(monAn);
+                    await _uow.LuuAsync();
                     await transaction.CommitAsync();
 
                     return KetQua.Ok(new ThongBaoKetQua { Message = "Món ăn đã phát sinh dữ liệu lịch sử (hóa đơn bán hàng/đánh giá/món yêu thích của khách). Hệ thống đã tự động chuyển món sang trạng thái 'Ngừng kinh doanh' để bảo toàn dữ liệu." });
@@ -396,10 +382,10 @@ namespace RestaurantCRM.BusinessLogic.Services
                 // Nếu chưa từng phát sinh dữ liệu: xóa định lượng và xóa vĩnh viễn món ăn
                 if (monAn.DinhLuong.Any())
                 {
-                    _service.RemoveRange(monAn.DinhLuong);
+                    _monAn.XoaDinhLuong(monAn.DinhLuong);
                 }
-                _service.Remove(monAn);
-                await _service.SaveChangesAsync();
+                _monAn.Xoa(monAn);
+                await _uow.LuuAsync();
                 await transaction.CommitAsync();
 
                 return KetQua.Ok(new ThongBaoKetQua { Message = "Đã xóa vĩnh viễn món ăn khỏi hệ thống." });
@@ -442,10 +428,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             var dsMaNl = dinhLuong.Select(d => d.MaNguyenLieu.Trim()).ToList();
-            var dsNl = await _service.Query<NguyenLieu>().AsNoTracking()
-                .Where(nl => dsMaNl.Contains(nl.MaNguyenLieu))
-                .Select(nl => new { nl.MaNguyenLieu, nl.TenNguyenLieu, nl.TrangThai })
-                .ToListAsync();
+            var dsNl = await _monAn.LayNguyenLieuTheoMaAsync(dsMaNl);
 
             foreach (var ma in dsMaNl)
             {
@@ -475,11 +458,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 .Select(g => new { MaNguyenLieu = g.Key, SoLuongCan = g.Sum(x => x.SoLuongCan) })
                 .ToList();
 
-            var otherDishes = await _service.Query<MonAn>()
-                .Where(m => boQuaMaMon == null || m.MaMon != boQuaMaMon)
-                .Include(m => m.DinhLuong)
-                .AsNoTracking()
-                .ToListAsync();
+            var otherDishes = await _monAn.LayMonKhacKemDinhLuongAsync(boQuaMaMon);
 
             return otherDishes.Any(m =>
             {

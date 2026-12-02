@@ -1,9 +1,9 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Helpers;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -26,25 +26,27 @@ namespace RestaurantCRM.BusinessLogic.Services
     /// <summary>Phần nghiệp vụ endpoint (instance) của SoThichService; các hàm tiện ích static giữ nguyên ở SoThichService.cs.</summary>
     public partial class SoThichService
     {
-        private readonly IRestaurantService _service;
+        private readonly IKhaoSatRepository _khaoSat;
+        private readonly IKhachHangRepository _khachHang;
+        private readonly IUnitOfWork _uow;
 
-        public SoThichService(IRestaurantService service)
+        public SoThichService(IKhaoSatRepository khaoSat, IKhachHangRepository khachHang, IUnitOfWork uow)
         {
-            _service = service;
+            _khaoSat = khaoSat;
+            _khachHang = khachHang;
+            _uow = uow;
         }
 
         // GET: api/KhaoSat/SoThich?maKhachHang= - Danh mục sở thích + lựa chọn hiện tại của khách
         public async Task<object> HoSoAsync(string? maKhachHang)
         {
-            var bo = await SoThichService.LayBoSoThichAsync(_service);
+            var bo = await SoThichService.LayBoSoThichAsync(_khaoSat);
             if (bo == null) return new SoThichChuaCoHoSoDto { CoHoSo = false };
 
             PhieuTraLoi? phieu = null;
             if (!string.IsNullOrWhiteSpace(maKhachHang))
             {
-                phieu = await _service.Query<PhieuTraLoi>()
-                    .Include(p => p.CauTraLoi)
-                    .FirstOrDefaultAsync(p => p.MaKhaoSat == bo.MaKhaoSat && p.MaKhachHang == maKhachHang);
+                phieu = await _khaoSat.LayPhieuKemCauTraLoiAsync(bo, maKhachHang);
             }
             var cauTraLois = phieu?.CauTraLoi.ToList() ?? new List<CauTraLoi>();
             var daChon = cauTraLois.Where(c => c.MaTuyChon != null).Select(c => c.MaTuyChon!).ToHashSet();
@@ -88,18 +90,13 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/KhaoSat/SoThich/MonYeuThich?maKhachHang= - Các món khách đang ♥ (để tô nút ♥ trên trang món)
         public async Task<MonYeuThichDto> MonYeuThichAsync(string? maKhachHang)
         {
-            var bo = await SoThichService.LayBoSoThichAsync(_service);
+            var bo = await SoThichService.LayBoSoThichAsync(_khaoSat);
             var cauMon = bo == null ? null : SoThichService.TimCauMonYeuThich(bo);
             if (cauMon == null) return new MonYeuThichDto { CoMonYeuThich = false, MaMons = new List<string>() };
 
             var maMons = string.IsNullOrWhiteSpace(maKhachHang)
                 ? new List<string>()
-                : await _service.Query<CauTraLoi>()
-                    .Where(c => c.MaCauHoi == cauMon.MaCauHoi && c.MaTuyChonNavigation != null && c.MaTuyChonNavigation.MaMon != null
-                                && c.MaPhieuTraLoiNavigation != null && c.MaPhieuTraLoiNavigation.MaKhachHang == maKhachHang)
-                    .Select(c => c.MaTuyChonNavigation!.MaMon!)
-                    .Distinct()
-                    .ToListAsync();
+                : await _khaoSat.LayMaMonYeuThichAsync(cauMon, maKhachHang);
             return new MonYeuThichDto { CoMonYeuThich = true, MaMons = maMons };
         }
 
@@ -109,15 +106,13 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (request == null || string.IsNullOrWhiteSpace(request.MaKhachHang))
                 return KetQua.BadRequest("Thiếu mã khách hàng.");
             var maKhachHang = request.MaKhachHang.Trim();
-            var loiKhach = await KhachHangValidator.KiemTraHoatDongAsync(_service, maKhachHang);
+            var loiKhach = await KhachHangValidator.KiemTraHoatDongAsync(_khachHang, maKhachHang);
             if (loiKhach != null) return KetQua.BadRequest(loiKhach);
 
-            var bo = await SoThichService.LayBoSoThichAsync(_service);
+            var bo = await SoThichService.LayBoSoThichAsync(_khaoSat);
             if (bo == null) return KetQua.BadRequest("Nhà hàng chưa mở hồ sơ sở thích.");
 
-            var phieu = await _service.Query<PhieuTraLoi>()
-                .Include(p => p.CauTraLoi)
-                .FirstOrDefaultAsync(p => p.MaKhaoSat == bo.MaKhaoSat && p.MaKhachHang == maKhachHang);
+            var phieu = await _khaoSat.LayPhieuKemCauTraLoiAsync(bo, maKhachHang);
             var daChonTruoc = phieu?.CauTraLoi.Where(c => c.MaTuyChon != null).Select(c => c.MaTuyChon!).ToHashSet() ?? new HashSet<string>();
 
             // Kiểm tra toàn bộ trước khi ghi (R9). Mọi câu đều không bắt buộc (R7).
@@ -170,16 +165,16 @@ namespace RestaurantCRM.BusinessLogic.Services
             // Ghi đè trên chính phiếu của khách, trong 1 transaction (R8)
             try
             {
-                using var transaction = await _service.BeginTransactionAsync();
+                using var transaction = await _uow.BatDauGiaoDichAsync();
                 if (phieu != null)
                 {
-                    _service.RemoveRange(phieu.CauTraLoi.ToList());
+                    _khaoSat.XoaCauTraLoi(phieu.CauTraLoi.ToList());
                     if (dong.Count == 0)
-                        _service.Remove(phieu);   // không còn gì: quay về "chưa khai báo"
+                        _khaoSat.XoaPhieu(phieu);   // không còn gì: quay về "chưa khai báo"
                     else
                         phieu.NgayTraLoi = DateTime.Now;
                     // Lưu phần xóa trước để không vướng UNIQUE (maPhieuTraLoi, maTuyChon) khi thêm lại cùng đáp án
-                    await _service.SaveChangesAsync();
+                    await _uow.LuuAsync();
                 }
 
                 if (dong.Count > 0)
@@ -193,11 +188,11 @@ namespace RestaurantCRM.BusinessLogic.Services
                             MaKhachHang = maKhachHang,
                             NgayTraLoi = DateTime.Now
                         };
-                        _service.Add(phieu);
+                        _khaoSat.ThemPhieu(phieu);
                     }
                     foreach (var (maCauHoi, maTuyChon, noiDung) in dong)
                     {
-                        _service.Add(new CauTraLoi
+                        _khaoSat.ThemCauTraLoi(new CauTraLoi
                         {
                             MaCauTraLoi = SoThichService.MaCauTraLoiMoi(),
                             MaPhieuTraLoi = phieu.MaPhieuTraLoi,
@@ -206,11 +201,11 @@ namespace RestaurantCRM.BusinessLogic.Services
                             NoiDungTuDien = noiDung
                         });
                     }
-                    await _service.SaveChangesAsync();
+                    await _uow.LuuAsync();
                 }
                 await transaction.CommitAsync();
             }
-            catch (DbUpdateException ex) when (DbErrorHelper.IsUniqueViolation(ex))
+            catch (TrungKhoaException)
             {
                 return KetQua.BadRequest("Hồ sơ sở thích vừa được cập nhật ở nơi khác, vui lòng tải lại trang và thử lại.");
             }
@@ -229,21 +224,19 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (request == null || string.IsNullOrWhiteSpace(request.MaKhachHang))
                 return KetQua.BadRequest("Thiếu mã khách hàng.");
             var maKhachHang = request.MaKhachHang.Trim();
-            var loiKhach = await KhachHangValidator.KiemTraHoatDongAsync(_service, maKhachHang);
+            var loiKhach = await KhachHangValidator.KiemTraHoatDongAsync(_khachHang, maKhachHang);
             if (loiKhach != null) return KetQua.BadRequest(loiKhach);
 
-            var bo = await SoThichService.LayBoSoThichAsync(_service);
+            var bo = await SoThichService.LayBoSoThichAsync(_khaoSat);
             var cauMon = bo == null ? null : SoThichService.TimCauMonYeuThich(bo);
             if (bo == null || cauMon == null)
                 return KetQua.BadRequest("Nhà hàng chưa mở mục \"Món yêu thích\".");
 
-            var mon = await _service.Query<MonAn>().FirstOrDefaultAsync(m => m.MaMon == maMon);
+            var mon = await _khaoSat.LayMonAsync(maMon);
             if (mon == null) return KetQua.NotFound("Không tìm thấy món ăn.");
 
             var tuyChon = cauMon.TuyChonCauHoi.FirstOrDefault(t => t.MaMon == maMon);
-            var phieu = await _service.Query<PhieuTraLoi>()
-                .Include(p => p.CauTraLoi)
-                .FirstOrDefaultAsync(p => p.MaKhaoSat == bo.MaKhaoSat && p.MaKhachHang == maKhachHang);
+            var phieu = await _khaoSat.LayPhieuKemCauTraLoiAsync(bo, maKhachHang);
             var dongHienCo = tuyChon == null ? null : phieu?.CauTraLoi.FirstOrDefault(c => c.MaTuyChon == tuyChon.MaTuyChon);
 
             if (request.YeuThich)
@@ -257,7 +250,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                 // Chưa có đáp án cho món này: tự tạo trong câu "Món yêu thích"
                 if (tuyChon == null)
-                    tuyChon = await SoThichService.TaoDapAnMonAsync(_service, cauMon, mon);
+                    tuyChon = await SoThichService.TaoDapAnMonAsync(_khaoSat, cauMon, mon);
                 if (phieu == null)
                 {
                     phieu = new PhieuTraLoi
@@ -266,10 +259,10 @@ namespace RestaurantCRM.BusinessLogic.Services
                         MaKhaoSat = bo.MaKhaoSat,
                         MaKhachHang = maKhachHang
                     };
-                    _service.Add(phieu);
+                    _khaoSat.ThemPhieu(phieu);
                 }
                 phieu.NgayTraLoi = DateTime.Now;
-                _service.Add(new CauTraLoi
+                _khaoSat.ThemCauTraLoi(new CauTraLoi
                 {
                     MaCauTraLoi = SoThichService.MaCauTraLoiMoi(),
                     MaPhieuTraLoi = phieu.MaPhieuTraLoi,
@@ -280,19 +273,19 @@ namespace RestaurantCRM.BusinessLogic.Services
             else
             {
                 if (dongHienCo == null || phieu == null) return KetQua.Ok(new MonYeuThichKetQua { YeuThich = false, Message = "Món không có trong danh sách yêu thích." });
-                _service.Remove(dongHienCo);
+                _khaoSat.XoaCauTraLoi(dongHienCo);
                 // Phiếu rỗng thì xóa luôn: khách quay về "chưa khai báo" (R8)
                 if (phieu.CauTraLoi.Count == 1)
-                    _service.Remove(phieu);
+                    _khaoSat.XoaPhieu(phieu);
                 else
                     phieu.NgayTraLoi = DateTime.Now;
             }
 
             try
             {
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
             }
-            catch (DbUpdateException ex) when (DbErrorHelper.IsUniqueViolation(ex))
+            catch (TrungKhoaException)
             {
                 return KetQua.BadRequest("Thao tác vừa được thực hiện ở nơi khác, vui lòng tải lại trang và thử lại.");
             }

@@ -497,3 +497,27 @@ Kiểm chứng:
 - Build DataAccess / BusinessLogic / API / Web: 0 lỗi, warning giữ nguyên (21 / 21 / 21 / 0).
 - App build bằng MSBuild: 0 lỗi, 2 × CS1998 như cũ.
 - HTML của 7 trang Web (`/`, `/Menu`, `/Menu/ChiTiet/MA002`, `/GioHang`, `/TaiKhoan/DangNhap`, và `/DonHang`, `/PhanHoi` khi đã đăng nhập khách mẫu) giống hệt trước/sau, chỉ khác giá trị `__RequestVerificationToken`.
+
+## 10. Tách truy cập dữ liệu khỏi BusinessLogic (repository theo nghiệp vụ, Unit of Work)
+
+Trước đây `IRepository` trả `IQueryable<T>` nên toàn bộ truy vấn EF (`Include`, `ToListAsync`, `ExecuteUpdateAsync`…) nằm trong BusinessLogic; `IRestaurantService` chỉ chuyển tiếp 1-1. Nay:
+
+- **BusinessLogic** không còn tham chiếu EF Core / SqlClient / Configuration (csproj chỉ còn BCrypt + DI/Logging Abstractions). Không còn `IQueryable`, `Expression<>`, `Query<T>()`.
+- **Abstractions/**: `IUnitOfWork` (`LuuAsync`, `BatDauGiaoDichAsync`, `LaLoiLuuDuLieu`), `IAppTransaction`, `ISaoLuuCsdl`, `Repositories/`: `IMaChungTuRepository`, `ILoaiMonRepository`, `INhaCungCapRepository`, `INguyenLieuRepository`, `INhanVienRepository`, `IVaiTroRepository`, `IKhachHangRepository`, `IKhaoSatRepository`, `IMonAnRepository`, `IDanhGiaRepository`, `IKhoRepository`, `IPhieuNhapRepository`, `IKhuyenMaiRepository`, `IHoaDonRepository`, `IThongKeRepository`. Phương thức đặt tên theo nghiệp vụ, trả entity / List / DTO đã đọc xong.
+- **DataAccess**: `EfUnitOfWork`, `Repositories/<Module>Repository`, `SqlServerSaoLuuCsdl` (SqlConnection, BACKUP/RESTORE, file .bak/.txt), `Helpers/DbErrorHelper`, `KhaoSatQueryExtensions`. Đăng ký trong `AddDataAccess`. Các repository dùng chung DbContext Scoped nên vẫn chung giao dịch.
+- **Khóa dòng** chuyển xuống DAL: `IKhoRepository.KhoaVaDocTonAsync` / `CapNhatTonAsync`, `IHoaDonRepository.KhoaVaDocTrangThaiAsync`, `IKhuyenMaiRepository.KhoaQuyKmSpAsync` / `KhoaQuyKmLoaiAsync` / `KhoaVoucherDonAsync`. Thứ tự mã tăng dần, kiểm tra đủ tồn, tồn không âm, giá vốn bình quân vẫn ở BLL.
+- **Lỗi CSDL**: `LuuAsync` dịch vi phạm khóa chính/UNIQUE → `TrungKhoaException`, xung đột cập nhật → `XungDotCapNhatException` (cùng lớp gốc `LoiLuuDuLieuException`, InnerException là lỗi gốc). Lỗi CSDL khác giữ nguyên kiểu như trước. Chỗ trước viết `throw;` sau khi bắt lỗi nay gọi `NemLaiLoiGoc()` để ném lại đúng lỗi gốc.
+- Xóa `IRestaurantService`, `RestaurantService`, `IRepository`, `EfRepository` và dòng đăng ký trong `API/Program.cs`. `CodeGenerator` nhận `IMaChungTuRepository`, thuật toán và bộ đếm static giữ nguyên.
+- `Microsoft.Data.SqlClient` 5.1.9 (bản vá GHSA-98g6-xh36-x2p7) chuyển sang DataAccess.csproj để vẫn ghi đè bản 5.1.1 kéo theo từ EF Core.
+
+Quy ước khi chuyển truy vấn (để câu SQL không đổi):
+- Biểu thức LINQ chép nguyên văn (thứ tự `Include/Where/OrderBy/Select`, chỗ có/không `AsNoTracking`), mỗi lần gọi CSDL cũ là đúng 1 lần gọi trong DAL, cùng thứ tự.
+- EF đặt tên tham số SQL theo biến lambda bắt được (`@__id_0`, `@__request_MaMon_0`, `@__Format_0`, `@__8__locals1_tonGhi`…), nên tham số phương thức repository giữ đúng tên biến cũ; chỗ lambda đọc `request.X` thì truyền nguyên `request`.
+- Projection anonymous type: hoặc đổi sang record cùng tên/thứ tự thuộc tính (`DTOs/DuLieu/`), hoặc giữ anonymous trong DAL rồi đổi sang record/tuple sau khi đọc.
+
+Chỗ lệch nhẹ so với thiết kế ban đầu:
+- `IThongKeRepository` trả `List<HoaDon>` / `List<MonAn>` cho các báo cáo cần tính trong bộ nhớ (giá vốn, quý, phân bổ voucher là nghiệp vụ, giữ ở BLL); các truy vấn chiếu thẳng thì trả record.
+- `IUnitOfWork` có thêm `LaLoiLuuDuLieu(Exception)` vì `NguyenLieuService` bắt mọi lỗi lưu (không chỉ trùng khóa) mà BLL không còn biết kiểu `DbUpdateException`.
+- Lỗi trùng khóa / xung đột cập nhật không ai bắt (trả 500) nay mang kiểu `TrungKhoaException` / `XungDotCapNhatException` trên trang lỗi Development; status code và Production không đổi.
+
+Kiểm chứng: bộ kịch bản API (24 luồng, gồm đọc mọi endpoint GET và sao lưu/tải/phục hồi/xóa trên CSDL thử) ghi trên bản trước refactor rồi chạy lại trên bản mới: 24/24 khớp hoàn toàn status, JSON, thay đổi dữ liệu mọi bảng và nguyên văn 1043 câu SQL. Build 0 lỗi, tổng số warning không đổi (21, cùng các cảnh báo nullable, nay nằm một phần ở DataAccess). API chạy với CSDL thật, gọi GET mọi controller đều 200, không lỗi DI.

@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -42,11 +42,13 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class AdminKhuyenMaiService : IAdminKhuyenMaiService
     {
-        private readonly IRestaurantService _service;
+        private readonly IKhuyenMaiRepository _khuyenMai;
+        private readonly IUnitOfWork _uow;
 
-        public AdminKhuyenMaiService(IRestaurantService service)
+        public AdminKhuyenMaiService(IKhuyenMaiRepository khuyenMai, IUnitOfWork uow)
         {
-            _service = service;
+            _khuyenMai = khuyenMai;
+            _uow = uow;
         }
 
         // ==============================================================
@@ -57,24 +59,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             var today = DateOnly.FromDateTime(DateTime.Now);
 
-            var list = await _service.Query<ChuongTrinhKhuyenMai>()
-                .Include(k => k.KmTheoDonHang)
-                .Include(k => k.KmTheoLoai)
-                .Include(k => k.KmTheoSp)
-                .OrderByDescending(k => k.NgayBatDau)
-                .Select(k => new ChuongTrinhKhuyenMaiDto
-                {
-                    MaChuongTrinh = k.MaChuongTrinh,
-                    TenChuongTrinh = k.TenChuongTrinh,
-                    NgayBatDau = k.NgayBatDau,
-                    NgayKetThuc = k.NgayKetThuc,
-                    TrangThai = (k.NgayKetThuc != null && today > k.NgayKetThuc) ? "Đã kết thúc" :
-                                (k.NgayBatDau != null && today < k.NgayBatDau) ? "Chưa diễn ra" : "Đang áp dụng",
-                    SoLuongVoucher = k.KmTheoDonHang.Count 
-                                   + k.KmTheoLoai.Count(l => !string.IsNullOrEmpty(l.MaVoucher)) 
-                                   + k.KmTheoSp.Count(s => !string.IsNullOrEmpty(s.MaVoucher))
-                })
-                .ToListAsync();
+            var list = await _khuyenMai.DanhSachChuongTrinhAsync(today);
 
             return list;
         }
@@ -99,15 +84,15 @@ namespace RestaurantCRM.BusinessLogic.Services
                 NgayKetThuc = request.NgayKetThuc
             };
 
-            _service.Add(ct);
-            await _service.SaveChangesAsync();
+            _khuyenMai.ThemChuongTrinh(ct);
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new DuLieuKetQua<ChuongTrinhKhuyenMai> { Message = "Tạo chương trình khuyến mãi thành công.", Data = ct });
         }
 
         public async Task<KetQua<DuLieuKetQua<ChuongTrinhKhuyenMai>>> CapNhatChuongTrinhAsync(string id, ChuongTrinhUpdateRequest request)
         {
-            var ct = await _service.FindAsync<ChuongTrinhKhuyenMai>(id);
+            var ct = await _khuyenMai.TimChuongTrinhAsync(id);
             if (ct == null) return KetQua.NotFound("Không tìm thấy chương trình khuyến mãi.");
 
             if (string.IsNullOrWhiteSpace(request.TenChuongTrinh))
@@ -124,17 +109,13 @@ namespace RestaurantCRM.BusinessLogic.Services
             ct.NgayBatDau = request.NgayBatDau;
             ct.NgayKetThuc = request.NgayKetThuc;
 
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
             return KetQua.Ok(new DuLieuKetQua<ChuongTrinhKhuyenMai> { Message = "Cập nhật chương trình thành công.", Data = ct });
         }
 
         public async Task<KetQua<XoaMemKetQua>> XoaChuongTrinhAsync(string id)
         {
-            var ct = await _service.Query<ChuongTrinhKhuyenMai>()
-                .Include(k => k.KmTheoDonHang).ThenInclude(v => v.HoaDon)
-                .Include(k => k.KmTheoLoai).ThenInclude(l => l.ChiTietHoaDon)
-                .Include(k => k.KmTheoSp).ThenInclude(sp => sp.ChiTietHoaDon)
-                .FirstOrDefaultAsync(k => k.MaChuongTrinh == id);
+            var ct = await _khuyenMai.LayChuongTrinhKemVoucherAsync(id);
 
             if (ct == null) return KetQua.NotFound("Không tìm thấy chương trình.");
 
@@ -158,7 +139,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     ct.TenChuongTrinh = tenMoi.Length > 150 ? tenMoi.Substring(0, 150) : tenMoi;
                 }
 
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 return KetQua.Ok(new XoaMemKetQua
                 {
                     Message = "Chương trình đã từng phát sinh hóa đơn. Hệ thống đã tự động ĐÓNG (kết thúc hiệu lực) chương trình để bảo toàn lịch sử thanh toán.",
@@ -166,12 +147,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                 });
             }
 
-            if (ct.KmTheoSp.Any()) _service.RemoveRange(ct.KmTheoSp);
-            if (ct.KmTheoLoai.Any()) _service.RemoveRange(ct.KmTheoLoai);
-            if (ct.KmTheoDonHang.Any()) _service.RemoveRange(ct.KmTheoDonHang);
+            if (ct.KmTheoSp.Any()) _khuyenMai.XoaKmSp(ct.KmTheoSp);
+            if (ct.KmTheoLoai.Any()) _khuyenMai.XoaKmLoai(ct.KmTheoLoai);
+            if (ct.KmTheoDonHang.Any()) _khuyenMai.XoaKmDon(ct.KmTheoDonHang);
 
-            _service.Remove(ct);
-            await _service.SaveChangesAsync();
+            _khuyenMai.XoaChuongTrinh(ct);
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new XoaMemKetQua { Message = "Đã xóa chương trình thành công.", SoftDeleted = false });
         }
@@ -185,28 +166,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             var today = DateOnly.FromDateTime(DateTime.Now);
 
             // 1. Voucher toàn đơn (KM_THEO_DON_HANG)
-            var rawDon = await _service.Query<KmTheoDonHang>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .Include(v => v.HoaDon)
-                .OrderByDescending(v => v.MaKMDonHang)
-                .Select(v => new
-                {
-                    MaKmvoucher = v.MaKMDonHang,
-                    v.MaVoucher,
-                    v.MaChuongTrinh,
-                    TenChuongTrinh = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.TenChuongTrinh : "",
-                    NgayBatDau = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayBatDau : null,
-                    NgayKetThuc = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayKetThuc : null,
-                    SoLuongDaDung = v.HoaDon.Count(h => h.TrangThai != "Cancelled"),
-                    SoLuongToiDa = v.SoLuongToiThieu,
-                    IsDeleted = v.MaVoucher != null && v.MaVoucher.StartsWith("[DA_HUY]_"),
-                    v.PhanTramGiam,
-                    v.TienGiam,
-                    v.GiaTriDonToiThieu,
-                    v.GiamToiDa,
-                    v.SoLuongToiThieu
-                })
-                .ToListAsync();
+            var rawDon = await _khuyenMai.VoucherDonQuanTriAsync();
 
             var vDon = rawDon.Select(v => new VoucherQuanTriDto
             {
@@ -236,31 +196,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             });
 
             // 2. Voucher theo loại món (KM_THEO_LOAI)
-            var rawLoai = await _service.Query<KmTheoLoai>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .Include(v => v.MaLoaiMonNavigation)
-                .Include(v => v.ChiTietHoaDon)
-                .OrderByDescending(v => v.MaKMLoai)
-                .Select(v => new
-                {
-                    MaKmvoucher = v.MaKMLoai,
-                    v.MaVoucher,
-                    v.MaChuongTrinh,
-                    TenChuongTrinh = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.TenChuongTrinh : "",
-                    NgayBatDau = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayBatDau : null,
-                    NgayKetThuc = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayKetThuc : null,
-                    SoLuongDaDung = v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0),
-                    SoLuongToiDa = v.SoLuongToiThieu,
-                    IsDeleted = v.MaVoucher != null && v.MaVoucher.StartsWith("[DA_HUY]_"),
-                    v.PhanTramGiam,
-                    v.TienGiam,
-                    v.GiaTriDonToiThieu,
-                    v.GiamToiDa,
-                    v.MaLoaiMon,
-                    TenLoaiMon = v.MaLoaiMonNavigation != null ? v.MaLoaiMonNavigation.TenLoaiMon : null,
-                    v.SoLuongToiThieu
-                })
-                .ToListAsync();
+            var rawLoai = await _khuyenMai.VoucherLoaiQuanTriAsync();
 
             var vLoai = rawLoai.Select(v => new VoucherQuanTriDto
             {
@@ -292,31 +228,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             });
 
             // 3. Voucher theo món ăn (KM_THEO_SP có MaVoucher)
-            var rawMon = await _service.Query<KmTheoSp>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .Include(v => v.MaMonNavigation)
-                .Include(v => v.ChiTietHoaDon)
-                .Where(v => !string.IsNullOrEmpty(v.MaVoucher))
-                .OrderByDescending(v => v.MaKmsp)
-                .Select(v => new
-                {
-                    MaKmvoucher = v.MaKmsp,
-                    v.MaVoucher,
-                    v.MaChuongTrinh,
-                    TenChuongTrinh = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.TenChuongTrinh : "",
-                    NgayBatDau = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayBatDau : null,
-                    NgayKetThuc = v.MaChuongTrinhNavigation != null ? v.MaChuongTrinhNavigation.NgayKetThuc : null,
-                    SoLuongDaDung = v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0),
-                    SoLuongToiDa = v.SoLuongToiThieu,
-                    IsDeleted = v.MaVoucher != null && v.MaVoucher.StartsWith("[DA_HUY]_"),
-                    v.PhanTramGiam,
-                    v.TienGiam,
-                    v.GiamToiDa,
-                    v.MaMon,
-                    TenMon = v.MaMonNavigation != null ? v.MaMonNavigation.TenMon : null,
-                    v.SoLuongToiThieu
-                })
-                .ToListAsync();
+            var rawMon = await _khuyenMai.VoucherMonQuanTriAsync();
 
             var vMon = rawMon.Select(v => new VoucherQuanTriDto
             {
@@ -357,13 +269,13 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (string.IsNullOrWhiteSpace(req.MaVoucher))
                 return KetQua.BadRequest("Vui lòng nhập mã Voucher.");
 
-            var ct = await _service.FindAsync<ChuongTrinhKhuyenMai>(req.MaChuongTrinh);
+            var ct = await _khuyenMai.TimChuongTrinhAsync(req.MaChuongTrinh);
             if (ct == null) return KetQua.NotFound("Chương trình khuyến mãi không tồn tại.");
 
             var maVoucherUpper = req.MaVoucher.Trim().ToUpper();
-            var existsDon = await _service.Query<KmTheoDonHang>().AnyAsync(v => v.MaVoucher == maVoucherUpper);
-            var existsLoai = await _service.Query<KmTheoLoai>().AnyAsync(v => v.MaVoucher == maVoucherUpper);
-            var existsSp = await _service.Query<KmTheoSp>().AnyAsync(v => v.MaVoucher == maVoucherUpper);
+            var existsDon = await _khuyenMai.CoVoucherDonMaAsync(maVoucherUpper);
+            var existsLoai = await _khuyenMai.CoVoucherLoaiMaAsync(maVoucherUpper);
+            var existsSp = await _khuyenMai.CoVoucherSpMaAsync(maVoucherUpper);
 
             if (existsDon || existsLoai || existsSp)
                 return KetQua.BadRequest($"Mã voucher '{maVoucherUpper}' đã tồn tại trong hệ thống. Vui lòng đặt mã khác.");
@@ -398,10 +310,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             if (phamVi == "THEO_MON")
             {
-                var monCheck = await _service.Query<MonAn>()
-                    .Include(m => m.DinhLuong)
-                        .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                    .FirstOrDefaultAsync(m => m.MaMon == req.MaMon);
+                var monCheck = await _khuyenMai.LayMonKemDinhLuongAsync(req);
 
                 if (monCheck != null && monCheck.DonGia.HasValue)
                 {
@@ -429,8 +338,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                     SoLuongToiThieu = req.SoLuongToiThieu.Value
                 };
 
-                _service.Add(voucherSp);
-                await _service.SaveChangesAsync();
+                _khuyenMai.ThemKmSp(voucherSp);
+                await _uow.LuuAsync();
                 return KetQua.Ok<object>(new DuLieuKetQua<KmTheoSp> { Message = "Tạo voucher theo món ăn thành công.", Data = voucherSp });
             }
             else if (phamVi == "THEO_LOAI")
@@ -448,8 +357,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                     SoLuongToiThieu = req.SoLuongToiThieu.Value
                 };
 
-                _service.Add(voucherLoai);
-                await _service.SaveChangesAsync();
+                _khuyenMai.ThemKmLoai(voucherLoai);
+                await _uow.LuuAsync();
                 return KetQua.Ok<object>(new DuLieuKetQua<KmTheoLoai> { Message = "Tạo voucher theo nhóm món thành công.", Data = voucherLoai });
             }
             else
@@ -466,8 +375,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                     SoLuongToiThieu = req.SoLuongToiThieu.Value
                 };
 
-                _service.Add(voucherDon);
-                await _service.SaveChangesAsync();
+                _khuyenMai.ThemKmDon(voucherDon);
+                await _uow.LuuAsync();
                 return KetQua.Ok<object>(new DuLieuKetQua<KmTheoDonHang> { Message = "Tạo voucher toàn đơn thành công.", Data = voucherDon });
             }
         }
@@ -492,7 +401,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             var maUpper = !string.IsNullOrWhiteSpace(req.MaVoucher) ? req.MaVoucher.Trim().ToUpper() : null;
 
             // 1. Kiểm tra KM_THEO_DON_HANG
-            var vDon = await _service.Query<KmTheoDonHang>().FirstOrDefaultAsync(v => v.MaKMDonHang == id || v.MaVoucher == id);
+            var vDon = await _khuyenMai.LayKmDonTheoIdAsync(id);
             if (vDon != null)
             {
                 if (!req.GiaTriDonToiThieu.HasValue || req.GiaTriDonToiThieu.Value <= 0)
@@ -500,16 +409,16 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                 if (maUpper != null && maUpper != vDon.MaVoucher)
                 {
-                    var exists = await _service.Query<KmTheoDonHang>().AnyAsync(v => v.MaVoucher == maUpper && v.MaKMDonHang != vDon.MaKMDonHang)
-                              || await _service.Query<KmTheoLoai>().AnyAsync(v => v.MaVoucher == maUpper)
-                              || await _service.Query<KmTheoSp>().AnyAsync(v => v.MaVoucher == maUpper);
+                    var exists = await _khuyenMai.CoVoucherDonMaKhacAsync(maUpper, vDon)
+                              || await _khuyenMai.CoVoucherLoaiMaUpperAsync(maUpper)
+                              || await _khuyenMai.CoVoucherSpMaUpperAsync(maUpper);
                     if (exists) return KetQua.BadRequest($"Mã voucher '{maUpper}' đã được sử dụng. Vui lòng chọn mã khác.");
                     vDon.MaVoucher = maUpper;
                 }
 
                 if (!string.IsNullOrWhiteSpace(req.MaChuongTrinh))
                 {
-                    var ct = await _service.FindAsync<ChuongTrinhKhuyenMai>(req.MaChuongTrinh);
+                    var ct = await _khuyenMai.TimChuongTrinhAsync(req.MaChuongTrinh);
                     if (ct != null) vDon.MaChuongTrinh = req.MaChuongTrinh;
                 }
 
@@ -519,12 +428,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                 vDon.GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null;
                 vDon.SoLuongToiThieu = req.SoLuongToiThieu.Value;
 
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 return KetQua.Ok<object>(new DuLieuKetQua<KmTheoDonHang> { Message = "Cập nhật voucher thành công.", Data = vDon });
             }
 
             // 2. Kiểm tra KM_THEO_LOAI
-            var vLoai = await _service.Query<KmTheoLoai>().FirstOrDefaultAsync(v => v.MaKMLoai == id || v.MaVoucher == id);
+            var vLoai = await _khuyenMai.LayKmLoaiTheoIdAsync(id);
             if (vLoai != null)
             {
                 if (!req.GiaTriDonToiThieu.HasValue || req.GiaTriDonToiThieu.Value <= 0)
@@ -532,16 +441,16 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                 if (maUpper != null && maUpper != vLoai.MaVoucher)
                 {
-                    var exists = await _service.Query<KmTheoDonHang>().AnyAsync(v => v.MaVoucher == maUpper)
-                              || await _service.Query<KmTheoLoai>().AnyAsync(v => v.MaVoucher == maUpper && v.MaKMLoai != vLoai.MaKMLoai)
-                              || await _service.Query<KmTheoSp>().AnyAsync(v => v.MaVoucher == maUpper);
+                    var exists = await _khuyenMai.CoVoucherDonMaUpperAsync(maUpper)
+                              || await _khuyenMai.CoVoucherLoaiMaKhacAsync(maUpper, vLoai)
+                              || await _khuyenMai.CoVoucherSpMaUpperAsync(maUpper);
                     if (exists) return KetQua.BadRequest($"Mã voucher '{maUpper}' đã được sử dụng. Vui lòng chọn mã khác.");
                     vLoai.MaVoucher = maUpper;
                 }
 
                 if (!string.IsNullOrWhiteSpace(req.MaChuongTrinh))
                 {
-                    var ct = await _service.FindAsync<ChuongTrinhKhuyenMai>(req.MaChuongTrinh);
+                    var ct = await _khuyenMai.TimChuongTrinhAsync(req.MaChuongTrinh);
                     if (ct != null) vLoai.MaChuongTrinh = req.MaChuongTrinh;
                 }
 
@@ -553,35 +462,32 @@ namespace RestaurantCRM.BusinessLogic.Services
                 vLoai.GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null;
                 vLoai.SoLuongToiThieu = req.SoLuongToiThieu.Value;
 
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 return KetQua.Ok<object>(new DuLieuKetQua<KmTheoLoai> { Message = "Cập nhật voucher thành công.", Data = vLoai });
             }
 
             // 3. Kiểm tra KM_THEO_SP
-            var vSp = await _service.Query<KmTheoSp>().FirstOrDefaultAsync(v => v.MaKmsp == id || v.MaVoucher == id);
+            var vSp = await _khuyenMai.LayKmSpTheoIdAsync(id);
             if (vSp != null)
             {
                 if (maUpper != null && maUpper != vSp.MaVoucher)
                 {
-                    var exists = await _service.Query<KmTheoDonHang>().AnyAsync(v => v.MaVoucher == maUpper)
-                              || await _service.Query<KmTheoLoai>().AnyAsync(v => v.MaVoucher == maUpper)
-                              || await _service.Query<KmTheoSp>().AnyAsync(v => v.MaVoucher == maUpper && v.MaKmsp != vSp.MaKmsp);
+                    var exists = await _khuyenMai.CoVoucherDonMaUpperAsync(maUpper)
+                              || await _khuyenMai.CoVoucherLoaiMaUpperAsync(maUpper)
+                              || await _khuyenMai.CoVoucherSpMaKhacAsync(maUpper, vSp);
                     if (exists) return KetQua.BadRequest($"Mã voucher '{maUpper}' đã được sử dụng. Vui lòng chọn mã khác.");
                     vSp.MaVoucher = maUpper;
                 }
 
                 if (!string.IsNullOrWhiteSpace(req.MaChuongTrinh))
                 {
-                    var ct = await _service.FindAsync<ChuongTrinhKhuyenMai>(req.MaChuongTrinh);
+                    var ct = await _khuyenMai.TimChuongTrinhAsync(req.MaChuongTrinh);
                     if (ct != null) vSp.MaChuongTrinh = req.MaChuongTrinh;
                 }
 
                 if (!string.IsNullOrWhiteSpace(req.MaMon)) vSp.MaMon = req.MaMon;
 
-                var monCheck = await _service.Query<MonAn>()
-                    .Include(m => m.DinhLuong)
-                        .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                    .FirstOrDefaultAsync(m => m.MaMon == vSp.MaMon);
+                var monCheck = await _khuyenMai.LayMonKemDinhLuongAsync(vSp);
 
                 if (monCheck != null && monCheck.DonGia.HasValue)
                 {
@@ -602,7 +508,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 vSp.GiamToiDa = req.LoaiGiam == "%" && req.GiamToiDa > 0 ? req.GiamToiDa : null;
                 vSp.SoLuongToiThieu = req.SoLuongToiThieu.Value;
 
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 return KetQua.Ok<object>(new DuLieuKetQua<KmTheoSp> { Message = "Cập nhật voucher thành công.", Data = vSp });
             }
 
@@ -612,9 +518,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         public async Task<KetQua<XoaMemKetQua>> XoaVoucherAsync(string id)
         {
             // 1. Kiểm tra KM_THEO_DON_HANG
-            var vDon = await _service.Query<KmTheoDonHang>()
-                .Include(v => v.HoaDon)
-                .FirstOrDefaultAsync(v => v.MaKMDonHang == id || v.MaVoucher == id);
+            var vDon = await _khuyenMai.LayKmDonKemHoaDonAsync(id);
 
             if (vDon != null)
             {
@@ -631,7 +535,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                         vDon.MaVoucher = prefix + (raw.Length > maxLen ? raw.Substring(0, maxLen) : raw);
                     }
 
-                    await _service.SaveChangesAsync();
+                    await _uow.LuuAsync();
                     return KetQua.Ok(new XoaMemKetQua
                     {
                         Message = "Voucher này đã có đơn hàng sử dụng nên không thể xóa khỏi CSDL. Hệ thống đã ẨN voucher (chuyển sang trạng thái Đã kết thúc) để bảo toàn lịch sử hóa đơn.",
@@ -639,16 +543,13 @@ namespace RestaurantCRM.BusinessLogic.Services
                     });
                 }
 
-                _service.Remove(vDon);
-                await _service.SaveChangesAsync();
+                _khuyenMai.XoaKmDon(vDon);
+                await _uow.LuuAsync();
                 return KetQua.Ok(new XoaMemKetQua { Message = "Đã xóa voucher thành công khỏi hệ thống.", SoftDeleted = false });
             }
 
             // 2. Kiểm tra KM_THEO_LOAI
-            var vLoai = await _service.Query<KmTheoLoai>()
-                .Include(v => v.ChiTietHoaDon)
-                    .ThenInclude(c => c.MaHoaDonNavigation)
-                .FirstOrDefaultAsync(v => v.MaKMLoai == id || v.MaVoucher == id);
+            var vLoai = await _khuyenMai.LayKmLoaiKemChiTietAsync(id);
 
             if (vLoai != null)
             {
@@ -665,7 +566,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                         vLoai.MaVoucher = prefix + (raw.Length > maxLen ? raw.Substring(0, maxLen) : raw);
                     }
 
-                    await _service.SaveChangesAsync();
+                    await _uow.LuuAsync();
                     return KetQua.Ok(new XoaMemKetQua
                     {
                         Message = "Voucher này đã có đơn hàng sử dụng nên không thể xóa khỏi CSDL. Hệ thống đã ẨN voucher (chuyển sang trạng thái Đã kết thúc) để bảo toàn lịch sử hóa đơn.",
@@ -673,16 +574,13 @@ namespace RestaurantCRM.BusinessLogic.Services
                     });
                 }
 
-                _service.Remove(vLoai);
-                await _service.SaveChangesAsync();
+                _khuyenMai.XoaKmLoai(vLoai);
+                await _uow.LuuAsync();
                 return KetQua.Ok(new XoaMemKetQua { Message = "Đã xóa voucher thành công khỏi hệ thống.", SoftDeleted = false });
             }
 
             // 3. Kiểm tra KM_THEO_SP
-            var vSp = await _service.Query<KmTheoSp>()
-                .Include(v => v.ChiTietHoaDon)
-                    .ThenInclude(c => c.MaHoaDonNavigation)
-                .FirstOrDefaultAsync(v => v.MaKmsp == id || v.MaVoucher == id);
+            var vSp = await _khuyenMai.LayKmSpKemChiTietAsync(id);
 
             if (vSp != null)
             {
@@ -699,7 +597,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                         vSp.MaVoucher = prefix + (raw.Length > maxLen ? raw.Substring(0, maxLen) : raw);
                     }
 
-                    await _service.SaveChangesAsync();
+                    await _uow.LuuAsync();
                     return KetQua.Ok(new XoaMemKetQua
                     {
                         Message = "Voucher này đã có đơn hàng sử dụng nên không thể xóa khỏi CSDL. Hệ thống đã ẨN voucher (chuyển sang trạng thái Đã kết thúc) để bảo toàn lịch sử hóa đơn.",
@@ -707,8 +605,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                     });
                 }
 
-                _service.Remove(vSp);
-                await _service.SaveChangesAsync();
+                _khuyenMai.XoaKmSp(vSp);
+                await _uow.LuuAsync();
                 return KetQua.Ok(new XoaMemKetQua { Message = "Đã xóa voucher thành công khỏi hệ thống.", SoftDeleted = false });
             }
 
@@ -721,12 +619,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
         public async Task<List<MonApDungKhuyenMaiDto>> DanhSachMonApDungAsync()
         {
-            var dishes = await _service.Query<MonAn>()
-                .Where(m => m.TrangThai != "Discontinued" && m.TrangThai != "Inactive")
-                .Include(m => m.DinhLuong)
-                    .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                .OrderBy(m => m.TenMon)
-                .ToListAsync();
+            var dishes = await _khuyenMai.DanhSachMonApDungAsync();
 
             var result = dishes.Select(m =>
             {
@@ -747,10 +640,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
         public async Task<List<LoaiMonRutGonDto>> DanhSachLoaiMonAsync()
         {
-            var list = await _service.Query<LoaiMon>()
-                .OrderBy(l => l.MaLoaiMon)
-                .Select(l => new LoaiMonRutGonDto { MaLoaiMon = l.MaLoaiMon, TenLoaiMon = l.TenLoaiMon })
-                .ToListAsync();
+            var list = await _khuyenMai.DanhSachLoaiMonAsync();
             return list;
         }
     }

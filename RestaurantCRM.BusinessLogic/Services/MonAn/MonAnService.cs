@@ -1,8 +1,7 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -21,35 +20,18 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class MonAnService : IMonAnService
     {
-        private readonly IRestaurantService _service;
+        private readonly IMonAnRepository _monAn;
 
-        public MonAnService(IRestaurantService service)
+        public MonAnService(IMonAnRepository monAn)
         {
-            _service = service;
+            _monAn = monAn;
         }
 
         // GET: api/MonAn - Lấy danh sách món ăn (hỗ trợ tìm kiếm theo tên và lọc theo loại món)
         public async Task<List<MonAnBanDto>> DanhSachAsync(string? search, string? maLoai, string? sort)
         {
-            var query = _service.Query<MonAn>()
-                .Include(m => m.KmTheoSp)
-                    .ThenInclude(k => k.MaChuongTrinhNavigation)
-                .Include(m => m.KmTheoSp)
-                    .ThenInclude(k => k.ChiTietHoaDon)
-                        .ThenInclude(c => c.MaHoaDonNavigation)
-                .Include(m => m.DinhLuong)
-                    .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                .Include(m => m.MaLoaiMonNavigation)
-                .Where(m => m.TrangThai == "Active" || m.TrangThai == "InStock" || (m.TrangThai != "Discontinued" && m.TrangThai != "Inactive" && m.TrangThai != "OutOfStock"))
-                .AsNoTracking();
-
-            if (!string.IsNullOrWhiteSpace(maLoai) && maLoai != "all" && maLoai != "Tất cả")
-            {
-                query = query.Where(m => m.MaLoaiMon == maLoai || (m.MaLoaiMonNavigation != null && m.MaLoaiMonNavigation.TenLoaiMon == maLoai));
-            }
-
             var today = DateOnly.FromDateTime(DateTime.Now);
-            var dbList = await query.ToListAsync();
+            var dbList = await _monAn.DanhSachBanAsync(maLoai);
             var activeLoaiPromos = await GetActiveLoaiPromosAsync(today);
 
             var result = dbList.Select(m => {
@@ -86,18 +68,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         public async Task<List<MonAnBanDto>> TheoLoaiAsync(string maLoai)
         {
             var today = DateOnly.FromDateTime(DateTime.Now);
-            var list = await _service.Query<MonAn>()
-                .Include(m => m.KmTheoSp)
-                    .ThenInclude(k => k.MaChuongTrinhNavigation)
-                .Include(m => m.KmTheoSp)
-                    .ThenInclude(k => k.ChiTietHoaDon)
-                        .ThenInclude(c => c.MaHoaDonNavigation)
-                .Include(m => m.DinhLuong)
-                    .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                .Include(m => m.MaLoaiMonNavigation)
-                .Where(m => (m.MaLoaiMon == maLoai || (m.MaLoaiMonNavigation != null && m.MaLoaiMonNavigation.TenLoaiMon == maLoai)) && (m.TrangThai == "Active" || m.TrangThai == "InStock" || (m.TrangThai != "Discontinued" && m.TrangThai != "Inactive" && m.TrangThai != "OutOfStock")))
-                .AsNoTracking()
-                .ToListAsync();
+            var list = await _monAn.DanhSachTheoLoaiAsync(maLoai);
             var activeLoaiPromos = await GetActiveLoaiPromosAsync(today);
 
             var result = list.Select(m => {
@@ -120,16 +91,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         public async Task<KetQua<MonAnBanDto>> ChiTietAsync(string id)
         {
             var today = DateOnly.FromDateTime(DateTime.Now);
-            var monAn = await _service.Query<MonAn>()
-                .Include(m => m.KmTheoSp)
-                    .ThenInclude(k => k.MaChuongTrinhNavigation)
-                .Include(m => m.KmTheoSp)
-                    .ThenInclude(k => k.ChiTietHoaDon)
-                        .ThenInclude(c => c.MaHoaDonNavigation)
-                .Include(m => m.DinhLuong)
-                    .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                .Include(m => m.MaLoaiMonNavigation)
-                .FirstOrDefaultAsync(m => m.MaMon == id);
+            var monAn = await _monAn.LayChiTietBanAsync(id);
 
             if (monAn == null)
             {
@@ -151,18 +113,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
         private async Task<List<KmTheoLoai>> GetActiveLoaiPromosAsync(DateOnly today)
         {
-            return await _service.Query<KmTheoLoai>()
-                .Include(k => k.MaChuongTrinhNavigation)
-                .Include(k => k.ChiTietHoaDon)
-                    .ThenInclude(c => c.MaHoaDonNavigation)
-                .Where(k => k.MaChuongTrinhNavigation != null
-                         && (k.MaVoucher == null || !k.MaVoucher.StartsWith("[DA_HUY]_"))
-                         && ((k.PhanTramGiam.HasValue && k.PhanTramGiam > 0) || (k.TienGiam.HasValue && k.TienGiam > 0))
-                         && (!k.SoLuongToiThieu.HasValue || k.SoLuongToiThieu <= 0 || k.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < k.SoLuongToiThieu.Value)
-                         && (k.MaChuongTrinhNavigation.NgayBatDau == null || k.MaChuongTrinhNavigation.NgayBatDau <= today)
-                         && (k.MaChuongTrinhNavigation.NgayKetThuc == null || k.MaChuongTrinhNavigation.NgayKetThuc >= today))
-                .AsNoTracking()
-                .ToListAsync();
+            return await _monAn.LayKmLoaiDangChayAsync(today);
         }
 
         private static double CalculateDonGiaSauGiam(MonAn m, List<KmTheoLoai> activeLoaiPromos, DateOnly today)

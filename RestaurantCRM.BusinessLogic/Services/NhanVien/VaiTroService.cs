@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -27,21 +27,20 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class VaiTroService : IVaiTroService
     {
-        private readonly IRestaurantService _service;
+        private readonly IVaiTroRepository _vaiTro;
+        private readonly IUnitOfWork _uow;
 
-        public VaiTroService(IRestaurantService service)
+        public VaiTroService(IVaiTroRepository vaiTro, IUnitOfWork uow)
         {
-            _service = service;
+            _vaiTro = vaiTro;
+            _uow = uow;
         }
 
         // GET: api/AdminVaiTro/Permissions - Danh mục tất cả quyền có thể cấp
         public async Task<List<PermissionDefinitionDto>> DanhMucQuyenAsync()
         {
             // Danh mục quyền chỉ lấy từ bảng QUYEN
-            var dbPermissions = await _service.Query<Quyen>()
-                .OrderBy(q => q.NhomQuyen)
-                .ThenBy(q => q.MaQuyen)
-                .ToListAsync();
+            var dbPermissions = await _vaiTro.DanhMucQuyenAsync();
 
             return dbPermissions.Select(p => new PermissionDefinitionDto
             {
@@ -55,11 +54,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/AdminVaiTro - Danh sách vai trò kèm số lượng nhân viên và permissions
         public async Task<List<VaiTroDto>> DanhSachAsync()
         {
-            var vaiTros = await _service.Query<VaiTro>()
-                .Include(v => v.NhanVien)
-                .Include(v => v.VaiTroQuyen)
-                .OrderBy(v => v.MaVaiTro)
-                .ToListAsync();
+            var vaiTros = await _vaiTro.DanhSachAsync();
 
             var result = vaiTros.Select(v => new VaiTroDto
             {
@@ -83,7 +78,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             var ma = request.MaVaiTro.Trim().ToUpperInvariant();
-            var exists = await _service.Query<VaiTro>().AnyAsync(v => v.MaVaiTro == ma);
+            var exists = await _vaiTro.TonTaiMaAsync(ma);
             if (exists)
             {
                 return KetQua.BadRequest($"Mã vai trò '{ma}' đã tồn tại trong hệ thống.");
@@ -96,14 +91,14 @@ namespace RestaurantCRM.BusinessLogic.Services
                 MoTa = string.IsNullOrWhiteSpace(request.MoTa) ? null : request.MoTa.Trim()
             };
 
-            _service.Add(entity);
+            _vaiTro.Them(entity);
 
             // Thêm các quyền vào bảng VAI_TRO_QUYEN
             if (request.Permissions != null && request.Permissions.Count > 0)
             {
                 foreach (var p in request.Permissions.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct())
                 {
-                    _service.Add(new VaiTroQuyen
+                    _vaiTro.ThemQuyen(new VaiTroQuyen
                     {
                         MaVaiTro = ma,
                         MaQuyen = p.Trim().ToUpperInvariant(),
@@ -112,16 +107,14 @@ namespace RestaurantCRM.BusinessLogic.Services
                 }
             }
 
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
             return KetQua.Ok(new VaiTroMoiKetQua { Message = "Tạo vai trò thành công", MaVaiTro = entity.MaVaiTro });
         }
 
         // PUT: api/AdminVaiTro/{id} - Cập nhật vai trò & danh sách quyền
         public async Task<KetQua<ThongBaoKetQua>> CapNhatAsync(string id, SaveVaiTroRequest request)
         {
-            var entity = await _service.Query<VaiTro>()
-                .Include(v => v.VaiTroQuyen)
-                .FirstOrDefaultAsync(v => v.MaVaiTro == id);
+            var entity = await _vaiTro.LayKemQuyenAsync(id);
 
             if (entity == null) return KetQua.NotFound("Không tìm thấy vai trò cần cập nhật.");
 
@@ -146,7 +139,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             {
                 if (!newPermCodes.Contains(ep.MaQuyen))
                 {
-                    _service.Remove(ep);
+                    _vaiTro.XoaQuyen(ep);
                 }
             }
 
@@ -156,7 +149,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             {
                 if (!existingCodes.Contains(np))
                 {
-                    _service.Add(new VaiTroQuyen
+                    _vaiTro.ThemQuyen(new VaiTroQuyen
                     {
                         MaVaiTro = entity.MaVaiTro,
                         MaQuyen = np,
@@ -165,18 +158,15 @@ namespace RestaurantCRM.BusinessLogic.Services
                 }
             }
 
-            _service.Update(entity);
-            await _service.SaveChangesAsync();
+            _vaiTro.GhiDe(entity);
+            await _uow.LuuAsync();
             return KetQua.Ok(new ThongBaoKetQua { Message = "Cập nhật vai trò và phân quyền thành công" });
         }
 
         // DELETE: api/AdminVaiTro/{id} - Xóa vai trò (nếu không có nhân viên)
         public async Task<KetQua<ThongBaoKetQua>> XoaAsync(string id)
         {
-            var entity = await _service.Query<VaiTro>()
-                .Include(v => v.NhanVien)
-                .Include(v => v.VaiTroQuyen)
-                .FirstOrDefaultAsync(v => v.MaVaiTro == id);
+            var entity = await _vaiTro.LayKemNhanVienVaQuyenAsync(id);
 
             if (entity == null) return KetQua.NotFound("Không tìm thấy vai trò.");
 
@@ -190,8 +180,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Không thể xóa vai trò Quản trị viên (Hệ thống) mặc định của hệ thống.");
             }
 
-            _service.Remove(entity);
-            await _service.SaveChangesAsync();
+            _vaiTro.Xoa(entity);
+            await _uow.LuuAsync();
             return KetQua.Ok(new ThongBaoKetQua { Message = "Đã xóa vĩnh viễn vai trò khỏi hệ thống." });
         }
     }

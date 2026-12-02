@@ -1,9 +1,9 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -13,13 +13,22 @@ namespace RestaurantCRM.BusinessLogic.Services
     /// </summary>
     public class HoaDonService : IHoaDonService
     {
-        private readonly IRestaurantService _service;
+        private readonly IHoaDonRepository _hoaDon;
+        private readonly IKhuyenMaiRepository _khuyenMai;
+        private readonly IKhachHangRepository _khachHang;
+        private readonly IMaChungTuRepository _maChungTu;
+        private readonly IUnitOfWork _uow;
         private readonly IKhoService _khoService;
         private readonly ILogger<HoaDonService> _logger;
 
-        public HoaDonService(IRestaurantService service, IKhoService khoService, ILogger<HoaDonService> logger)
+        public HoaDonService(IHoaDonRepository hoaDon, IKhuyenMaiRepository khuyenMai, IKhachHangRepository khachHang,
+            IMaChungTuRepository maChungTu, IUnitOfWork uow, IKhoService khoService, ILogger<HoaDonService> logger)
         {
-            _service = service;
+            _hoaDon = hoaDon;
+            _khuyenMai = khuyenMai;
+            _khachHang = khachHang;
+            _maChungTu = maChungTu;
+            _uow = uow;
             _khoService = khoService;
             _logger = logger;
         }
@@ -50,11 +59,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             var kq = new PhanTichDon();
             var maMons = items.Where(i => !string.IsNullOrWhiteSpace(i.MaMon)).Select(i => i.MaMon.Trim()).Distinct().ToList();
-            var dsMon = await _service.Query<MonAn>()
-                .Include(m => m.DinhLuong)
-                    .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                .Where(m => maMons.Contains(m.MaMon))
-                .ToListAsync();
+            var dsMon = await _hoaDon.LayMonDeLapDonAsync(maMons);
 
             foreach (var item in items)
             {
@@ -124,9 +129,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (pt.CanDung.Any())
             {
                 var dsMaNl = pt.CanDung.Keys.ToList();
-                var ton = await _service.Query<NguyenLieu>().AsNoTracking()
-                    .Where(nl => dsMaNl.Contains(nl.MaNguyenLieu))
-                    .ToDictionaryAsync(nl => nl.MaNguyenLieu, nl => nl.SoLuongTon ?? 0, StringComparer.OrdinalIgnoreCase);
+                var ton = await _hoaDon.LayTonTheoMaAsync(dsMaNl);
 
                 var thieu = pt.CanDung.Where(kv => ton.GetValueOrDefault(kv.Key) < kv.Value).Select(kv => kv.Key).ToList();
                 if (thieu.Any())
@@ -226,61 +229,19 @@ namespace RestaurantCRM.BusinessLogic.Services
                     .ToList();
 
                 // Khóa các dòng khuyến mãi liên quan theo thứ tự mã tăng dần để tránh race condition & deadlock
-                var spIdsToLock = await _service.Query<KmTheoSp>()
-                    .Where(c => c.MaMon != null && dsMaMon.Contains(c.MaMon)
-                             && (c.MaVoucher == null || !c.MaVoucher.StartsWith("[DA_HUY]_")))
-                    .OrderBy(c => c.MaKmsp)
-                    .Select(c => c.MaKmsp)
-                    .ToListAsync();
-
-                foreach (var maKmsp in spIdsToLock)
-                {
-                    await _service.Query<KmTheoSp>()
-                        .Where(c => c.MaKmsp == maKmsp)
-                        .ExecuteUpdateAsync(u => u.SetProperty(c => c.SoLuongToiThieu, c => c.SoLuongToiThieu));
-                }
+                var spIdsToLock = await _khuyenMai.LayMaKmSpCanKhoaAsync(dsMaMon);
+                await _khuyenMai.KhoaQuyKmSpAsync(spIdsToLock);
 
                 if (dsMaLoai.Any())
                 {
-                    var loaiIdsToLock = await _service.Query<KmTheoLoai>()
-                        .Where(c => dsMaLoai.Contains(c.MaLoaiMon)
-                                 && (c.MaVoucher == null || !c.MaVoucher.StartsWith("[DA_HUY]_")))
-                        .OrderBy(c => c.MaKMLoai)
-                        .Select(c => c.MaKMLoai)
-                        .ToListAsync();
-
-                    foreach (var maKmLoai in loaiIdsToLock)
-                    {
-                        await _service.Query<KmTheoLoai>()
-                            .Where(c => c.MaKMLoai == maKmLoai)
-                            .ExecuteUpdateAsync(u => u.SetProperty(c => c.SoLuongToiThieu, c => c.SoLuongToiThieu));
-                    }
+                    var loaiIdsToLock = await _khuyenMai.LayMaKmLoaiCanKhoaAsync(dsMaLoai);
+                    await _khuyenMai.KhoaQuyKmLoaiAsync(loaiIdsToLock);
                 }
             }
 
-            var dishPromos = await _service.Query<KmTheoSp>()
-                .Include(c => c.MaChuongTrinhNavigation)
-                .Include(c => c.ChiTietHoaDon)
-                    .ThenInclude(ct => ct.MaHoaDonNavigation)
-                .Where(c => c.MaChuongTrinhNavigation != null
-                         && (c.MaVoucher == null || !c.MaVoucher.StartsWith("[DA_HUY]_"))
-                         && ((c.PhanTramGiam.HasValue && c.PhanTramGiam > 0) || (c.TienGiam.HasValue && c.TienGiam > 0))
-                         && (c.MaChuongTrinhNavigation.NgayBatDau == null || c.MaChuongTrinhNavigation.NgayBatDau <= today)
-                         && (c.MaChuongTrinhNavigation.NgayKetThuc == null || c.MaChuongTrinhNavigation.NgayKetThuc >= today))
-                .AsNoTracking()
-                .ToListAsync();
+            var dishPromos = await _khuyenMai.LayKmSpHieuLucAsync(today);
 
-            var categoryPromos = await _service.Query<KmTheoLoai>()
-                .Include(c => c.MaChuongTrinhNavigation)
-                .Include(c => c.ChiTietHoaDon)
-                    .ThenInclude(ct => ct.MaHoaDonNavigation)
-                .Where(c => c.MaChuongTrinhNavigation != null
-                         && (c.MaVoucher == null || !c.MaVoucher.StartsWith("[DA_HUY]_"))
-                         && ((c.PhanTramGiam.HasValue && c.PhanTramGiam > 0) || (c.TienGiam.HasValue && c.TienGiam > 0))
-                         && (c.MaChuongTrinhNavigation.NgayBatDau == null || c.MaChuongTrinhNavigation.NgayBatDau <= today)
-                         && (c.MaChuongTrinhNavigation.NgayKetThuc == null || c.MaChuongTrinhNavigation.NgayKetThuc >= today))
-                .AsNoTracking()
-                .ToListAsync();
+            var categoryPromos = await _khuyenMai.LayKmLoaiHieuLucAsync(today);
 
             var ctx = new Tier1PromoContext();
 
@@ -563,16 +524,11 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// <summary>Kiểm tra nhanh điều kiện cơ bản của voucher toàn đơn trước khi mở transaction và khóa kho.</summary>
         private async Task<string?> KiemTraVoucherCoBanAsync(string code, DateOnly today)
         {
-            var vDon = await _service.Query<KmTheoDonHang>().AsNoTracking()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .FirstOrDefaultAsync(v => v.MaVoucher == code || v.MaKMDonHang == code);
+            var vDon = await _khuyenMai.LayVoucherDonKhongTheoDoiAsync(code);
 
             if (vDon == null)
             {
-                bool isTier1Code = await _service.Query<KmTheoLoai>().AsNoTracking()
-                    .AnyAsync(v => v.MaVoucher == code || (v.MaKMLoai == code && v.MaVoucher != null && v.MaVoucher != ""))
-                    || await _service.Query<KmTheoSp>().AsNoTracking()
-                    .AnyAsync(v => v.MaVoucher == code || (v.MaKmsp == code && v.MaVoucher != null && v.MaVoucher != ""));
+                bool isTier1Code = await _khuyenMai.LaMaTang1Async(code);
 
                 return isTier1Code
                     ? "Ưu đãi theo món / loại món đã được tự động áp dụng trực tiếp vào từng phần món. Ô mã giảm giá chỉ dùng cho voucher toàn đơn hàng."
@@ -615,7 +571,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             // Khách tự đặt đơn (không qua nhân viên) phải có tài khoản đang hoạt động
             if (string.IsNullOrEmpty(request.MaNhanVien) && !string.IsNullOrWhiteSpace(request.MaKhachHang))
             {
-                var loiKhach = await RestaurantCRM.BusinessLogic.Helpers.KhachHangValidator.KiemTraHoatDongAsync(_service, request.MaKhachHang);
+                var loiKhach = await RestaurantCRM.BusinessLogic.Helpers.KhachHangValidator.KiemTraHoatDongAsync(_khachHang, request.MaKhachHang);
                 if (loiKhach != null) return KetQua.BadRequest(loiKhach);
             }
 
@@ -647,10 +603,10 @@ namespace RestaurantCRM.BusinessLogic.Services
                 }
             }
 
-            using var transaction = await _service.BeginTransactionAsync();
+            using var transaction = await _uow.BatDauGiaoDichAsync();
             try
             {
-                var maHoaDon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaHoaDonAsync(_service);
+                var maHoaDon = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaHoaDonAsync(_maChungTu);
 
                 var isOnline = string.Equals(request.PhuongThucThanhToan, "online", StringComparison.OrdinalIgnoreCase)
                             || string.Equals(request.PhuongThucThanhToan, "transfer", StringComparison.OrdinalIgnoreCase);
@@ -686,7 +642,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     TienGiamVoucher = 0
                 };
 
-                _service.Add(hoaDon);
+                _hoaDon.Them(hoaDon);
 
                 double tongTienHang = 0;
                 var createdLines = new List<(ChiTietHoaDon Line, MonAn Mon)>();
@@ -718,7 +674,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                     foreach (var chiTiet in allocatedLines)
                     {
-                        _service.Add(chiTiet);
+                        _hoaDon.ThemChiTiet(chiTiet);
                         createdLines.Add((chiTiet, monAn));
                         tongTienHang += chiTiet.ThanhTien ?? 0;
                     }
@@ -789,7 +745,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     NgayThanhToan = ngayThanhToan,
                     SoTien = hoaDon.TongThanhToan
                 };
-                _service.Add(thanhToan);
+                _hoaDon.ThemThanhToan(thanhToan);
 
                 // Lưu lại lịch sử trạng thái
                 var logNote = !string.IsNullOrEmpty(resolvedMaNhanVien)
@@ -806,9 +762,9 @@ namespace RestaurantCRM.BusinessLogic.Services
                     ThoiGian = DateTime.Now,
                     GhiChu = logNote
                 };
-                _service.Add(lichSu);
+                _hoaDon.ThemLichSu(lichSu);
 
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 await transaction.CommitAsync();
 
                 return KetQua.Ok(new TaoDonKetQua
@@ -835,16 +791,11 @@ namespace RestaurantCRM.BusinessLogic.Services
             HoaDon hoaDon, string code,
             List<(ChiTietHoaDon Line, MonAn Mon)> lines, double tongTienHang, DateOnly today, bool lockRow = true)
         {
-            var vDon = await _service.Query<KmTheoDonHang>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .FirstOrDefaultAsync(v => v.MaVoucher == code || v.MaKMDonHang == code);
+            var vDon = await _khuyenMai.LayVoucherDonAsync(code);
 
             if (vDon == null)
             {
-                bool isTier1Code = await _service.Query<KmTheoLoai>().AsNoTracking()
-                    .AnyAsync(v => v.MaVoucher == code || (v.MaKMLoai == code && v.MaVoucher != null && v.MaVoucher != ""))
-                    || await _service.Query<KmTheoSp>().AsNoTracking()
-                    .AnyAsync(v => v.MaVoucher == code || (v.MaKmsp == code && v.MaVoucher != null && v.MaVoucher != ""));
+                bool isTier1Code = await _khuyenMai.LaMaTang1Async(code);
 
                 return isTier1Code
                     ? "Ưu đãi theo món / loại món đã được tự động áp dụng trực tiếp vào từng phần món. Ô mã giảm giá chỉ dùng cho voucher toàn đơn hàng."
@@ -855,11 +806,9 @@ namespace RestaurantCRM.BusinessLogic.Services
             var maKm = vDon.MaKMDonHang;
             if (lockRow)
             {
-                await _service.Query<KmTheoDonHang>()
-                    .Where(v => v.MaKMDonHang == maKm)
-                    .ExecuteUpdateAsync(u => u.SetProperty(v => v.SoLuongToiThieu, v => v.SoLuongToiThieu));
+                await _khuyenMai.KhoaVoucherDonAsync(maKm);
             }
-            int daDung = await _service.Query<HoaDon>().CountAsync(h => h.MaKMDonHang == maKm && h.TrangThai != "Cancelled");
+            int daDung = await _khuyenMai.DemDonDungVoucherKhiLapDonAsync(maKm);
 
             // Kiểm tra hiệu lực chung
             if (ct == null) return "Chương trình khuyến mãi không tồn tại.";
@@ -899,9 +848,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         public async Task<KetQua<string>> HuyDonAsync(string id, string? maKhachHang)
         {
             // Mã khách lấy từ token (không nhận qua query string), nên không hủy được đơn của người khác
-            var hoaDon = await _service.Query<HoaDon>()
-                .Include(d => d.ThanhToan)
-                .FirstOrDefaultAsync(d => d.MaHoaDon == id && d.MaKhachHang == maKhachHang);
+            var hoaDon = await _hoaDon.LayDonCuaKhachKemThanhToanAsync(id, maKhachHang);
 
             if (hoaDon == null)
                 return KetQua.NotFound("Không tìm thấy đơn hàng của bạn.");
@@ -909,7 +856,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (hoaDon.TrangThai != "Pending")
                 return KetQua.BadRequest("Đơn hàng đã được xác nhận hoặc đang xử lý, không thể tự hủy.");
 
-            using var transaction = await _service.BeginTransactionAsync();
+            using var transaction = await _uow.BatDauGiaoDichAsync();
             try
             {
                 // Khóa đơn rồi đọc lại trạng thái mới nhất: nhân viên có thể vừa xác nhận đơn, hoặc khách bấm hủy 2 lần
@@ -945,9 +892,9 @@ namespace RestaurantCRM.BusinessLogic.Services
                     ThoiGian = DateTime.Now,
                     GhiChu = "Khách hàng tự hủy đơn"
                 };
-                _service.Add(lichSu);
+                _hoaDon.ThemLichSu(lichSu);
 
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 await transaction.CommitAsync();
 
                 return KetQua.Ok("Hủy đơn hàng thành công.");
@@ -970,19 +917,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.Forbidden();
             }
 
-            var hoaDons = await _service.Query<HoaDon>()
-                .Where(d => d.MaKhachHang == maKhachHang)
-                .OrderByDescending(d => d.NgayDat)
-                .AsNoTracking()
-                .Select(d => new DonHangLichSuDto
-                {
-                    MaHoaDon = d.MaHoaDon,
-                    NgayDat = d.NgayDat,
-                    TrangThai = d.TrangThai,
-                    TongThanhToan = d.TongThanhToan,
-                    SoMon = d.ChiTietHoaDon.Sum(c => c.SoLuong)
-                })
-                .ToListAsync();
+            var hoaDons = await _hoaDon.LichSuDonCuaKhachAsync(maKhachHang);
 
             return KetQua.Ok(hoaDons);
         }
@@ -990,12 +925,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/HoaDon/{id} - Lấy chi tiết một đơn hàng
         public async Task<KetQua<DonHangChiTietDto>> ChiTietAsync(string id, bool laNhanVien, string? maNguoiDung)
         {
-            var hoaDon = await _service.Query<HoaDon>()
-                .Include(d => d.ChiTietHoaDon)
-                    .ThenInclude(c => c.MaMonNavigation)
-                .Include(d => d.ThanhToan)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(d => d.MaHoaDon == id);
+            var hoaDon = await _hoaDon.LayChiTietKhongTheoDoiAsync(id);
 
             // Khách chỉ xem được đơn của mình (đơn người khác trả 404 như không tồn tại, tránh dò mã đơn)
             if (hoaDon == null ||

@@ -1,8 +1,7 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -18,11 +17,11 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class KhuyenMaiService : IKhuyenMaiService
     {
-        private readonly IRestaurantService _service;
+        private readonly IKhuyenMaiRepository _khuyenMai;
 
-        public KhuyenMaiService(IRestaurantService service)
+        public KhuyenMaiService(IKhuyenMaiRepository khuyenMai)
         {
-            _service = service;
+            _khuyenMai = khuyenMai;
         }
 
         // GET: api/KhuyenMai/Vouchers - Lấy danh sách Voucher hợp lệ từ cả 3 bảng
@@ -31,109 +30,13 @@ namespace RestaurantCRM.BusinessLogic.Services
             var today = DateOnly.FromDateTime(DateTime.Now);
 
             // 1. Voucher toàn đơn hàng
-            var vDon = await _service.Query<KmTheoDonHang>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .Include(v => v.HoaDon)
-                .Where(v => v.MaChuongTrinhNavigation != null
-                         
-                         && (v.MaVoucher == null || !v.MaVoucher.StartsWith("[DA_HUY]_"))
-                         && ((v.PhanTramGiam.HasValue && v.PhanTramGiam > 0) || (v.TienGiam.HasValue && v.TienGiam > 0))
-                         && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.HoaDon.Count(h => h.TrangThai != "Cancelled") < v.SoLuongToiThieu.Value)
-                         && (v.MaChuongTrinhNavigation.NgayBatDau == null || v.MaChuongTrinhNavigation.NgayBatDau <= today)
-                         && (v.MaChuongTrinhNavigation.NgayKetThuc == null || v.MaChuongTrinhNavigation.NgayKetThuc >= today))
-                .Select(v => new VoucherCongKhaiDto
-                {
-                    MaKmvoucher = v.MaKMDonHang,
-                    MaVoucher = v.MaVoucher,
-                    TenChuongTrinh = v.MaChuongTrinhNavigation!.TenChuongTrinh,
-                    PhanTramGiam = v.PhanTramGiam,
-                    TienGiam = v.TienGiam,
-                    GiaTriDonToiThieu = v.GiaTriDonToiThieu,
-                    GiamToiDa = v.GiamToiDa,
-                    PhamViApDung = "TOAN_DON",
-                    MaLoaiMon = (string?)null,
-                    TenLoaiMon = (string?)null,
-                    MaMon = (string?)null,
-                    TenMon = (string?)null,
-                    SoLuongToiThieu = v.SoLuongToiThieu,
-                    NgayBatDau = v.MaChuongTrinhNavigation.NgayBatDau,
-                    NgayKetThuc = v.MaChuongTrinhNavigation.NgayKetThuc,
-                    MaChuongTrinh = v.MaChuongTrinh,
-                    TrangThai = "Đang áp dụng",
-                    HinhThuc = v.PhanTramGiam.HasValue ? "Giảm " + v.PhanTramGiam.Value + "%" : "Giảm " + (v.TienGiam ?? 0) + " đ"
-                })
-                .ToListAsync();
+            var vDon = await _khuyenMai.VoucherDonCongKhaiAsync(today);
 
             // 2. Voucher theo loại món
-            var vLoai = await _service.Query<KmTheoLoai>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .Include(v => v.MaLoaiMonNavigation)
-                .Include(v => v.ChiTietHoaDon)
-                .Where(v => v.MaChuongTrinhNavigation != null
-                         
-                         && (v.MaVoucher == null || !v.MaVoucher.StartsWith("[DA_HUY]_"))
-                         && ((v.PhanTramGiam.HasValue && v.PhanTramGiam > 0) || (v.TienGiam.HasValue && v.TienGiam > 0))
-                         && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < v.SoLuongToiThieu.Value)
-                         && (v.MaChuongTrinhNavigation.NgayBatDau == null || v.MaChuongTrinhNavigation.NgayBatDau <= today)
-                         && (v.MaChuongTrinhNavigation.NgayKetThuc == null || v.MaChuongTrinhNavigation.NgayKetThuc >= today))
-                .Select(v => new VoucherCongKhaiDto
-                {
-                    MaKmvoucher = v.MaKMLoai,
-                    MaVoucher = v.MaVoucher,
-                    TenChuongTrinh = v.MaChuongTrinhNavigation.TenChuongTrinh,
-                    PhanTramGiam = v.PhanTramGiam,
-                    TienGiam = v.TienGiam,
-                    GiaTriDonToiThieu = v.GiaTriDonToiThieu,
-                    GiamToiDa = v.GiamToiDa,
-                    PhamViApDung = "THEO_LOAI",
-                    MaLoaiMon = v.MaLoaiMon,
-                    TenLoaiMon = v.MaLoaiMonNavigation != null ? v.MaLoaiMonNavigation.TenLoaiMon : null,
-                    MaMon = (string?)null,
-                    TenMon = (string?)null,
-                    SoLuongToiThieu = v.SoLuongToiThieu,
-                    NgayBatDau = v.MaChuongTrinhNavigation.NgayBatDau,
-                    NgayKetThuc = v.MaChuongTrinhNavigation.NgayKetThuc,
-                    MaChuongTrinh = v.MaChuongTrinh,
-                    TrangThai = "Đang áp dụng",
-                    HinhThuc = v.PhanTramGiam.HasValue ? "Giảm " + v.PhanTramGiam.Value + "%" : "Giảm " + (v.TienGiam ?? 0) + " đ"
-                })
-                .ToListAsync();
+            var vLoai = await _khuyenMai.VoucherLoaiCongKhaiAsync(today);
 
             // 3. Voucher theo món ăn
-            var vMon = await _service.Query<KmTheoSp>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .Include(v => v.MaMonNavigation)
-                .Include(v => v.ChiTietHoaDon)
-                .Where(v => v.MaChuongTrinhNavigation != null
-                         && !string.IsNullOrEmpty(v.MaVoucher)
-                         
-                         && !v.MaVoucher.StartsWith("[DA_HUY]_")
-                         && ((v.PhanTramGiam.HasValue && v.PhanTramGiam > 0) || (v.TienGiam.HasValue && v.TienGiam > 0))
-                         && (!v.SoLuongToiThieu.HasValue || v.SoLuongToiThieu <= 0 || v.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < v.SoLuongToiThieu.Value)
-                         && (v.MaChuongTrinhNavigation.NgayBatDau == null || v.MaChuongTrinhNavigation.NgayBatDau <= today)
-                         && (v.MaChuongTrinhNavigation.NgayKetThuc == null || v.MaChuongTrinhNavigation.NgayKetThuc >= today))
-                .Select(v => new VoucherCongKhaiDto
-                {
-                    MaKmvoucher = v.MaKmsp,
-                    MaVoucher = v.MaVoucher,
-                    TenChuongTrinh = v.MaChuongTrinhNavigation.TenChuongTrinh,
-                    PhanTramGiam = v.PhanTramGiam,
-                    TienGiam = v.TienGiam,
-                    GiaTriDonToiThieu = (double?)null,
-                    GiamToiDa = v.GiamToiDa,
-                    PhamViApDung = "THEO_MON",
-                    MaLoaiMon = (string?)null,
-                    TenLoaiMon = (string?)null,
-                    MaMon = v.MaMon,
-                    TenMon = v.MaMonNavigation != null ? v.MaMonNavigation.TenMon : null,
-                    SoLuongToiThieu = v.SoLuongToiThieu,
-                    NgayBatDau = v.MaChuongTrinhNavigation.NgayBatDau,
-                    NgayKetThuc = v.MaChuongTrinhNavigation.NgayKetThuc,
-                    MaChuongTrinh = v.MaChuongTrinh,
-                    TrangThai = "Đang áp dụng",
-                    HinhThuc = v.PhanTramGiam.HasValue ? "Giảm " + v.PhanTramGiam.Value + "%" : "Giảm " + (v.TienGiam ?? 0) + " đ"
-                })
-                .ToListAsync();
+            var vMon = await _khuyenMai.VoucherMonCongKhaiAsync(today);
 
             var all = vDon.Concat(vLoai).Concat(vMon).ToList();
             return all;
@@ -149,9 +52,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             var searchCode = code.Trim().ToUpper();
 
             // 1. Tìm trong KM_THEO_DON_HANG
-            var vDon = await _service.Query<KmTheoDonHang>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .FirstOrDefaultAsync(v => v.MaVoucher == searchCode || v.MaKMDonHang == searchCode);
+            var vDon = await _khuyenMai.LayVoucherDonTheoMaAsync(searchCode);
 
             if (vDon != null)
             {
@@ -163,8 +64,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (vDon.SoLuongToiThieu.HasValue && vDon.SoLuongToiThieu.Value > 0)
                 {
                     var maKmDon = vDon.MaKMDonHang;
-                    int daDung = await _service.Query<HoaDon>()
-                        .CountAsync(h => h.MaKMDonHang == maKmDon && h.TrangThai != "Cancelled");
+                    int daDung = await _khuyenMai.DemDonDungVoucherAsync(maKmDon);
 
                     if (daDung >= vDon.SoLuongToiThieu.Value)
                         return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Mã voucher này đã hết lượt sử dụng." });
@@ -217,10 +117,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             // 2. Tìm trong KM_THEO_LOAI
-            var vLoai = await _service.Query<KmTheoLoai>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .Include(v => v.MaLoaiMonNavigation)
-                .FirstOrDefaultAsync(v => v.MaVoucher == searchCode || v.MaKMLoai == searchCode);
+            var vLoai = await _khuyenMai.LayVoucherLoaiTheoMaAsync(searchCode);
 
             if (vLoai != null)
             {
@@ -232,9 +129,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (vLoai.SoLuongToiThieu.HasValue && vLoai.SoLuongToiThieu.Value > 0)
                 {
                     var maKmLoai = vLoai.MaKMLoai;
-                    int daDung = await _service.Query<ChiTietHoaDon>()
-                        .Where(c => c.MaKmLoai == maKmLoai && c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled")
-                        .SumAsync(c => c.SoLuong ?? 0);
+                    int daDung = await _khuyenMai.DemSuatDungKmLoaiAsync(maKmLoai);
 
                     if (daDung >= vLoai.SoLuongToiThieu.Value)
                         return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Mã voucher này đã hết lượt sử dụng." });
@@ -272,10 +167,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             // 3. Tìm trong KM_THEO_SP
-            var vMonItem = await _service.Query<KmTheoSp>()
-                .Include(v => v.MaChuongTrinhNavigation)
-                .Include(v => v.MaMonNavigation)
-                .FirstOrDefaultAsync(v => v.MaVoucher == searchCode || v.MaKmsp == searchCode);
+            var vMonItem = await _khuyenMai.LayVoucherMonTheoMaAsync(searchCode);
 
             if (vMonItem != null)
             {
@@ -287,9 +179,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 if (vMonItem.SoLuongToiThieu.HasValue && vMonItem.SoLuongToiThieu.Value > 0)
                 {
                     var maKmSp = vMonItem.MaKmsp;
-                    int daDung = await _service.Query<ChiTietHoaDon>()
-                        .Where(c => c.MaKmsp == maKmSp && c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled")
-                        .SumAsync(c => c.SoLuong ?? 0);
+                    int daDung = await _khuyenMai.DemSuatDungKmSpAsync(maKmSp);
 
                     if (daDung >= vMonItem.SoLuongToiThieu.Value)
                         return KetQua.Ok<object>(new KiemTraVoucherLoi { Valid = false, Message = "Mã voucher này đã hết lượt sử dụng." });

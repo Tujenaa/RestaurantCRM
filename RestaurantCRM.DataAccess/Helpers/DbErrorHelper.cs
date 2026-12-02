@@ -1,7 +1,7 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
-namespace RestaurantCRM.BusinessLogic.Helpers
+namespace RestaurantCRM.DataAccess.Helpers
 {
     public static class DbErrorHelper
     {

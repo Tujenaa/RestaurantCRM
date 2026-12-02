@@ -20,20 +20,23 @@ Solution gồm 5 project, tổ chức theo 3 lớp:
                    RestaurantCRM.Web (ASP.NET Core MVC .NET 8 – trang đặt món cho khách hàng)
                    Controllers của RestaurantCRM.API (ASP.NET Core Web API .NET 8)
   - Business     : RestaurantCRM.BusinessLogic (.NET 8 – nghiệp vụ, DTO, entity, kết quả KetQua<T>)
-  - Data         : RestaurantCRM.DataAccess (.NET 8 – EF Core, DbContext, repository)
+  - Data         : RestaurantCRM.DataAccess (.NET 8 – EF Core, DbContext, repository theo nghiệp vụ, Unit of Work, sao lưu CSDL)
+  BusinessLogic chỉ chứa quy tắc nghiệp vụ, không tham chiếu EF Core / SqlClient: mọi truy vấn, khóa dòng, giao dịch,
+  SQL thô và thao tác file sao lưu nằm trong DataAccess, gọi qua interface khai báo ở BusinessLogic/Abstractions.
 
 Chiều tham chiếu:
   RestaurantCRM.API         -> BusinessLogic, DataAccess (DataAccess chỉ dùng trong Program.cs: AddDataAccess, EnsureSchemaPatches)
-  RestaurantCRM.DataAccess  -> BusinessLogic (cài đặt IRepository khai báo trong BusinessLogic/Abstractions)
+  RestaurantCRM.DataAccess  -> BusinessLogic (cài đặt IUnitOfWork, I<Module>Repository, ISaoLuuCsdl khai báo trong BusinessLogic/Abstractions)
   RestaurantCRM.BusinessLogic: không tham chiếu project nào
   RestaurantCRM.App, RestaurantCRM.Web: không tham chiếu project nào, gọi API qua HTTP (http://localhost:5275)
 
 Thư mục chính:
   RestaurantCRM.API/            Controllers/ (controller mỏng, gọi service), Helpers/ (JWT, ánh xạ KetQua -> HTTP), Program.cs
-  RestaurantCRM.BusinessLogic/  Abstractions/ (IRepository, IAppTransaction, IRestaurantService)
-                                Common/ (KetQua<T>), DTOs/ (+ DTOs/Responses/), Helpers/ (CodeGenerator, PasswordVerifier...)
+  RestaurantCRM.BusinessLogic/  Abstractions/ (IUnitOfWork, IAppTransaction, ISaoLuuCsdl, Repositories/I<Module>Repository)
+                                Common/ (KetQua<T>, lỗi lưu dữ liệu), DTOs/ (+ Responses/, DuLieu/), Helpers/ (CodeGenerator, PasswordVerifier...)
                                 Models/ (entity), Services/<Module>/ (service nghiệp vụ), DependencyInjection.cs
-  RestaurantCRM.DataAccess/     Data/ (RestaurantCrmContext), Repositories/ (EfRepository), SchemaPatches.cs, DependencyInjection.cs
+  RestaurantCRM.DataAccess/     Data/ (RestaurantCrmContext), Repositories/ (<Module>Repository), Helpers/ (DbErrorHelper),
+                                EfUnitOfWork.cs, SqlServerSaoLuuCsdl.cs, SchemaPatches.cs, DependencyInjection.cs
   RestaurantCRM.App/            Forms/<Module>/, Controls/, Services/ (gọi API), Models/ (DTO), Helpers/, Config/ApiConfig.cs
   RestaurantCRM.Web/            Controllers/, Services/ (gọi API), Models/ (ViewModel, DTO), Helpers/,
                                 Views/<Controller>/, Views/Shared/ (_Layout, _Header, _Footer, partial), wwwroot/

@@ -1,8 +1,5 @@
 using System.Text.RegularExpressions;
-using Microsoft.EntityFrameworkCore;
-using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.BusinessLogic.Services;
-using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Helpers
 {
@@ -75,14 +72,11 @@ namespace RestaurantCRM.BusinessLogic.Helpers
         /// Khách phải tồn tại và đang hoạt động thì mới được tạo / sửa dữ liệu.
         /// Trả về thông báo lỗi, hoặc null nếu hợp lệ.
         /// </summary>
-        public static async Task<string?> KiemTraHoatDongAsync(IRestaurantService service, string? maKhachHang)
+        public static async Task<string?> KiemTraHoatDongAsync(IKhachHangRepository khachHang, string? maKhachHang)
         {
             if (string.IsNullOrWhiteSpace(maKhachHang)) return "Thiếu mã khách hàng.";
-            var kh = await service.Query<KhachHang>()
-                .Where(k => k.MaKhachHang == maKhachHang)
-                .Select(k => new { k.TrangThai })
-                .FirstOrDefaultAsync();
-            if (kh == null) return "Không tìm thấy khách hàng.";
+            var kh = await khachHang.LayTrangThaiAsync(maKhachHang);
+            if (!kh.TonTai) return "Không tìm thấy khách hàng.";
             return kh.TrangThai == "Active" ? null : TaiKhoanBiKhoa;
         }
     }

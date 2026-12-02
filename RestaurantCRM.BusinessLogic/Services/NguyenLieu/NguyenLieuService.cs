@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -29,30 +29,27 @@ namespace RestaurantCRM.BusinessLogic.Services
     {
         private static readonly string[] TrangThaiHopLe = { "Active", "Inactive" };
 
-        private readonly IRestaurantService _service;
+        private readonly INguyenLieuRepository _nguyenLieu;
+        private readonly IMaChungTuRepository _maChungTu;
+        private readonly IUnitOfWork _uow;
 
-        public NguyenLieuService(IRestaurantService service)
+        public NguyenLieuService(INguyenLieuRepository nguyenLieu, IMaChungTuRepository maChungTu, IUnitOfWork uow)
         {
-            _service = service;
+            _nguyenLieu = nguyenLieu;
+            _maChungTu = maChungTu;
+            _uow = uow;
         }
 
         // GET: api/AdminNguyenLieu - Lấy danh sách tất cả nguyên vật liệu (có lọc theo trạng thái nếu có)
         public async Task<List<NguyenLieu>> DanhSachAsync(string? trangThai)
         {
-            var query = _service.Query<NguyenLieu>().AsNoTracking();
-            if (!string.IsNullOrWhiteSpace(trangThai))
-            {
-                query = query.Where(nl => nl.TrangThai == trangThai);
-            }
-            return await query
-                .OrderBy(nl => nl.TenNguyenLieu)
-                .ToListAsync();
+            return await _nguyenLieu.DanhSachAsync(trangThai);
         }
 
         // GET: api/AdminNguyenLieu/{id}
         public async Task<KetQua<NguyenLieu>> ChiTietAsync(string id)
         {
-            var nl = await _service.Query<NguyenLieu>().AsNoTracking().FirstOrDefaultAsync(n => n.MaNguyenLieu == id);
+            var nl = await _nguyenLieu.LayKhongTheoDoiAsync(id);
             if (nl == null)
             {
                 return KetQua.NotFound("Không tìm thấy nguyên vật liệu.");
@@ -90,10 +87,10 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Trạng thái chỉ nhận 'Active' hoặc 'Inactive'.");
 
             var maNl = string.IsNullOrWhiteSpace(req.MaNguyenLieu)
-                ? await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaNguyenLieuAsync(_service)
+                ? await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaNguyenLieuAsync(_maChungTu)
                 : req.MaNguyenLieu.Trim();
 
-            if (await _service.AnyAsync<NguyenLieu>(n => n.MaNguyenLieu == maNl))
+            if (await _nguyenLieu.TonTaiMaAsync(maNl))
             {
                 return KetQua.Conflict("Mã nguyên liệu đã tồn tại.");
             }
@@ -110,18 +107,19 @@ namespace RestaurantCRM.BusinessLogic.Services
                 TonToiThieu = tonToiThieu,
                 TrangThai = trangThai
             };
-            _service.Add(nl);
+            _nguyenLieu.Them(nl);
             try
             {
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 return KetQua.Created(nl);
             }
-            catch (DbUpdateException)
+            catch (Exception ex) when (_uow.LaLoiLuuDuLieu(ex))
             {
-                if (await _service.AnyAsync<NguyenLieu>(e => e.MaNguyenLieu == maNl))
+                if (await _nguyenLieu.TonTaiMaAsync(maNl))
                 {
                     return KetQua.Conflict("Mã nguyên liệu đã tồn tại.");
                 }
+                if (ex is LoiLuuDuLieuException loi) loi.NemLaiLoiGoc();
                 throw;
             }
         }
@@ -134,7 +132,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("Mã nguyên liệu không khớp.");
             }
 
-            var existing = await _service.FindAsync<NguyenLieu>(id);
+            var existing = await _nguyenLieu.TimAsync(id);
             if (existing == null)
             {
                 return KetQua.NotFound("Không tìm thấy nguyên vật liệu.");
@@ -169,24 +167,21 @@ namespace RestaurantCRM.BusinessLogic.Services
                 existing.TonToiThieu = req.TonToiThieu.Value;
             }
 
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
             return KetQua.Ok(existing);
         }
 
         // DELETE: api/AdminNguyenLieu/{id}
         public async Task<KetQua<ThongBaoKetQua>> XoaAsync(string id)
         {
-            var nl = await _service.Query<NguyenLieu>()
-                .Include(n => n.DinhLuong)
-                .Include(n => n.ChiTietPhieuNhap)
-                .FirstOrDefaultAsync(n => n.MaNguyenLieu == id);
+            var nl = await _nguyenLieu.LayKemLichSuAsync(id);
 
             if (nl == null)
             {
                 return KetQua.NotFound("Không tìm thấy nguyên vật liệu.");
             }
 
-            bool coSoKho = await _service.AnyAsync<LichSuKho>(l => l.MaNguyenLieu == id);
+            bool coSoKho = await _nguyenLieu.CoSoKhoAsync(id);
             bool hasHistory = nl.DinhLuong.Any() || nl.ChiTietPhieuNhap.Any() || coSoKho;
             if (hasHistory)
             {
@@ -196,16 +191,16 @@ namespace RestaurantCRM.BusinessLogic.Services
                 }
 
                 // Tự động chuyển trạng thái sang Inactive (Ngừng sử dụng).
-                // Không gọi _service.Update(nl): lệnh đó ghi đè mọi cột, kể cả tồn kho đọc từ trước (mất cập nhật).
+                // Không gọi Update(nl): lệnh đó ghi đè mọi cột, kể cả tồn kho đọc từ trước (mất cập nhật).
                 nl.TrangThai = "Inactive";
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
 
                 return KetQua.Ok(new ThongBaoKetQua { Message = "Nguyên liệu đã có lịch sử nhập kho hoặc đang nằm trong công thức món ăn. Hệ thống đã tự động chuyển sang trạng thái 'Ngừng sử dụng' để bảo toàn dữ liệu tồn kho. Các món dùng nguyên liệu này sẽ tạm ngừng phục vụ." });
             }
 
             // Nếu chưa từng phát sinh dữ liệu: Xóa vĩnh viễn
-            _service.Remove(nl);
-            await _service.SaveChangesAsync();
+            _nguyenLieu.Xoa(nl);
+            await _uow.LuuAsync();
             return KetQua.Ok(new ThongBaoKetQua { Message = "Đã xóa vĩnh viễn nguyên liệu khỏi hệ thống." });
         }
     }

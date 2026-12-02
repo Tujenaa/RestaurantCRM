@@ -1,7 +1,7 @@
-using Microsoft.EntityFrameworkCore;
-using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.BusinessLogic.Services;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
+using RestaurantCRM.BusinessLogic.DTOs;
+using RestaurantCRM.BusinessLogic.Models;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -13,18 +13,22 @@ namespace RestaurantCRM.BusinessLogic.Services
     ///    SaveChangesAsync (để lưu dòng sổ kho) rồi CommitAsync. Lỗi thì Rollback: tồn kho và sổ kho cùng quay lại.
     ///  * Tồn kho được cập nhật NGAY bằng câu UPDATE (ExecuteUpdate), không qua entity đang theo dõi.
     ///    Vì vậy controller KHÔNG được tự gán NguyenLieu.SoLuongTon / GiaVonBinhQuan, và không gọi
-    ///    _service.Update(nguyenLieu) (lệnh này ghi đè mọi cột, kể cả tồn kho cũ).
+    ///    Update(nguyenLieu) (lệnh này ghi đè mọi cột, kể cả tồn kho cũ).
     ///  * Mỗi nguyên liệu bị khóa ghi (X lock) từ lúc đọc đến hết transaction, nên 2 giao dịch đồng thời
     ///    trên cùng nguyên liệu phải chờ nhau: không bán vượt tồn, không mất phần cộng / trừ.
     ///    Nhiều nguyên liệu luôn được khóa theo thứ tự mã tăng dần để tránh deadlock.
     /// </summary>
     public partial class KhoService : IKhoService
     {
-        private readonly IRestaurantService _service;
+        private readonly IKhoRepository _kho;
+        private readonly IHoaDonRepository _hoaDon;
+        private readonly IUnitOfWork _uow;
 
-        public KhoService(IRestaurantService service)
+        public KhoService(IKhoRepository kho, IHoaDonRepository hoaDon, IUnitOfWork uow)
         {
-            _service = service;
+            _kho = kho;
+            _hoaDon = hoaDon;
+            _uow = uow;
         }
 
         /// <summary>Kết quả xuất kho cho hóa đơn. Loi != null là thất bại (caller phải rollback).</summary>
@@ -42,14 +46,6 @@ namespace RestaurantCRM.BusinessLogic.Services
             public string? Loi { get; init; }
             public decimal TonTheoSo { get; init; }
             public decimal ChenhLech { get; init; }
-        }
-
-        private sealed record TonHienTai(
-            string Ma, string Ten, string DonVi, decimal Ton,
-            double GiaVonBinhQuan, double GiaNhapGanNhat, string? TrangThai)
-        {
-            /// <summary>Giá vốn dùng để xuất kho: bình quân; nguyên liệu chưa từng nhập thì lấy giá nhập gần nhất.</summary>
-            public double GiaVon => GiaVonBinhQuan > 0 ? GiaVonBinhQuan : GiaNhapGanNhat;
         }
 
         private static int _demMa;
@@ -107,10 +103,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             if (string.IsNullOrWhiteSpace(maHoacTenDangNhap)) return null;
             var key = maHoacTenDangNhap.Trim();
-            return await _service.Query<NhanVien>().AsNoTracking()
-                .Where(n => (n.MaNhanVien == key || n.TenDangNhap == key) && n.TrangThai == "Active")
-                .Select(n => n.MaNhanVien)
-                .FirstOrDefaultAsync();
+            return await _kho.TimMaNhanVienHoatDongAsync(key);
         }
 
         /// <summary>
@@ -119,15 +112,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// </summary>
         public async Task<string?> KhoaHoaDonAsync(string maHoaDon)
         {
-            int rows = await _service.Query<HoaDon>()
-                .Where(h => h.MaHoaDon == maHoaDon)
-                .ExecuteUpdateAsync(u => u.SetProperty(h => h.TrangThai, h => h.TrangThai));
-            if (rows == 0) return null;
-
-            return await _service.Query<HoaDon>().AsNoTracking()
-                .Where(h => h.MaHoaDon == maHoaDon)
-                .Select(h => h.TrangThai ?? "Pending")
-                .FirstAsync();
+            return await _hoaDon.KhoaVaDocTrangThaiAsync(maHoaDon);
         }
 
         /// <summary>Mã chứng từ cho phiếu kiểm kê: KK + thời gian (tối đa 20 ký tự).</summary>
@@ -141,24 +126,14 @@ namespace RestaurantCRM.BusinessLogic.Services
         }
 
         /// <summary>Khóa ghi dòng nguyên liệu (UPDATE giữ nguyên giá trị) rồi đọc số liệu mới nhất.</summary>
-        private async Task<TonHienTai?> KhoaVaDocAsync(string maNl)
+        private async Task<TonKhoHienTai?> KhoaVaDocAsync(string maNl)
         {
-            int rows = await _service.Query<NguyenLieu>()
-                .Where(n => n.MaNguyenLieu == maNl)
-                .ExecuteUpdateAsync(u => u.SetProperty(n => n.SoLuongTon, n => n.SoLuongTon));
-            if (rows == 0) return null;
-
-            return await _service.Query<NguyenLieu>().AsNoTracking()
-                .Where(n => n.MaNguyenLieu == maNl)
-                .Select(n => new TonHienTai(
-                    n.MaNguyenLieu, n.TenNguyenLieu, n.DonViTinh, n.SoLuongTon ?? 0,
-                    n.GiaVonBinhQuan, n.GiaNhapGanNhat ?? 0, n.TrangThai))
-                .FirstAsync();
+            return await _kho.KhoaVaDocTonAsync(maNl);
         }
 
         /// <summary>Ghi tồn mới (đã khóa) + thêm 1 dòng sổ kho (lưu khi caller SaveChanges).</summary>
         private async Task GhiAsync(
-            TonHienTai nl, decimal soLuong, string loai,
+            TonKhoHienTai nl, decimal soLuong, string loai,
             double? donGia, string? maChungTu, string? maNhanVien, string? ghiChu,
             double? giaVonMoi = null, double? giaNhapMoi = null)
         {
@@ -166,30 +141,9 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (tonSau < 0)
                 throw new InvalidOperationException($"Tồn kho '{nl.Ten}' không được âm.");
 
-            decimal? tonGhi = tonSau;
-            var q = _service.Query<NguyenLieu>().Where(n => n.MaNguyenLieu == nl.Ma);
-            if (giaVonMoi.HasValue && giaNhapMoi.HasValue)
-            {
-                double gv = giaVonMoi.Value;
-                double? gn = giaNhapMoi.Value;
-                await q.ExecuteUpdateAsync(u => u
-                    .SetProperty(n => n.SoLuongTon, tonGhi)
-                    .SetProperty(n => n.GiaVonBinhQuan, gv)
-                    .SetProperty(n => n.GiaNhapGanNhat, gn));
-            }
-            else if (giaVonMoi.HasValue)
-            {
-                double gv = giaVonMoi.Value;
-                await q.ExecuteUpdateAsync(u => u
-                    .SetProperty(n => n.SoLuongTon, tonGhi)
-                    .SetProperty(n => n.GiaVonBinhQuan, gv));
-            }
-            else
-            {
-                await q.ExecuteUpdateAsync(u => u.SetProperty(n => n.SoLuongTon, tonGhi));
-            }
+            await _kho.CapNhatTonAsync(nl, tonSau, giaVonMoi, giaNhapMoi);
 
-            _service.Add(new LichSuKho
+            _kho.ThemLichSu(new LichSuKho
             {
                 MaLichSu = TaoMaLichSu(),
                 MaNguyenLieu = nl.Ma,
@@ -243,11 +197,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// </summary>
         public async Task<int> HoanTheoHoaDonAsync(string maHoaDon, string? maNhanVien, string? ghiChu = null)
         {
-            var soKho = await _service.Query<LichSuKho>().AsNoTracking()
-                .Where(l => l.MaChungTu == maHoaDon
-                         && (l.Loai == LoaiBienDongKho.XuatBan || l.Loai == LoaiBienDongKho.HoanHuy))
-                .Select(l => new { l.MaNguyenLieu, l.SoLuong })
-                .ToListAsync();
+            var soKho = await _kho.LaySoKhoXuatHoanAsync(maHoaDon);
 
             // Xuất là số âm, hoàn là số dương: tổng còn âm = phần chưa hoàn.
             var conPhaiHoan = soKho

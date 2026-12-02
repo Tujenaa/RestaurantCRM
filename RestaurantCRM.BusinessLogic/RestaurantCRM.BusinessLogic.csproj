@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -6,15 +6,12 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <!-- Cùng version với các package đang được API/DataAccess dùng (EF Core 8.0.0, BCrypt 4.2.0).
-       Microsoft.Data.SqlClient: nâng 5.1.1 -> 5.1.9 (bản vá cùng dòng 5.1) để vá lỗ hổng GHSA-98g6-xh36-x2p7;
-       NuGet dùng bản này cho cả DataAccess/API thay cho 5.1.1 kéo theo từ EF Core SqlServer 8.0.0. -->
+  <!-- Tầng nghiệp vụ không tham chiếu EF Core / SqlClient: truy cập dữ liệu qua interface trong Abstractions,
+       DataAccess cài đặt. Chỉ dùng phần trừu tượng của DI và Logging (cùng dòng 8.0.0 với API/DataAccess). -->
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.1.9" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="8.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
   </ItemGroup>
 
 </Project>

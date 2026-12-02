@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -27,33 +27,23 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// <summary>Số lượng tối đa 1 dòng (cột DECIMAL(10, 2) và tồn kho cùng kiểu).</summary>
         private const decimal SoLuongToiDa = 1_000_000m;
 
-        private readonly IRestaurantService _service;
+        private readonly IPhieuNhapRepository _phieuNhap;
+        private readonly IMaChungTuRepository _maChungTu;
+        private readonly IUnitOfWork _uow;
         private readonly IKhoService _khoService;
 
-        public PhieuNhapService(IRestaurantService service, IKhoService khoService)
+        public PhieuNhapService(IPhieuNhapRepository phieuNhap, IMaChungTuRepository maChungTu, IUnitOfWork uow, IKhoService khoService)
         {
-            _service = service;
+            _phieuNhap = phieuNhap;
+            _maChungTu = maChungTu;
+            _uow = uow;
             _khoService = khoService;
         }
 
         // GET: api/AdminPhieuNhap - Lấy danh sách phiếu nhập (chỉ đọc)
         public async Task<List<PhieuNhapDto>> DanhSachAsync()
         {
-            var phieuNhaps = await _service.Query<PhieuNhapHang>()
-                .AsNoTracking()
-                .OrderByDescending(p => p.NgayNhap)
-                .Select(p => new PhieuNhapDto
-                {
-                    MaPhieuNhap = p.MaPhieuNhap,
-                    MaNhaCungCap = p.MaNhaCungCap,
-                    TenNhaCungCap = p.MaNhaCungCapNavigation != null ? p.MaNhaCungCapNavigation.TenNhaCungCap : null,
-                    MaNhanVien = p.MaNhanVien,
-                    TenNhanVien = p.MaNhanVienNavigation != null ? p.MaNhanVienNavigation.HoTen : (p.MaNhanVien ?? "Không rõ"),
-                    NgayNhap = p.NgayNhap,
-                    TongTien = p.TongTien,
-                    GhiChu = p.GhiChu
-                })
-                .ToListAsync();
+            var phieuNhaps = await _phieuNhap.DanhSachAsync();
 
             return phieuNhaps;
         }
@@ -61,13 +51,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/AdminPhieuNhap/{id} - Lấy chi tiết phiếu nhập
         public async Task<KetQua<PhieuNhapChiTietDto>> ChiTietAsync(string id)
         {
-            var phieuNhap = await _service.Query<PhieuNhapHang>()
-                .AsNoTracking()
-                .Include(p => p.MaNhaCungCapNavigation)
-                .Include(p => p.MaNhanVienNavigation)
-                .Include(p => p.ChiTietPhieuNhap)
-                    .ThenInclude(c => c.MaNguyenLieuNavigation)
-                .FirstOrDefaultAsync(p => p.MaPhieuNhap == id);
+            var phieuNhap = await _phieuNhap.LayChiTietAsync(id);
 
             if (phieuNhap == null)
             {
@@ -127,21 +111,15 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
             else
             {
-                var ncc = await _service.Query<NhaCungCap>().AsNoTracking()
-                    .Where(n => n.MaNhaCungCap == request.MaNhaCungCap)
-                    .Select(n => new { n.TenNhaCungCap, n.TrangThai })
-                    .FirstOrDefaultAsync();
-                if (ncc == null)
+                var ncc = await _phieuNhap.LayNhaCungCapAsync(request);
+                if (!ncc.TonTai)
                     loi.Add($"Không tìm thấy nhà cung cấp '{request.MaNhaCungCap}'.");
                 else if (!string.IsNullOrEmpty(ncc.TrangThai) && !string.Equals(ncc.TrangThai, "Active", StringComparison.OrdinalIgnoreCase))
                     loi.Add($"Nhà cung cấp '{ncc.TenNhaCungCap}' đã ngừng hợp tác, không thể lập phiếu nhập.");
             }
 
             var dsMaNl = request.ChiTiet.Select(c => c.TargetMaNguyenLieu.Trim()).Where(m => m != "").Distinct().ToList();
-            var dsNguyenLieu = await _service.Query<NguyenLieu>().AsNoTracking()
-                .Where(nl => dsMaNl.Contains(nl.MaNguyenLieu))
-                .Select(nl => new { nl.MaNguyenLieu, nl.TenNguyenLieu, nl.TrangThai })
-                .ToListAsync();
+            var dsNguyenLieu = await _phieuNhap.LayNguyenLieuTheoMaAsync(dsMaNl);
 
             int dong = 0;
             foreach (var item in request.ChiTiet)
@@ -175,10 +153,10 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             // 2. Lập phiếu + cộng kho trong 1 transaction
-            using var transaction = await _service.BeginTransactionAsync();
+            using var transaction = await _uow.BatDauGiaoDichAsync();
             try
             {
-                var maPN = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaPhieuNhapAsync(_service);
+                var maPN = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaPhieuNhapAsync(_maChungTu);
 
                 var phieuNhap = new PhieuNhapHang
                 {
@@ -189,7 +167,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     GhiChu = string.IsNullOrWhiteSpace(request.GhiChu) ? null : request.GhiChu.Trim(),
                     TongTien = 0
                 };
-                _service.Add(phieuNhap);
+                _phieuNhap.Them(phieuNhap);
 
                 double tongTien = 0;
                 int stt = 0;
@@ -202,7 +180,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     var thanhTien = Math.Round((double)item.SoLuong * item.DonGiaNhap, 0);
                     tongTien += thanhTien;
 
-                    _service.Add(new ChiTietPhieuNhap
+                    _phieuNhap.ThemChiTiet(new ChiTietPhieuNhap
                     {
                         MaChiTiet = $"{maPN}-{stt:D2}",
                         MaPhieuNhap = maPN,
@@ -217,7 +195,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 phieuNhap.TongTien = tongTien;
 
                 // Phiếu + chi tiết phải có trong CSDL trước (sổ kho tham chiếu tới chứng từ này)
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
 
                 // Cộng kho theo thứ tự mã nguyên liệu (tránh deadlock với các giao dịch kho khác)
                 foreach (var d in dongNhap.OrderBy(d => d.MaNl, StringComparer.Ordinal))
@@ -233,12 +211,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                 // Tự động mở bán lại các món đang OutOfStock nếu sau khi nhập kho đã đủ định lượng (>= 1 suất)
                 var maNlDaNhap = dongNhap.Select(d => d.MaNl).Distinct().ToList();
-                var monHetHang = await _service.Query<MonAn>()
-                    .AsNoTracking()
-                    .Include(m => m.DinhLuong)
-                        .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-                    .Where(m => m.TrangThai == "OutOfStock" && m.DinhLuong.Any(dl => maNlDaNhap.Contains(dl.MaNguyenLieu)))
-                    .ToListAsync();
+                var monHetHang = await _phieuNhap.LayMonHetHangDungNguyenLieuAsync(maNlDaNhap);
 
                 var maMonMoBanLai = monHetHang
                     .Where(m => KhoService.TinhSoSuatKhaDung(m.DinhLuong) > 0)
@@ -247,12 +220,10 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                 if (maMonMoBanLai.Count > 0)
                 {
-                    await _service.Query<MonAn>()
-                        .Where(m => maMonMoBanLai.Contains(m.MaMon))
-                        .ExecuteUpdateAsync(s => s.SetProperty(m => m.TrangThai, "InStock"));
+                    await _phieuNhap.MoBanLaiAsync(maMonMoBanLai);
                 }
 
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 await transaction.CommitAsync();
 
                 return KetQua.Created(new LapPhieuNhapKetQua { Message = "Lập phiếu nhập thành công", MaPhieuNhap = phieuNhap.MaPhieuNhap });

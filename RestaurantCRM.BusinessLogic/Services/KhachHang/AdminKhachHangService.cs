@@ -1,9 +1,9 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Helpers;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -43,51 +43,24 @@ namespace RestaurantCRM.BusinessLogic.Services
         private const int SoLanHayGoiToiThieu = 2;
         private const double TyLeHayGoiToiThieu = 30;
 
-        private readonly IRestaurantService _service;
+        private readonly IKhachHangRepository _khachHang;
+        private readonly IKhaoSatRepository _khaoSat;
+        private readonly IMaChungTuRepository _maChungTu;
+        private readonly IUnitOfWork _uow;
 
-        public AdminKhachHangService(IRestaurantService service)
+        public AdminKhachHangService(IKhachHangRepository khachHang, IKhaoSatRepository khaoSat, IMaChungTuRepository maChungTu, IUnitOfWork uow)
         {
-            _service = service;
+            _khachHang = khachHang;
+            _khaoSat = khaoSat;
+            _maChungTu = maChungTu;
+            _uow = uow;
         }
 
         // GET: api/AdminKhachHang?search=&trangThai=
         // Danh sách khách hàng; tìm theo mã, tên, số điện thoại, email; lọc theo trạng thái (Active / Locked).
         public async Task<List<KhachHangQuanTriDto>> DanhSachAsync(string? search, string? trangThai)
         {
-            var query = _service.Query<KhachHang>().AsQueryable();
-
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var s = search.Trim();
-                query = query.Where(k =>
-                    (k.MaKhachHang != null && k.MaKhachHang.Contains(s)) ||
-                    (k.HoTen != null && k.HoTen.Contains(s)) ||
-                    (k.SoDienThoai != null && k.SoDienThoai.Contains(s)) ||
-                    (k.Email != null && k.Email.Contains(s)));
-            }
-
-            if (!string.IsNullOrWhiteSpace(trangThai))
-            {
-                var tt = trangThai.Trim();
-                query = query.Where(k => k.TrangThai == tt);
-            }
-
-            var khachHangs = await query
-                .OrderByDescending(k => k.MaKhachHang)
-                .Select(k => new KhachHangQuanTriDto
-                {
-                    MaKhachHang = k.MaKhachHang,
-                    HoTen = k.HoTen,
-                    SoDienThoai = k.SoDienThoai,
-                    Email = k.Email,
-                    NgaySinh = k.NgaySinh,
-                    GioiTinh = k.GioiTinh,
-                    DiaChi = k.DiaChi,
-                    TrangThai = k.TrangThai,
-                    SoDonHang = k.HoaDon.Count(),
-                    TongChiTieu = k.HoaDon.Where(d => d.TrangThai == "Completed").Sum(d => d.TongThanhToan) ?? 0
-                })
-                .ToListAsync();
+            var khachHangs = await _khachHang.DanhSachQuanTriAsync(search, trangThai);
 
             return khachHangs;
         }
@@ -95,62 +68,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/AdminKhachHang/{id} - Chi tiết khách hàng kèm lịch sử tương tác và sở thích món.
         public async Task<KetQua<KhachHangChiTietDto>> ChiTietAsync(string id)
         {
-            var khachHang = await _service.Query<KhachHang>()
-                .AsSplitQuery()
-                .Where(k => k.MaKhachHang == id)
-                .Select(k => new
-                {
-                    k.MaKhachHang,
-                    k.HoTen,
-                    k.SoDienThoai,
-                    k.Email,
-                    k.NgaySinh,
-                    k.GioiTinh,
-                    k.DiaChi,
-                    k.TrangThai,
-                    SoDonHang = k.HoaDon.Count(),
-                    TongChiTieu = k.HoaDon.Where(d => d.TrangThai == "Completed").Sum(d => d.TongThanhToan) ?? 0,
-                    SoDanhGia = k.DanhGia.Count(),
-                    // Không tính phiếu hồ sơ sở thích (không phải khảo sát)
-                    SoKhaoSatDaTraLoi = k.PhieuTraLoi.Count(p => !(p.MaKhaoSatNavigation != null && p.MaKhaoSatNavigation.LaSoThich)),
-                    // Mới nhất trước: ngày khách sửa gần nhất, chưa sửa thì ngày gửi
-                    LichSuDanhGia = k.DanhGia
-                        .OrderByDescending(d => d.NgayCapNhat ?? d.NgayDanhGia)
-                        .Select(d => new LichSuDanhGiaKhachDto
-                        {
-                            MaDanhGia = d.MaDanhGia,
-                            MaMon = d.MaMon,
-                            TenMon = d.MaMonNavigation != null ? d.MaMonNavigation.TenMon : null,
-                            SoSao = d.SoSao,
-                            NoiDung = d.NoiDung,
-                            NgayDanhGia = d.NgayDanhGia,
-                            NgayCapNhat = d.NgayCapNhat,
-                            HienThi = d.TrangThai
-                        })
-                        .ToList(),
-                    LichSuKhaoSat = k.PhieuTraLoi
-                        .Where(p => !(p.MaKhaoSatNavigation != null && p.MaKhaoSatNavigation.LaSoThich))
-                        .OrderByDescending(p => p.NgayTraLoi)
-                        .Select(p => new LichSuKhaoSatKhachDto
-                        {
-                            MaPhieuTraLoi = p.MaPhieuTraLoi,
-                            MaKhaoSat = p.MaKhaoSat,
-                            TenKhaoSat = p.MaKhaoSatNavigation != null ? p.MaKhaoSatNavigation.TieuDe : null,
-                            NgayTraLoi = p.NgayTraLoi
-                        })
-                        .ToList(),
-                    LichSuHoaDon = k.HoaDon
-                        .OrderByDescending(d => d.NgayDat)
-                        .Select(d => new LichSuHoaDonKhachDto
-                        {
-                            MaHoaDon = d.MaHoaDon,
-                            NgayDat = d.NgayDat,
-                            TongTien = d.TongThanhToan,
-                            TrangThai = d.TrangThai
-                        })
-                        .ToList()
-                })
-                .FirstOrDefaultAsync();
+            var khachHang = await _khachHang.LayChiTietQuanTriAsync(id);
 
             if (khachHang == null)
             {
@@ -159,38 +77,13 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             // "Món hay gọi": suy ra từ các đơn đã hoàn tất (không trộn với sở thích khách tự khai).
             // Gom theo mã món, tên và loại lấy từ MON_AN để món đổi tên không bị tách đôi.
-            var chiTietDaMua = await _service.Query<ChiTietHoaDon>()
-                .Where(ct => ct.MaHoaDonNavigation != null
-                    && ct.MaHoaDonNavigation.MaKhachHang == id
-                    && ct.MaHoaDonNavigation.TrangThai == "Completed"
-                    && ct.SoLuong > 0
-                    && ct.MaMon != null)
-                .Select(ct => new
-                {
-                    ct.MaHoaDon,
-                    MaMon = ct.MaMon!,
-                    // Chỉ dùng tên lưu trên hóa đơn khi món không còn trong MON_AN
-                    TenMon = ct.MaMonNavigation != null ? ct.MaMonNavigation.TenMon : ct.TenMon,
-                    TenLoaiMon = ct.MaMonNavigation != null && ct.MaMonNavigation.MaLoaiMonNavigation != null
-                        ? ct.MaMonNavigation.MaLoaiMonNavigation.TenLoaiMon : null,
-                    SoLuong = ct.SoLuong ?? 0,
-                    Ngay = ct.MaHoaDonNavigation!.NgayHoanTat ?? ct.MaHoaDonNavigation.NgayDat
-                })
-                .ToListAsync();
+            var chiTietDaMua = await _khachHang.LayMonDaMuaAsync(id);
 
             // Mẫu số: tổng số đơn hoàn tất của khách
-            int soDonHoanTat = await _service.Query<HoaDon>()
-                .CountAsync(d => d.MaKhachHang == id && d.TrangThai == "Completed");
+            int soDonHoanTat = await _khachHang.DemDonHoanTatAsync(id);
 
             // Các món khách đã ♥ trong hồ sơ sở thích
-            var monYeuThich = (await _service.Query<CauTraLoi>()
-                .Where(c => c.MaPhieuTraLoiNavigation != null
-                    && c.MaPhieuTraLoiNavigation.MaKhachHang == id
-                    && c.MaPhieuTraLoiNavigation.MaKhaoSatNavigation != null
-                    && c.MaPhieuTraLoiNavigation.MaKhaoSatNavigation.LaSoThich
-                    && c.MaTuyChonNavigation != null && c.MaTuyChonNavigation.MaMon != null)
-                .Select(c => c.MaTuyChonNavigation!.MaMon!)
-                .ToListAsync()).ToHashSet();
+            var monYeuThich = (await _khachHang.LayMaMonYeuThichAsync(id)).ToHashSet();
 
             var monUaThich = chiTietDaMua
                 .GroupBy(ct => ct.MaMon)
@@ -244,13 +137,10 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/AdminKhachHang/{id}/SoThich - Sở thích khách tự khai báo, nhóm theo câu hỏi (câu dị ứng đứng đầu).
         public async Task<KetQua<SoThichKhachHangDto>> SoThichAsync(string id)
         {
-            if (!await _service.Query<KhachHang>().AnyAsync(k => k.MaKhachHang == id))
+            if (!await _khachHang.TonTaiAsync(id))
                 return KetQua.NotFound("Không tìm thấy khách hàng.");
 
-            var phieu = await _service.Query<PhieuTraLoi>()
-                .Include(p => p.CauTraLoi).ThenInclude(c => c.MaCauHoiNavigation)
-                .Include(p => p.CauTraLoi).ThenInclude(c => c.MaTuyChonNavigation!).ThenInclude(t => t.MaMonNavigation)
-                .FirstOrDefaultAsync(p => p.MaKhachHang == id && p.MaKhaoSatNavigation != null && p.MaKhaoSatNavigation.LaSoThich);
+            var phieu = await _khachHang.LayPhieuSoThichAsync(id);
 
             if (phieu == null)
                 return KetQua.Ok(new SoThichKhachHangDto { DaKhaiBao = false, NgayCapNhat = (DateTime?)null, CauHoi = new List<SoThichCauHoiKhachDto>() });
@@ -291,11 +181,11 @@ namespace RestaurantCRM.BusinessLogic.Services
             var email = ChuanHoa(request.Email);
             var sdt = ChuanHoa(request.SoDienThoai);
 
-            if (email != null && await _service.Query<KhachHang>().AnyAsync(k => k.Email == email))
+            if (email != null && await _khachHang.TrungEmailAsync(email))
             {
                 return KetQua.BadRequest("Email đã được sử dụng.");
             }
-            if (sdt != null && await _service.Query<KhachHang>().AnyAsync(k => k.SoDienThoai == sdt))
+            if (sdt != null && await _khachHang.TrungSdtAsync(sdt))
             {
                 return KetQua.BadRequest("Số điện thoại đã được sử dụng.");
             }
@@ -312,7 +202,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 TrangThai = ChuanHoa(request.TrangThai) ?? "Active"
             };
 
-            var loiLuu = await KhachHangMoiHelper.LuuKhachHangMoiAsync(_service, khachHang);
+            var loiLuu = await KhachHangMoiHelper.LuuKhachHangMoiAsync(_khachHang, _maChungTu, _uow, khachHang);
             if (loiLuu != null) return KetQua.BadRequest(loiLuu);
 
             return KetQua.Ok(new KhachHangMoiKetQua { Message = "Thêm khách hàng thành công.", MaKhachHang = khachHang.MaKhachHang });
@@ -321,7 +211,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // PUT: api/AdminKhachHang/{id} - Cập nhật thông tin khách hàng.
         public async Task<KetQua<ThongBaoKetQua>> CapNhatAsync(string id, AdminUpdateKhachHangRequest request)
         {
-            var khachHang = await _service.FindAsync<KhachHang>(id);
+            var khachHang = await _khachHang.TimAsync(id);
             if (khachHang == null)
             {
                 return KetQua.NotFound("Không tìm thấy khách hàng.");
@@ -334,12 +224,12 @@ namespace RestaurantCRM.BusinessLogic.Services
             var sdt = ChuanHoa(request.SoDienThoai);
 
             if (email != null &&
-                await _service.Query<KhachHang>().AnyAsync(k => k.Email == email && k.MaKhachHang != id))
+                await _khachHang.TrungEmailKhacAsync(email, id))
             {
                 return KetQua.BadRequest("Email đã được sử dụng bởi khách hàng khác.");
             }
             if (sdt != null &&
-                await _service.Query<KhachHang>().AnyAsync(k => k.SoDienThoai == sdt && k.MaKhachHang != id))
+                await _khachHang.TrungSdtKhacAsync(sdt, id))
             {
                 return KetQua.BadRequest("Số điện thoại đã được sử dụng bởi khách hàng khác.");
             }
@@ -354,7 +244,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (!string.IsNullOrWhiteSpace(request.TrangThai))
                 khachHang.TrangThai = request.TrangThai.Trim();
 
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new ThongBaoKetQua { Message = "Cập nhật thông tin khách hàng thành công." });
         }
@@ -362,7 +252,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // PUT: api/AdminKhachHang/{id}/Status - Khóa / mở khóa tài khoản khách hàng.
         public async Task<KetQua<TrangThaiKhachHangKetQua>> CapNhatTrangThaiAsync(string id, AdminLockKhachHangRequest request)
         {
-            var khachHang = await _service.FindAsync<KhachHang>(id);
+            var khachHang = await _khachHang.TimAsync(id);
             if (khachHang == null)
             {
                 return KetQua.NotFound("Không tìm thấy khách hàng.");
@@ -374,7 +264,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             khachHang.TrangThai = request.TrangThai;
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new TrangThaiKhachHangKetQua
             {
@@ -386,12 +276,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // DELETE: api/AdminKhachHang/{id} - Khóa tài khoản nếu có dữ liệu liên quan, xóa vĩnh viễn nếu chưa có.
         public async Task<KetQua<XoaKhachHangKetQua>> XoaAsync(string id)
         {
-            var khachHang = await _service.Query<KhachHang>()
-                .Include(k => k.HoaDon)
-                .Include(k => k.DanhGia)
-                .Include(k => k.PhieuTraLoi)
-                .Include(k => k.DoiTuongKhaoSat)
-                .FirstOrDefaultAsync(k => k.MaKhachHang == id);
+            var khachHang = await _khachHang.LayKemDuLieuLienQuanAsync(id);
 
             if (khachHang == null)
             {
@@ -399,7 +284,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             // Phiếu hồ sơ sở thích không tính là dữ liệu liên quan (R12)
-            var maBoSoThich = await SoThichService.LayMaBoSoThichAsync(_service);
+            var maBoSoThich = await SoThichService.LayMaBoSoThichAsync(_khaoSat);
             bool hasRelatedData = khachHang.HoaDon.Any() || khachHang.DanhGia.Any()
                 || khachHang.PhieuTraLoi.Any(p => p.MaKhaoSat != maBoSoThich)
                 || khachHang.DoiTuongKhaoSat.Any();
@@ -407,7 +292,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (hasRelatedData)
             {
                 khachHang.TrangThai = "Locked";
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
                 return KetQua.Ok(new XoaKhachHangKetQua
                 {
                     Message = "Khách hàng đã có dữ liệu giao dịch liên quan (hóa đơn, khảo sát hoặc đánh giá). Hệ thống đã tự động chuyển sang trạng thái tạm khóa tài khoản để bảo toàn dữ liệu lịch sử.",
@@ -416,9 +301,9 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             // Khách chỉ có sở thích: xóa câu trả lời và phiếu sở thích trước, rồi xóa khách (cùng 1 lần lưu)
-            await SoThichService.XoaPhieuSoThichAsync(_service, id);
-            _service.Remove(khachHang);
-            await _service.SaveChangesAsync();
+            await SoThichService.XoaPhieuSoThichAsync(_khaoSat, id);
+            _khachHang.Xoa(khachHang);
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new XoaKhachHangKetQua
             {
@@ -430,7 +315,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // PUT: api/AdminKhachHang/{id}/DoiMatKhau - Đổi/đặt lại mật khẩu cho khách hàng từ quản trị
         public async Task<KetQua<ThongBaoKetQua>> DoiMatKhauAsync(string id, AdminDoiMatKhauKhachHangRequest request)
         {
-            var khachHang = await _service.FindAsync<KhachHang>(id);
+            var khachHang = await _khachHang.TimAsync(id);
             if (khachHang == null)
             {
                 return KetQua.NotFound("Không tìm thấy khách hàng.");
@@ -442,7 +327,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             khachHang.MatKhau = BCrypt.Net.BCrypt.HashPassword(request.MatKhauMoi.Trim());
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new ThongBaoKetQua { Message = "Đổi mật khẩu cho khách hàng thành công." });
         }

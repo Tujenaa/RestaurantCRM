@@ -1,0 +1,153 @@
+using Microsoft.EntityFrameworkCore;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
+using RestaurantCRM.BusinessLogic.DTOs;
+using RestaurantCRM.BusinessLogic.Models;
+using RestaurantCRM.DataAccess.Data;
+
+namespace RestaurantCRM.DataAccess.Repositories;
+
+public sealed class MonAnRepository(RestaurantCrmContext db) : RepositoryBase(db), IMonAnRepository
+{
+    // ── Phía bán (Web) ──
+    public async Task<List<MonAn>> DanhSachBanAsync(string? maLoai)
+    {
+        var query = Db.Set<MonAn>()
+            .Include(m => m.KmTheoSp)
+                .ThenInclude(k => k.MaChuongTrinhNavigation)
+            .Include(m => m.KmTheoSp)
+                .ThenInclude(k => k.ChiTietHoaDon)
+                    .ThenInclude(c => c.MaHoaDonNavigation)
+            .Include(m => m.DinhLuong)
+                .ThenInclude(dl => dl.MaNguyenLieuNavigation)
+            .Include(m => m.MaLoaiMonNavigation)
+            .Where(m => m.TrangThai == "Active" || m.TrangThai == "InStock" || (m.TrangThai != "Discontinued" && m.TrangThai != "Inactive" && m.TrangThai != "OutOfStock"))
+            .AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(maLoai) && maLoai != "all" && maLoai != "Tất cả")
+        {
+            query = query.Where(m => m.MaLoaiMon == maLoai || (m.MaLoaiMonNavigation != null && m.MaLoaiMonNavigation.TenLoaiMon == maLoai));
+        }
+
+        return await query.ToListAsync();
+    }
+
+    public async Task<List<MonAn>> DanhSachTheoLoaiAsync(string maLoai)
+    {
+        return await Db.Set<MonAn>()
+            .Include(m => m.KmTheoSp)
+                .ThenInclude(k => k.MaChuongTrinhNavigation)
+            .Include(m => m.KmTheoSp)
+                .ThenInclude(k => k.ChiTietHoaDon)
+                    .ThenInclude(c => c.MaHoaDonNavigation)
+            .Include(m => m.DinhLuong)
+                .ThenInclude(dl => dl.MaNguyenLieuNavigation)
+            .Include(m => m.MaLoaiMonNavigation)
+            .Where(m => (m.MaLoaiMon == maLoai || (m.MaLoaiMonNavigation != null && m.MaLoaiMonNavigation.TenLoaiMon == maLoai)) && (m.TrangThai == "Active" || m.TrangThai == "InStock" || (m.TrangThai != "Discontinued" && m.TrangThai != "Inactive" && m.TrangThai != "OutOfStock")))
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<MonAn?> LayChiTietBanAsync(string id)
+    {
+        return await Db.Set<MonAn>()
+            .Include(m => m.KmTheoSp)
+                .ThenInclude(k => k.MaChuongTrinhNavigation)
+            .Include(m => m.KmTheoSp)
+                .ThenInclude(k => k.ChiTietHoaDon)
+                    .ThenInclude(c => c.MaHoaDonNavigation)
+            .Include(m => m.DinhLuong)
+                .ThenInclude(dl => dl.MaNguyenLieuNavigation)
+            .Include(m => m.MaLoaiMonNavigation)
+            .FirstOrDefaultAsync(m => m.MaMon == id);
+    }
+
+    public async Task<List<KmTheoLoai>> LayKmLoaiDangChayAsync(DateOnly today)
+    {
+        return await Db.Set<KmTheoLoai>()
+            .Include(k => k.MaChuongTrinhNavigation)
+            .Include(k => k.ChiTietHoaDon)
+                .ThenInclude(c => c.MaHoaDonNavigation)
+            .Where(k => k.MaChuongTrinhNavigation != null
+                     && (k.MaVoucher == null || !k.MaVoucher.StartsWith("[DA_HUY]_"))
+                     && ((k.PhanTramGiam.HasValue && k.PhanTramGiam > 0) || (k.TienGiam.HasValue && k.TienGiam > 0))
+                     && (!k.SoLuongToiThieu.HasValue || k.SoLuongToiThieu <= 0 || k.ChiTietHoaDon.Where(c => c.MaHoaDonNavigation != null && c.MaHoaDonNavigation.TrangThai != "Cancelled").Sum(c => c.SoLuong ?? 0) < k.SoLuongToiThieu.Value)
+                     && (k.MaChuongTrinhNavigation.NgayBatDau == null || k.MaChuongTrinhNavigation.NgayBatDau <= today)
+                     && (k.MaChuongTrinhNavigation.NgayKetThuc == null || k.MaChuongTrinhNavigation.NgayKetThuc >= today))
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    // ── Quản trị ──
+    public async Task<List<MonAn>> DanhSachQuanTriAsync()
+    {
+        return await Db.Set<MonAn>().OrderByDescending(m => m.MaMon)
+            .Include(m => m.MaLoaiMonNavigation)
+            .Include(m => m.DinhLuong)
+                .ThenInclude(dl => dl.MaNguyenLieuNavigation)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public async Task<MonAn?> LayKemLoaiVaDinhLuongAsync(string id)
+    {
+        return await Db.Set<MonAn>()
+            .Include(m => m.MaLoaiMonNavigation)
+            .Include(m => m.DinhLuong)
+                .ThenInclude(dl => dl.MaNguyenLieuNavigation)
+            .FirstOrDefaultAsync(m => m.MaMon == id);
+    }
+
+    public async Task<MonAn?> LayKemDinhLuongAsync(string id)
+    {
+        return await Db.Set<MonAn>()
+            .Include(m => m.DinhLuong)
+            .FirstOrDefaultAsync(m => m.MaMon == id);
+    }
+
+    public async Task<MonAn?> LayKemLichSuAsync(string id)
+    {
+        return await Db.Set<MonAn>()
+            .Include(m => m.ChiTietHoaDon)
+            .Include(m => m.DanhGia)
+            .Include(m => m.KmTheoSp)
+            .Include(m => m.DinhLuong)
+            .Include(m => m.TuyChonCauHoi)
+                .ThenInclude(t => t.CauTraLoi)
+            .FirstOrDefaultAsync(m => m.MaMon == id);
+    }
+
+    public async Task<bool> TrungTenAsync(string tenMonNorm)
+    {
+        return await Db.Set<MonAn>()
+            .AnyAsync(m => m.TenMon.Trim().ToLower() == tenMonNorm.ToLower());
+    }
+
+    public async Task<bool> TrungTenKhacAsync(string id, string tenMonNormPut)
+    {
+        return await Db.Set<MonAn>()
+            .AnyAsync(m => m.MaMon != id && m.TenMon.Trim().ToLower() == tenMonNormPut.ToLower());
+    }
+
+    public async Task<List<NguyenLieuRutGonDuLieu>> LayNguyenLieuTheoMaAsync(List<string> dsMaNl)
+    {
+        return await Db.Set<NguyenLieu>().AsNoTracking()
+            .Where(nl => dsMaNl.Contains(nl.MaNguyenLieu))
+            .Select(nl => new NguyenLieuRutGonDuLieu { MaNguyenLieu = nl.MaNguyenLieu, TenNguyenLieu = nl.TenNguyenLieu, TrangThai = nl.TrangThai })
+            .ToListAsync();
+    }
+
+    public async Task<List<MonAn>> LayMonKhacKemDinhLuongAsync(string? boQuaMaMon)
+    {
+        return await Db.Set<MonAn>()
+            .Where(m => boQuaMaMon == null || m.MaMon != boQuaMaMon)
+            .Include(m => m.DinhLuong)
+            .AsNoTracking()
+            .ToListAsync();
+    }
+
+    public void Them(MonAn monAn) => Db.Set<MonAn>().Add(monAn);
+    public void GhiDe(MonAn monAn) => Db.Set<MonAn>().Update(monAn);
+    public void Xoa(MonAn monAn) => Db.Set<MonAn>().Remove(monAn);
+    public void ThemDinhLuong(DinhLuong dinhLuong) => Db.Set<DinhLuong>().Add(dinhLuong);
+    public void XoaDinhLuong(IEnumerable<DinhLuong> dinhLuongs) => Db.Set<DinhLuong>().RemoveRange(dinhLuongs);
+}

@@ -1,9 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Helpers;
 using RestaurantCRM.BusinessLogic.Models;
-using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -16,20 +15,17 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class AuthService : IAuthService
     {
-        private readonly IRestaurantService _service;
+        private readonly INhanVienRepository _nhanVien;
 
-        public AuthService(IRestaurantService service)
+        public AuthService(INhanVienRepository nhanVien)
         {
-            _service = service;
+            _nhanVien = nhanVien;
         }
 
         // POST: api/AdminAuth/Login - Đăng nhập cho hệ thống (Admin & Nhân viên)
         public async Task<KetQua<DangNhapNhanVienKetQua>> DangNhapNhanVienAsync(AdminLoginRequest request, Func<NhanVien, string> taoToken)
         {
-            var nhanVien = await _service.Query<NhanVien>()
-                .Include(n => n.MaVaiTroNavigation)
-                    .ThenInclude(v => v.VaiTroQuyen)
-                .FirstOrDefaultAsync(n => n.TenDangNhap == request.TenDangNhap);
+            var nhanVien = await _nhanVien.LayDeDangNhapAsync(request);
 
             if (nhanVien != null && PasswordVerifier.Verify(request.MatKhau, nhanVien.MatKhau))
             {

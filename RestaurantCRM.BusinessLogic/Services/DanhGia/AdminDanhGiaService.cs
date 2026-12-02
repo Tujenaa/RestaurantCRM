@@ -1,9 +1,9 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Helpers;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -40,11 +40,13 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class AdminDanhGiaService : IAdminDanhGiaService
     {
-        private readonly IRestaurantService _service;
+        private readonly IDanhGiaRepository _danhGia;
+        private readonly IUnitOfWork _uow;
 
-        public AdminDanhGiaService(IRestaurantService service)
+        public AdminDanhGiaService(IDanhGiaRepository danhGia, IUnitOfWork uow)
         {
-            _service = service;
+            _danhGia = danhGia;
+            _uow = uow;
         }
 
         // GET: api/AdminDanhGia/PhanTichMon - Tổng hợp đánh giá theo món ăn.
@@ -55,19 +57,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             const int NguongDuDuLieu = 3;
 
-            var ctDanhGias = await _service.Query<ChiTietDanhGia>()
-                .Select(ct => new
-                {
-                    ct.MaDanhGia,
-                    ct.MaMon,
-                    TenMon = ct.MaMonNavigation != null ? ct.MaMonNavigation.TenMon : ct.MaMon,
-                    ct.SoSao,
-                    SoSaoDon = ct.MaDanhGiaNavigation.SoSao,
-                    ct.NoiDung,
-                    NgayDanhGia = ct.MaDanhGiaNavigation.NgayDanhGia,
-                    HienThi = ct.MaDanhGiaNavigation.TrangThai
-                })
-                .ToListAsync();
+            var ctDanhGias = await _danhGia.LayChiTietPhanTichAsync();
 
             var ketQua = ctDanhGias
                 .GroupBy(d => d.MaMon)
@@ -120,75 +110,18 @@ namespace RestaurantCRM.BusinessLogic.Services
         //   search: tìm theo mã, tên khách hàng, tên món, nội dung
         public async Task<KetQua<List<DanhGiaQuanTriDto>>> DanhSachAsync(string? search, string? trangThai, int? soSao)
         {
-            var query = _service.Query<DanhGia>().AsQueryable();
-
-            // Chỉ lấy các phản hồi có nội dung ý kiến đóng góp hoặc đánh giá cấp đơn hàng (MaMon == null)
-            // Bỏ qua các dòng món ăn chỉ chấm sao không có nội dung chữ để danh sách Admin không bị rác/trùng lặp
-            query = query.Where(d => !string.IsNullOrEmpty(d.NoiDung) || d.MaMon == null);
-
             switch ((trangThai ?? "").Trim())
             {
-                case "TatCa": break;
-                case "ChuaTraLoi": query = query.Where(d => d.TrangThai && !d.TraLoiDanhGia.Any()); break;
-                case "DaTraLoi": query = query.Where(d => d.TrangThai && d.TraLoiDanhGia.Any()); break;
-                case "ChuaXuLy": query = query.Where(d => !d.DaXuLy); break;
-                case "DaXuLy": query = query.Where(d => d.DaXuLy); break;
-                case "DaAn": query = query.Where(d => !d.TrangThai); break;
-                case "": query = query.Where(d => d.TrangThai); break;
+                case "TatCa": case "ChuaTraLoi": case "DaTraLoi": case "ChuaXuLy": case "DaXuLy": case "DaAn": case "": break;
                 default: return KetQua.BadRequest("Trạng thái lọc không hợp lệ. Chấp nhận: TatCa, ChuaXuLy, DaXuLy, DaAn.");
             }
 
             if (soSao.HasValue)
             {
                 if (soSao < 1 || soSao > 5) return KetQua.BadRequest("Số sao phải từ 1 đến 5.");
-                query = query.Where(d => d.SoSao == soSao);
             }
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
-                var s = search.Trim();
-                query = query.Where(d =>
-                    d.MaDanhGia.Contains(s) ||
-                    (d.NoiDung != null && d.NoiDung.Contains(s)) ||
-                    (d.MaKhachHangNavigation != null && d.MaKhachHangNavigation.HoTen != null && d.MaKhachHangNavigation.HoTen.Contains(s)) ||
-                    (d.MaMonNavigation != null && d.MaMonNavigation.TenMon != null && d.MaMonNavigation.TenMon.Contains(s)));
-            }
-
-            var danhGias = await query
-                .OrderByDescending(d => d.NgayDanhGia)
-                .Select(d => new DanhGiaQuanTriDto
-                {
-                    MaDanhGia = d.MaDanhGia,
-                    MaKhachHang = d.MaKhachHang,
-                    MaHoaDon = d.MaHoaDon,
-                    MaMon = d.MaMon,
-                    TenMon = d.MaMonNavigation != null ? d.MaMonNavigation.TenMon : null,
-                    SoSao = d.SoSao,
-                    NoiDung = d.NoiDung,
-                    NgayDanhGia = d.NgayDanhGia,
-                    NgayCapNhat = d.NgayCapNhat,
-                    HienThi = d.TrangThai,
-                    TenKhachHang = d.MaKhachHangNavigation != null ? d.MaKhachHangNavigation.HoTen : "Khách ẩn danh",
-                    TongSoTraLoi = d.TraLoiDanhGia.Count,
-                    DaXuLy = d.DaXuLy,
-                    TrangThaiXuLy = d.DaXuLy ? "Đã xử lý" : "Chưa xử lý",
-                    ChiTietMon = d.ChiTietDanhGia.OrderBy(ct => ct.SoSao == null).ThenBy(ct => ct.SoSao).Select(ct => new ChiTietMonDanhGiaDto
-                    {
-                        MaMon = ct.MaMon,
-                        TenMon = ct.MaMonNavigation != null ? ct.MaMonNavigation.TenMon : ct.MaMon,
-                        SoSao = ct.SoSao,
-                        NoiDung = ct.NoiDung
-                    }).ToList(),
-                    HoiThoai = d.TraLoiDanhGia.OrderBy(t => t.NgayGui).Select(t => new HoiThoaiQuanTriDto
-                    {
-                        MaTraLoi = t.MaTraLoi,
-                        NoiDung = t.NoiDung,
-                        NgayGui = t.NgayGui,
-                        MaNhanVien = t.MaNhanVien,
-                        NguoiTraLoi = t.MaNhanVienNavigation.HoTen
-                    }).ToList()
-                })
-                .ToListAsync();
+            var danhGias = await _danhGia.DanhSachQuanTriAsync(search, trangThai, soSao);
 
             return KetQua.Ok(danhGias);
         }
@@ -196,7 +129,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // POST: api/AdminDanhGia/{id}/Reply - Nhân viên trả lời phản hồi
         public async Task<KetQua<TraLoiDanhGiaKetQua>> TraLoiAsync(string id, ReplyRequest request)
         {
-            var danhGia = await _service.FindAsync<DanhGia>(id);
+            var danhGia = await _danhGia.TimAsync(id);
             if (danhGia == null)
             {
                 return KetQua.NotFound("Không tìm thấy phản hồi.");
@@ -204,7 +137,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             var loi = KiemTraNoiDungTraLoi(request?.NoiDung);
             if (loi != null) return KetQua.BadRequest(loi);
-            if (await _service.Query<TraLoiDanhGia>().AnyAsync(t => t.MaDanhGia == id))
+            if (await _danhGia.DaCoTraLoiAsync(id))
                 return KetQua.BadRequest("Phản hồi này đã được trả lời. Mỗi phản hồi chỉ trả lời 1 lần.");
             loi = await KiemTraNhanVienTraLoiAsync(request!.NguoiGuiId);
             if (loi != null) return KetQua.BadRequest(loi);
@@ -218,13 +151,13 @@ namespace RestaurantCRM.BusinessLogic.Services
                 NgayGui = DateTime.Now
             };
 
-            _service.Add(traLoi);
+            _danhGia.ThemTraLoi(traLoi);
             danhGia.DaXuLy = true;
             try
             {
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
             }
-            catch (DbUpdateException ex) when (DbErrorHelper.IsUniqueViolation(ex))
+            catch (TrungKhoaException)
             {
                 // 2 nhân viên trả lời cùng lúc: lần sau vướng UNIQUE(maDanhGia)
                 return KetQua.BadRequest("Phản hồi này đã được trả lời. Mỗi phản hồi chỉ trả lời 1 lần.");
@@ -237,22 +170,21 @@ namespace RestaurantCRM.BusinessLogic.Services
         // ngayGui = lúc sửa, người trả lời = người sửa; đánh giá chuyển sang "Đã xử lý". Không đổi ngayCapNhat của đánh giá.
         public async Task<KetQua<TraLoiDanhGiaKetQua>> SuaTraLoiAsync(string id, string maTraLoi, ReplyRequest request)
         {
-            var traLoi = await _service.Query<TraLoiDanhGia>()
-                .FirstOrDefaultAsync(t => t.MaTraLoi == maTraLoi && t.MaDanhGia == id);
+            var traLoi = await _danhGia.LayTraLoiAsync(maTraLoi, id);
             if (traLoi == null) return KetQua.NotFound("Không tìm thấy câu trả lời của phản hồi này.");
 
             var loi = KiemTraNoiDungTraLoi(request?.NoiDung)
                       ?? await KiemTraNhanVienTraLoiAsync(request!.NguoiGuiId);
             if (loi != null) return KetQua.BadRequest(loi);
 
-            var danhGia = await _service.FindAsync<DanhGia>(id);
+            var danhGia = await _danhGia.TimAsync(id);
             if (danhGia == null) return KetQua.NotFound("Không tìm thấy phản hồi.");
 
             traLoi.NoiDung = request.NoiDung!.Trim();
             traLoi.NgayGui = DateTime.Now;
             traLoi.MaNhanVien = request.NguoiGuiId;
             danhGia.DaXuLy = true;
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new TraLoiDanhGiaKetQua { Message = "Đã cập nhật câu trả lời.", MaTraLoi = maTraLoi });
         }
@@ -274,11 +206,8 @@ namespace RestaurantCRM.BusinessLogic.Services
             if (string.IsNullOrWhiteSpace(maNhanVien))
                 return "Không xác định được nhân viên trả lời. Vui lòng đăng nhập lại.";
 
-            var nv = await _service.Query<NhanVien>()
-                .Where(n => n.MaNhanVien == maNhanVien)
-                .Select(n => new { n.TrangThai, n.MaVaiTro })
-                .FirstOrDefaultAsync();
-            if (nv == null) return "Không xác định được nhân viên trả lời. Vui lòng đăng nhập lại.";
+            var nv = await _danhGia.LayNhanVienTraLoiAsync(maNhanVien);
+            if (!nv.TonTai) return "Không xác định được nhân viên trả lời. Vui lòng đăng nhập lại.";
             if (!string.Equals(nv.TrangThai, "Active", StringComparison.OrdinalIgnoreCase))
                 return "Tài khoản nhân viên không còn hoạt động, không thể trả lời đánh giá.";
             if (nv.MaVaiTro == null || !VaiTroDuocTraLoi.Contains(nv.MaVaiTro))
@@ -289,41 +218,40 @@ namespace RestaurantCRM.BusinessLogic.Services
         // PUT: api/AdminDanhGia/{id}/XuLy - Admin đổi trạng thái xử lý (Chưa xử lý <-> Đã xử lý), không cần trả lời
         public async Task<KetQua<XuLyDanhGiaKetQua>> CapNhatXuLyAsync(string id, bool? daXuLy)
         {
-            var danhGia = await _service.FindAsync<DanhGia>(id);
+            var danhGia = await _danhGia.TimAsync(id);
             if (danhGia == null) return KetQua.NotFound("Không tìm thấy phản hồi.");
             if (daXuLy == null) return KetQua.BadRequest("Thiếu dữ liệu trạng thái.");
 
             danhGia.DaXuLy = daXuLy.Value;
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
             return KetQua.Ok(new XuLyDanhGiaKetQua { Message = daXuLy.Value ? "Đã chuyển phản hồi sang Đã xử lý." : "Đã chuyển phản hồi về Chưa xử lý.", DaXuLy = daXuLy.Value });
         }
 
         // DELETE: api/AdminDanhGia/{id}/Reply/{maTraLoi} - Xóa một câu trả lời gửi nhầm
         public async Task<KetQua<ThongBaoKetQua>> XoaTraLoiAsync(string id, string maTraLoi)
         {
-            var traLoi = await _service.Query<TraLoiDanhGia>()
-                .FirstOrDefaultAsync(t => t.MaTraLoi == maTraLoi && t.MaDanhGia == id);
+            var traLoi = await _danhGia.LayTraLoiAsync(maTraLoi, id);
             if (traLoi == null) return KetQua.NotFound("Không tìm thấy câu trả lời.");
 
-            _service.Remove(traLoi);
+            _danhGia.XoaTraLoi(traLoi);
 
             // Không còn câu trả lời → phản hồi quay lại "Chưa xử lý" để nhân viên xử lý lại
-            var danhGia = await _service.FindAsync<DanhGia>(id);
+            var danhGia = await _danhGia.TimAsync(id);
             if (danhGia != null) danhGia.DaXuLy = false;
 
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
             return KetQua.Ok(new ThongBaoKetQua { Message = "Đã xóa câu trả lời." });
         }
 
         // PUT: api/AdminDanhGia/{id}/TrangThai - Ẩn / hiện phản hồi trên website
         public async Task<KetQua<HienThiDanhGiaKetQua>> CapNhatHienThiAsync(string id, PhanHoiTrangThaiRequest request)
         {
-            var danhGia = await _service.FindAsync<DanhGia>(id);
+            var danhGia = await _danhGia.TimAsync(id);
             if (danhGia == null) return KetQua.NotFound("Không tìm thấy phản hồi.");
             if (request == null) return KetQua.BadRequest("Thiếu dữ liệu trạng thái.");
 
             danhGia.TrangThai = request.HienThi;
-            await _service.SaveChangesAsync();
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new HienThiDanhGiaKetQua { Message = request.HienThi ? "Đã hiển thị lại phản hồi." : "Đã ẩn phản hồi.", HienThi = request.HienThi });
         }

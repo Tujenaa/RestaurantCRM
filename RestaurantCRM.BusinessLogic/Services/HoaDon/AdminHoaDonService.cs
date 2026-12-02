@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -24,40 +24,21 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class AdminHoaDonService : IAdminHoaDonService
     {
-        private readonly IRestaurantService _service;
+        private readonly IHoaDonRepository _hoaDon;
+        private readonly IUnitOfWork _uow;
         private readonly IKhoService _khoService;
 
-        public AdminHoaDonService(IRestaurantService service, IKhoService khoService)
+        public AdminHoaDonService(IHoaDonRepository hoaDon, IUnitOfWork uow, IKhoService khoService)
         {
-            _service = service;
+            _hoaDon = hoaDon;
+            _uow = uow;
             _khoService = khoService;
         }
 
         // GET: api/AdminHoaDon - Lấy toàn bộ danh sách đơn hàng
         public async Task<List<HoaDonQuanTriDto>> DanhSachAsync()
         {
-            var hoaDons = await _service.Query<HoaDon>()
-                .Include(d => d.MaKhachHangNavigation)
-                .Include(d => d.MaNhanVienNavigation)
-                .Include(d => d.ThanhToan)
-                .OrderByDescending(d => d.NgayDat)
-                .AsNoTracking()
-                .Select(d => new HoaDonQuanTriDto
-                {
-                    MaHoaDon = d.MaHoaDon,
-                    NgayDat = d.NgayDat,
-                    MaKhachHang = d.MaKhachHang,
-                    TenKhachHang = d.MaKhachHangNavigation != null ? d.MaKhachHangNavigation.HoTen : (!string.IsNullOrEmpty(d.TenKhachHang) ? d.TenKhachHang : "Khách vãng lai"),
-                    SoDienThoai = d.MaKhachHangNavigation != null ? (d.MaKhachHangNavigation.SoDienThoai ?? "") : (d.SoDienThoai ?? ""),
-                    DiaChiGiao = d.DiaChiGiao ?? "",
-                    TrangThai = d.TrangThai,
-                    TongTienHang = d.TongTienHang,
-                    TongThanhToan = d.TongThanhToan,
-                    MaNhanVien = d.MaNhanVien,
-                    TenNhanVien = d.MaNhanVienNavigation != null ? d.MaNhanVienNavigation.HoTen : null,
-                    PhuongThucThanhToan = d.ThanhToan.OrderByDescending(t => t.NgayThanhToan).Select(t => t.PhuongThuc).FirstOrDefault() ?? "Tiền mặt (Tại quầy)"
-                })
-                .ToListAsync();
+            var hoaDons = await _hoaDon.DanhSachQuanTriAsync();
 
             return hoaDons;
         }
@@ -65,16 +46,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/AdminHoaDon/{id} - Lấy chi tiết đơn hàng
         public async Task<KetQua<HoaDonQuanTriChiTietDto>> ChiTietAsync(string id)
         {
-            var hoaDon = await _service.Query<HoaDon>()
-                .Include(d => d.MaKhachHangNavigation)
-                .Include(d => d.MaNhanVienNavigation)
-                .Include(d => d.MaKMDonHangNavigation)
-                    .ThenInclude(v => v.MaChuongTrinhNavigation)
-                .Include(d => d.ThanhToan)
-                .Include(d => d.ChiTietHoaDon)
-                    .ThenInclude(c => c.MaMonNavigation)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(d => d.MaHoaDon == id);
+            var hoaDon = await _hoaDon.LayChiTietQuanTriAsync(id);
 
             if (hoaDon == null)
             {
@@ -118,17 +90,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/AdminHoaDon/{id}/LichSuTrangThai - Xem chi tiết lịch sử cập nhật trạng thái của đơn hàng
         public async Task<List<LichSuTrangThaiDto>> LichSuTrangThaiAsync(string id)
         {
-            var lichSu = await _service.Query<LichSuTrangThai>()
-                .Where(l => l.MaHoaDon == id)
-                .OrderByDescending(l => l.ThoiGian)
-                .Select(l => new LichSuTrangThaiDto
-                {
-                    MaLichSu = l.MaLichSu,
-                    TrangThai = l.TrangThai,
-                    ThoiGian = l.ThoiGian,
-                    GhiChu = l.GhiChu
-                })
-                .ToListAsync();
+            var lichSu = await _hoaDon.LichSuTrangThaiAsync(id);
 
             return lichSu;
         }
@@ -157,9 +119,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // PUT: api/AdminHoaDon/{id}/TrangThai - Cập nhật trạng thái mới cho đơn hàng và lưu log
         public async Task<KetQua<CapNhatTrangThaiHoaDonKetQua>> CapNhatTrangThaiAsync(string id, UpdateOrderStatusRequest request)
         {
-            var hoaDon = await _service.Query<HoaDon>()
-                .Include(d => d.ThanhToan)
-                .FirstOrDefaultAsync(d => d.MaHoaDon == id);
+            var hoaDon = await _hoaDon.LayKemThanhToanAsync(id);
 
             if (hoaDon == null)
             {
@@ -198,7 +158,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest($"Không tìm thấy nhân viên '{request.MaNhanVien}'.");
             }
 
-            using var transaction = await _service.BeginTransactionAsync();
+            using var transaction = await _uow.BatDauGiaoDichAsync();
 
             // Khóa đơn rồi so trạng thái mới nhất trong CSDL: 2 người cùng xử lý 1 đơn thì người sau phải tải lại
             var trangThaiMoiNhat = await _khoService.KhoaHoaDonAsync(id);
@@ -271,7 +231,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             // Load tên nhân viên để ghi log chi tiết
             if (hoaDon.MaNhanVienNavigation == null && !string.IsNullOrEmpty(hoaDon.MaNhanVien))
             {
-                await _service.LoadReferenceAsync(hoaDon, h => h.MaNhanVienNavigation);
+                await _hoaDon.NapNhanVienAsync(hoaDon);
             }
 
             var tenNv = hoaDon.MaNhanVienNavigation?.HoTen;
@@ -297,8 +257,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                 GhiChu = note
             };
 
-            _service.Add(lichSu);
-            await _service.SaveChangesAsync();
+            _hoaDon.ThemLichSu(lichSu);
+            await _uow.LuuAsync();
             await transaction.CommitAsync();
 
             return KetQua.Ok(new CapNhatTrangThaiHoaDonKetQua { Message = "Cập nhật trạng thái thành công", TrangThai = newNorm, HoanKho = ghiChuKho });

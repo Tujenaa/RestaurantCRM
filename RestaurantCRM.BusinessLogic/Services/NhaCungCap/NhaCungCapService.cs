@@ -1,8 +1,8 @@
-using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
+using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -27,29 +27,21 @@ namespace RestaurantCRM.BusinessLogic.Services
 
     public class NhaCungCapService : INhaCungCapService
     {
-        private readonly IRestaurantService _service;
+        private readonly INhaCungCapRepository _nhaCungCap;
+        private readonly IMaChungTuRepository _maChungTu;
+        private readonly IUnitOfWork _uow;
 
-        public NhaCungCapService(IRestaurantService service)
+        public NhaCungCapService(INhaCungCapRepository nhaCungCap, IMaChungTuRepository maChungTu, IUnitOfWork uow)
         {
-            _service = service;
+            _nhaCungCap = nhaCungCap;
+            _maChungTu = maChungTu;
+            _uow = uow;
         }
 
         // GET: api/AdminNhaCungCap - Lấy danh sách nhà cung cấp
         public async Task<List<NhaCungCap>> DanhSachAsync(string? trangThai)
         {
-            var query = _service.Query<NhaCungCap>();
-            if (!string.IsNullOrWhiteSpace(trangThai))
-            {
-                if (string.Equals(trangThai, "Active", StringComparison.OrdinalIgnoreCase))
-                {
-                    query = query.Where(n => n.TrangThai == null || n.TrangThai == "" || n.TrangThai == "Active");
-                }
-                else
-                {
-                    query = query.Where(n => n.TrangThai == trangThai);
-                }
-            }
-            var nhaCungCaps = await query.OrderByDescending(n => n.MaNhaCungCap).ToListAsync();
+            var nhaCungCaps = await _nhaCungCap.DanhSachAsync(trangThai);
             return nhaCungCaps;
         }
 
@@ -58,14 +50,14 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             if (string.IsNullOrWhiteSpace(nhaCungCap.MaNhaCungCap))
             {
-                nhaCungCap.MaNhaCungCap = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaNhaCungCapAsync(_service);
+                nhaCungCap.MaNhaCungCap = await RestaurantCRM.BusinessLogic.Helpers.CodeGenerator.GenerateMaNhaCungCapAsync(_maChungTu);
             }
             if (string.IsNullOrWhiteSpace(nhaCungCap.TrangThai))
             {
                 nhaCungCap.TrangThai = "Active";
             }
-            _service.Add(nhaCungCap);
-            await _service.SaveChangesAsync();
+            _nhaCungCap.Them(nhaCungCap);
+            await _uow.LuuAsync();
 
             return KetQua.Created(nhaCungCap);
         }
@@ -78,7 +70,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest("ID không khớp.");
             }
 
-            var existing = await _service.FindAsync<NhaCungCap>(id);
+            var existing = await _nhaCungCap.TimAsync(id);
             if (existing == null)
             {
                 return KetQua.NotFound("Không tìm thấy nhà cung cấp.");
@@ -95,9 +87,9 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             try
             {
-                await _service.SaveChangesAsync();
+                await _uow.LuuAsync();
             }
-            catch (DbUpdateConcurrencyException)
+            catch (XungDotCapNhatException ex)
             {
                 if (!NhaCungCapExists(id))
                 {
@@ -105,7 +97,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 }
                 else
                 {
-                    throw;
+                    ex.NemLaiLoiGoc();
                 }
             }
 
@@ -115,24 +107,24 @@ namespace RestaurantCRM.BusinessLogic.Services
         // DELETE: api/AdminNhaCungCap/{id} - Xóa nhà cung cấp
         public async Task<KetQua<XoaNhaCungCapKetQua>> XoaAsync(string id)
         {
-            var nhaCungCap = await _service.FindAsync<NhaCungCap>(id);
+            var nhaCungCap = await _nhaCungCap.TimAsync(id);
             if (nhaCungCap == null)
             {
                 return KetQua.NotFound("Không tìm thấy nhà cung cấp.");
             }
 
-            var hasPhieuNhap = await _service.Query<PhieuNhapHang>().AnyAsync(p => p.MaNhaCungCap == id);
+            var hasPhieuNhap = await _nhaCungCap.CoPhieuNhapAsync(id);
             if (hasPhieuNhap)
             {
                 nhaCungCap.TrangThai = "Hidden";
-                _service.Update(nhaCungCap);
-                await _service.SaveChangesAsync();
+                _nhaCungCap.GhiDe(nhaCungCap);
+                await _uow.LuuAsync();
 
                 return KetQua.Ok(new XoaNhaCungCapKetQua { Message = "Nhà cung cấp đã có lịch sử phiếu nhập hàng. Hệ thống đã tự động chuyển sang trạng thái 'Ẩn' để bảo toàn dữ liệu nhập kho.", IsHidden = true });
             }
 
-            _service.Remove(nhaCungCap);
-            await _service.SaveChangesAsync();
+            _nhaCungCap.Xoa(nhaCungCap);
+            await _uow.LuuAsync();
 
             return KetQua.Ok(new XoaNhaCungCapKetQua { Message = "Đã xóa vĩnh viễn nhà cung cấp khỏi hệ thống.", IsHidden = false });
         }
@@ -140,7 +132,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // PUT: api/AdminNhaCungCap/{id}/toggle-status - Ẩn / Hiện nhà cung cấp
         public async Task<KetQua<DoiTrangThaiNhaCungCapKetQua>> DoiTrangThaiAsync(string id)
         {
-            var nhaCungCap = await _service.FindAsync<NhaCungCap>(id);
+            var nhaCungCap = await _nhaCungCap.TimAsync(id);
             if (nhaCungCap == null)
             {
                 return KetQua.NotFound("Không tìm thấy nhà cung cấp.");
@@ -158,8 +150,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                 nhaCungCap.TrangThai = "Hidden";
             }
 
-            _service.Update(nhaCungCap);
-            await _service.SaveChangesAsync();
+            _nhaCungCap.GhiDe(nhaCungCap);
+            await _uow.LuuAsync();
 
             bool isHidden = nhaCungCap.TrangThai == "Hidden";
             return KetQua.Ok(new DoiTrangThaiNhaCungCapKetQua
@@ -172,7 +164,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
         private bool NhaCungCapExists(string id)
         {
-            return _service.Query<NhaCungCap>().Any(e => e.MaNhaCungCap == id);
+            return _nhaCungCap.TonTai(id);
         }
     }
 }

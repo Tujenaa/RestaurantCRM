@@ -1,5 +1,4 @@
-using Microsoft.Data.SqlClient;
-using Microsoft.Extensions.Configuration;
+using RestaurantCRM.BusinessLogic.Abstractions;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 
@@ -24,57 +23,17 @@ namespace RestaurantCRM.BusinessLogic.Services
         KetQua<ThongBaoKetQua> Xoa(string fileName);
     }
 
+    /// <summary>
+    /// Nghiệp vụ sao lưu: kiểm tra tên file, đặt tên file theo thời gian, định dạng kích thước, thông báo kết quả.
+    /// Thao tác CSDL và file thực hiện qua <see cref="ISaoLuuCsdl"/> (DataAccess).
+    /// </summary>
     public class BackupService : IBackupService
     {
-        private readonly IConfiguration _config;
-        private readonly string _backupFolder;
+        private readonly ISaoLuuCsdl _saoLuu;
 
-        // Chuyển nguyên văn từ constructor AdminBackupController: service là Scoped nên vẫn chạy 1 lần mỗi request,
-        // đúng thời điểm controller được tạo như trước.
-        public BackupService(IConfiguration config)
+        public BackupService(ISaoLuuCsdl saoLuu)
         {
-            _config = config;
-            // Dùng chung thư mục Database\Backups với script backup_daily.ps1
-            string configuredPath = _config["BackupSettings:Folder"];
-            if (!string.IsNullOrWhiteSpace(configuredPath))
-            {
-                _backupFolder = configuredPath;
-            }
-            else
-            {
-                // Tìm thư mục gốc chứa RestaurantCRM.sln
-                var dir = new DirectoryInfo(AppContext.BaseDirectory);
-                while (dir != null && !System.IO.File.Exists(Path.Combine(dir.FullName, "RestaurantCRM.sln")))
-                {
-                    dir = dir.Parent;
-                }
-
-                if (dir != null)
-                {
-                    _backupFolder = Path.Combine(dir.FullName, "Database", "Backups");
-                }
-                else
-                {
-                    _backupFolder = Path.Combine(AppContext.BaseDirectory, "Backups");
-                }
-            }
-
-            if (!Directory.Exists(_backupFolder))
-            {
-                Directory.CreateDirectory(_backupFolder);
-            }
-        }
-
-        private string GetConnectionString()
-        {
-            return _config.GetConnectionString("DefaultConnection")
-                ?? "Server=.\\SQLEXPRESS;Database=RestaurantCRM;Trusted_Connection=True;TrustServerCertificate=True;";
-        }
-
-        private string GetDatabaseName()
-        {
-            var builder = new SqlConnectionStringBuilder(GetConnectionString());
-            return string.IsNullOrEmpty(builder.InitialCatalog) ? "RestaurantCRM" : builder.InitialCatalog;
+            _saoLuu = saoLuu;
         }
 
         // GET: api/AdminBackup - Lấy danh sách các bản sao lưu hiện có
@@ -82,18 +41,16 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             try
             {
-                var files = Directory.GetFiles(_backupFolder, "*.bak")
-                    .Select(f => new FileInfo(f))
-                    .OrderByDescending(f => f.CreationTime)
+                var files = _saoLuu.DanhSach()
                     .Select(f => new BackupItemDto
                     {
-                        FileName = f.Name,
-                        FilePath = f.FullName,
-                        FileSizeBytes = f.Length,
-                        FileSizeFormatted = FormatBytes(f.Length),
-                        CreatedAt = f.CreationTime,
-                        Note = GetNoteForFile(f.FullName),
-                        BackupType = f.Name.Contains("_Auto_", StringComparison.OrdinalIgnoreCase) ? "Tự động" : "Thủ công"
+                        FileName = f.TenFile,
+                        FilePath = f.DuongDan,
+                        FileSizeBytes = f.KichThuoc,
+                        FileSizeFormatted = FormatBytes(f.KichThuoc),
+                        CreatedAt = f.NgayTao,
+                        Note = f.GhiChu,
+                        BackupType = f.TenFile.Contains("_Auto_", StringComparison.OrdinalIgnoreCase) ? "Tự động" : "Thủ công"
                     })
                     .ToList();
 
@@ -108,43 +65,22 @@ namespace RestaurantCRM.BusinessLogic.Services
         // POST: api/AdminBackup - Tạo bản sao lưu CSDL ngay lập tức
         public async Task<KetQua<TaoSaoLuuKetQua>> TaoAsync(CreateBackupRequest? request)
         {
-            string dbName = GetDatabaseName();
+            string dbName = _saoLuu.TenCsdl;
             string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             string fileName = $"{dbName}_Backup_{timestamp}.bak";
-            string filePath = Path.Combine(_backupFolder, fileName);
-            string backupName = $"{dbName}-Full Database Backup {DateTime.Now:yyyy-MM-dd HH:mm:ss}";
 
             try
             {
-                using var conn = new SqlConnection(GetConnectionString());
-                await conn.OpenAsync();
-
-                // Lệnh T-SQL sao lưu CSDL
-                string sql = $@"BACKUP DATABASE [{dbName}] 
-                                TO DISK = @FilePath 
-                                WITH FORMAT, INIT, NAME = @BackupName, SKIP, NOREWIND, NOUNLOAD, STATS = 10;";
-
-                using var cmd = new SqlCommand(sql, conn);
-                cmd.Parameters.AddWithValue("@FilePath", filePath);
-                cmd.Parameters.AddWithValue("@BackupName", backupName);
-                cmd.CommandTimeout = 300; // 5 phút
-
-                await cmd.ExecuteNonQueryAsync();
-
                 // Lưu ghi chú nếu có
-                if (!string.IsNullOrWhiteSpace(request?.Note))
-                {
-                    var notePath = Path.ChangeExtension(filePath, ".txt");
-                    await System.IO.File.WriteAllTextAsync(notePath, request.Note.Trim());
-                }
+                string? ghiChu = !string.IsNullOrWhiteSpace(request?.Note) ? request.Note.Trim() : null;
+                var info = await _saoLuu.TaoAsync(fileName, ghiChu);
 
-                var info = new FileInfo(filePath);
                 return KetQua.Ok(new TaoSaoLuuKetQua
                 {
                     Message = "Tạo bản sao lưu cơ sở dữ liệu thành công!",
                     FileName = fileName,
-                    FileSize = FormatBytes(info.Length),
-                    CreatedAt = info.CreationTime
+                    FileSize = FormatBytes(info.KichThuoc),
+                    CreatedAt = info.NgayTao
                 });
             }
             catch (Exception ex)
@@ -165,52 +101,21 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest(InvalidNameMessage);
             }
 
-            string filePath = Path.Combine(_backupFolder, request.FileName);
-            if (!System.IO.File.Exists(filePath))
+            if (!_saoLuu.TonTai(request.FileName))
             {
                 return KetQua.NotFound("Không tìm thấy file sao lưu trên máy chủ.");
             }
 
-            string dbName = GetDatabaseName();
-
-            // Kết nối đến database 'master' để thực thi RESTORE
-            var builder = new SqlConnectionStringBuilder(GetConnectionString())
-            {
-                InitialCatalog = "master"
-            };
+            string dbName = _saoLuu.TenCsdl;
 
             try
             {
-                using var conn = new SqlConnection(builder.ConnectionString);
-                await conn.OpenAsync();
-
-                // Chuyển DB sang SINGLE_USER để ngắt toàn bộ connection đang mở, sau đó RESTORE và trả về MULTI_USER
-                string sql = $@"
-                    ALTER DATABASE [{dbName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-                    RESTORE DATABASE [{dbName}] FROM DISK = @FilePath WITH REPLACE;
-                    ALTER DATABASE [{dbName}] SET MULTI_USER;
-                ";
-
-                using var cmd = new SqlCommand(sql, conn);
-                cmd.Parameters.AddWithValue("@FilePath", filePath);
-                cmd.CommandTimeout = 300;
-
-                await cmd.ExecuteNonQueryAsync();
+                await _saoLuu.PhucHoiAsync(request.FileName);
 
                 return KetQua.Ok(new ThongBaoKetQua { Message = $"Đã phục hồi cơ sở dữ liệu [{dbName}] thành công từ bản sao lưu '{request.FileName}'!" });
             }
             catch (Exception ex)
             {
-                // Cố gắng mở lại MULTI_USER nếu lỗi
-                try
-                {
-                    using var connRecovery = new SqlConnection(builder.ConnectionString);
-                    await connRecovery.OpenAsync();
-                    using var cmdRecovery = new SqlCommand($"ALTER DATABASE [{dbName}] SET MULTI_USER;", connRecovery);
-                    await cmdRecovery.ExecuteNonQueryAsync();
-                }
-                catch { }
-
                 return KetQua.LoiHeThong("Lỗi khi phục hồi cơ sở dữ liệu: " + ex.Message);
             }
         }
@@ -223,13 +128,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.BadRequest(InvalidNameMessage);
             }
 
-            string filePath = Path.Combine(_backupFolder, fileName);
-            if (!System.IO.File.Exists(filePath))
+            if (!_saoLuu.TonTai(fileName))
             {
                 return KetQua.NotFound("Không tìm thấy file sao lưu.");
             }
 
-            var bytes = System.IO.File.ReadAllBytes(filePath);
+            var bytes = _saoLuu.Doc(fileName);
             return KetQua.Ok(new TepSaoLuu { Bytes = bytes, FileName = fileName });
         }
 
@@ -243,17 +147,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             try
             {
-                string filePath = Path.Combine(_backupFolder, fileName);
-                if (System.IO.File.Exists(filePath))
-                {
-                    System.IO.File.Delete(filePath);
-                }
-
-                string notePath = Path.ChangeExtension(filePath, ".txt");
-                if (System.IO.File.Exists(notePath))
-                {
-                    System.IO.File.Delete(notePath);
-                }
+                _saoLuu.Xoa(fileName);
 
                 return KetQua.Ok(new ThongBaoKetQua { Message = "Đã xóa bản sao lưu thành công." });
             }
@@ -271,20 +165,6 @@ namespace RestaurantCRM.BusinessLogic.Services
             return !string.IsNullOrWhiteSpace(fileName)
                 && Path.GetFileName(fileName) == fileName
                 && string.Equals(Path.GetExtension(fileName), ".bak", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static string GetNoteForFile(string filePath)
-        {
-            try
-            {
-                var notePath = Path.ChangeExtension(filePath, ".txt");
-                if (System.IO.File.Exists(notePath))
-                {
-                    return System.IO.File.ReadAllText(notePath);
-                }
-            }
-            catch { }
-            return string.Empty;
         }
 
         private static string FormatBytes(long bytes)
