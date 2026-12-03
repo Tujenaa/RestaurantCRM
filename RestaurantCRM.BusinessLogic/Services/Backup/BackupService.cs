@@ -108,15 +108,33 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             string dbName = _saoLuu.TenCsdl;
 
+            // RESTORE ... WITH REPLACE ghi đè toàn bộ dữ liệu hiện tại: luôn sao lưu bản hiện tại trước
+            // để còn đường quay lại nếu chọn nhầm file. Tên có "_Auto_" nên được hiển thị là "Tự động"
+            // và được backup_daily.ps1 dọn theo hạn lưu giữ như các bản tự động khác.
+            string banAnToan = $"{dbName}_Auto_TruocPhucHoi_{DateTime.Now:yyyyMMdd_HHmmss}.bak";
+            try
+            {
+                await _saoLuu.TaoAsync(banAnToan, $"Tự động trước khi phục hồi từ '{request.FileName}'");
+            }
+            catch (Exception ex)
+            {
+                return KetQua.LoiHeThong("Không tạo được bản sao lưu an toàn trước khi phục hồi, đã hủy phục hồi: " + ex.Message);
+            }
+
             try
             {
                 await _saoLuu.PhucHoiAsync(request.FileName);
 
-                return KetQua.Ok(new ThongBaoKetQua { Message = $"Đã phục hồi cơ sở dữ liệu [{dbName}] thành công từ bản sao lưu '{request.FileName}'!" });
+                return KetQua.Ok(new ThongBaoKetQua
+                {
+                    Message = $"Đã phục hồi cơ sở dữ liệu [{dbName}] thành công từ bản sao lưu '{request.FileName}'! " +
+                              $"Dữ liệu trước khi phục hồi đã được lưu tại '{banAnToan}'."
+                });
             }
             catch (Exception ex)
             {
-                return KetQua.LoiHeThong("Lỗi khi phục hồi cơ sở dữ liệu: " + ex.Message);
+                return KetQua.LoiHeThong($"Lỗi khi phục hồi cơ sở dữ liệu: {ex.Message} " +
+                                         $"(Bản sao lưu dữ liệu trước khi phục hồi: '{banAnToan}'.)");
             }
         }
 
