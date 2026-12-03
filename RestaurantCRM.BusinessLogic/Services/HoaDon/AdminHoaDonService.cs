@@ -275,6 +275,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             _hoaDon.ThemLichSu(lichSu);
             await _uow.LuuAsync();
             await transaction.CommitAsync();
+            await _khoService.DongBoSauGiaoDichAsync(); // trạng thái món theo tồn kho (không ném lỗi)
 
             return KetQua.Ok(new CapNhatTrangThaiHoaDonKetQua { Message = "Cập nhật trạng thái thành công", TrangThai = newNorm, HoanKho = ghiChuKho });
         }

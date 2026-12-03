@@ -773,6 +773,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                 await _uow.LuuAsync();
                 await transaction.CommitAsync();
+                await _khoService.DongBoSauGiaoDichAsync(); // trạng thái món theo tồn kho (không ném lỗi)
 
                 return KetQua.Ok(new TaoDonKetQua
                 {
@@ -906,6 +907,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                 await _uow.LuuAsync();
                 await transaction.CommitAsync();
+                await _khoService.DongBoSauGiaoDichAsync(); // trạng thái món theo tồn kho (không ném lỗi)
 
                 return KetQua.Ok("Hủy đơn hàng thành công.");
             }

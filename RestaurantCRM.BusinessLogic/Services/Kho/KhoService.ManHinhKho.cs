@@ -80,6 +80,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                 await _uow.LuuAsync();
                 await transaction.CommitAsync();
+                await DongBoSauGiaoDichAsync(); // trạng thái món theo tồn kho (không ném lỗi)
                 return KetQua.Ok(new KiemKeKetQua { Message = "Đã ghi nhận kiểm kê.", MaChungTu = maChungTu, ChiTiet = ketQua });
             }
             catch (Exception ex)

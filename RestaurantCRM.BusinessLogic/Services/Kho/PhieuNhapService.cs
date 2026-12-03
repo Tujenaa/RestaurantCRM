@@ -215,9 +215,11 @@ namespace RestaurantCRM.BusinessLogic.Services
                     }
                 }
 
-                // Món OutOfStock đủ nguyên liệu được KhoService.NhapAsync tự mở bán lại (món Discontinued giữ nguyên)
                 await _uow.LuuAsync();
                 await transaction.CommitAsync();
+
+                // Sau commit: món OutOfStock đã đủ nguyên liệu được mở bán lại (món Discontinued giữ nguyên)
+                await _khoService.DongBoSauGiaoDichAsync();
 
                 return KetQua.Created(new LapPhieuNhapKetQua { Message = "Lập phiếu nhập thành công", MaPhieuNhap = phieuNhap.MaPhieuNhap });
             }

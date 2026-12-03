@@ -99,20 +99,55 @@ namespace RestaurantCRM.BusinessLogic.Services
         }
 
         // ------------------------------------------------------------------ Trạng thái món theo tồn kho
+        //
+        // Quy tắc: InStock mà không nấu nổi 1 suất → OutOfStock; OutOfStock mà nấu được ≥ 1 suất → InStock.
+        // Món Discontinued (quản lý cố ý ngừng) KHÔNG BAO GIỜ bị đổi.
+        //
+        // KHÔNG đồng bộ trong transaction nghiệp vụ: việc đồng bộ đọc mọi nguyên liệu khác của món và UPDATE MON_AN,
+        // phá thứ tự khóa "nguyên liệu theo mã tăng dần" → 2 đơn dùng chung nguyên liệu có thể deadlock.
+        // Trạng thái món chỉ để hiển thị (chặn bán vượt tồn đã do XuatChoHoaDonAsync kiểm tồn thật trong transaction),
+        // nên chỉ ghi nhận mã cần đồng bộ, rồi caller gọi DongBoSauGiaoDichAsync() SAU CommitAsync().
+        // KhoService là scoped (mỗi request 1 instance) nên các tập gom không lẫn giữa các request.
+
+        private readonly HashSet<string> _nlCanDongBo = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _monCanDongBo = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Ghi nhận nguyên liệu vừa đổi trạng thái (Active/Inactive) để đồng bộ các món dùng nó sau khi lưu.</summary>
+        public void DanhDauNguyenLieuCanDongBo(string maNl) => _nlCanDongBo.Add(maNl);
+
+        /// <summary>Ghi nhận món vừa thêm / sửa để đồng bộ trạng thái theo tồn kho sau khi commit.</summary>
+        public void DanhDauMonCanDongBo(string maMon) => _monCanDongBo.Add(maMon);
 
         /// <summary>
-        /// Đồng bộ trạng thái các món dùng nguyên liệu <paramref name="maNl"/> theo tồn kho hiện tại (gọi sau khi tồn / trạng thái
-        /// nguyên liệu đã ghi xuống CSDL, trong cùng transaction): InStock mà không nấu nổi 1 suất → OutOfStock;
-        /// OutOfStock mà nấu được ≥ 1 suất → InStock. Món Discontinued (quản lý cố ý ngừng) KHÔNG BAO GIỜ bị đổi.
+        /// Đồng bộ trạng thái các món đã ghi nhận. CHỈ gọi SAU khi transaction đã commit (hoặc sau khi lưu nếu không có transaction).
+        /// Không bao giờ ném lỗi: lỗi chỉ ghi log, trạng thái món tạm cũ đến lần đổi kho kế tiếp, còn dữ liệu nghiệp vụ vẫn đúng.
         /// </summary>
-        public async Task DongBoTrangThaiMonTheoNguyenLieuAsync(string maNl)
+        public async Task DongBoSauGiaoDichAsync()
+        {
+            var dsNl = _nlCanDongBo.OrderBy(x => x, StringComparer.Ordinal).ToList();
+            var dsMon = _monCanDongBo.OrderBy(x => x, StringComparer.Ordinal).ToList();
+            _nlCanDongBo.Clear();
+            _monCanDongBo.Clear();
+
+            foreach (var maNl in dsNl)
+            {
+                try { await DongBoTrangThaiMonTheoNguyenLieuAsync(maNl); }
+                catch (Exception ex) { _logger.LogWarning(ex, "Không đồng bộ được trạng thái các món dùng nguyên liệu {MaNguyenLieu}", maNl); }
+            }
+            foreach (var maMon in dsMon)
+            {
+                try { await DongBoTrangThaiMonAsync(maMon); }
+                catch (Exception ex) { _logger.LogWarning(ex, "Không đồng bộ được trạng thái món {MaMon}", maMon); }
+            }
+        }
+
+        private async Task DongBoTrangThaiMonTheoNguyenLieuAsync(string maNl)
         {
             DongBo(await _kho.LayMonTheoNguyenLieuAsync(maNl, TrangThaiMon.TuDongTheoKho), out var hetHang, out var moBan);
             await GhiTrangThaiMonAsync(hetHang, moBan);
         }
 
-        /// <summary>Đồng bộ trạng thái 1 món theo tồn kho (sau khi thêm / sửa món). Món Discontinued giữ nguyên.</summary>
-        public async Task DongBoTrangThaiMonAsync(string maMon)
+        private async Task DongBoTrangThaiMonAsync(string maMon)
         {
             DongBo(await _kho.LayMonTheoMaAsync(maMon, TrangThaiMon.TuDongTheoKho), out var hetHang, out var moBan);
             await GhiTrangThaiMonAsync(hetHang, moBan);
@@ -186,8 +221,8 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             await _kho.CapNhatTonAsync(nl, tonSau, giaVonMoi, giaNhapMoi);
 
-            // Mọi thay đổi tồn đều qua đây: đồng bộ luôn trạng thái các món dùng nguyên liệu này
-            await DongBoTrangThaiMonTheoNguyenLieuAsync(nl.Ma);
+            // Mọi thay đổi tồn đều qua đây: ghi nhận để đồng bộ trạng thái món SAU KHI COMMIT (xem DongBoSauGiaoDichAsync)
+            _nlCanDongBo.Add(nl.Ma);
 
             _kho.ThemLichSu(new LichSuKho
             {

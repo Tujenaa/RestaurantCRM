@@ -216,10 +216,11 @@ namespace RestaurantCRM.BusinessLogic.Services
                 await RestaurantCRM.BusinessLogic.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_khaoSat, monAn);
                 await _uow.LuuAsync();
 
-                // 4. Trạng thái bán theo tồn kho (InStock ↔ OutOfStock); món tạo ở trạng thái Discontinued giữ nguyên
-                await _khoService.DongBoTrangThaiMonAsync(maMon);
-
                 await transaction.CommitAsync();
+
+                // 4. Sau commit: trạng thái bán theo tồn kho (InStock ↔ OutOfStock); món Discontinued giữ nguyên
+                _khoService.DanhDauMonCanDongBo(maMon);
+                await _khoService.DongBoSauGiaoDichAsync();
 
                 return KetQua.Created(new ThemMonAnKetQua
                 {
@@ -337,10 +338,11 @@ namespace RestaurantCRM.BusinessLogic.Services
 
                 await _uow.LuuAsync();
 
-                // 4. Trạng thái bán theo tồn kho (InStock ↔ OutOfStock) – kể cả khi "Kinh doanh lại"; Discontinued giữ nguyên
-                await _khoService.DongBoTrangThaiMonAsync(id);
-
                 await transaction.CommitAsync();
+
+                // 4. Sau commit: trạng thái bán theo tồn kho (InStock ↔ OutOfStock) – kể cả khi "Kinh doanh lại"; Discontinued giữ nguyên
+                _khoService.DanhDauMonCanDongBo(id);
+                await _khoService.DongBoSauGiaoDichAsync();
 
                 return KetQua.Ok(new ThongBaoKetQua { Message = "Cập nhật món ăn và định lượng thành công." });
             }

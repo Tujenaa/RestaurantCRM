@@ -18,8 +18,10 @@ namespace RestaurantCRM.BusinessLogic.Services
         Task<KhoService.KetQuaKiemKe> KiemKeAsync(string maNl, decimal tonThucTe, string maChungTu, string? maNhanVien, string? lyDo);
 
         // ---- Trạng thái món tự động theo tồn kho (InStock ↔ OutOfStock; Discontinued không bao giờ tự đổi)
-        Task DongBoTrangThaiMonTheoNguyenLieuAsync(string maNl);
-        Task DongBoTrangThaiMonAsync(string maMon);
+        // Thay đổi tồn qua sổ kho tự được ghi nhận; caller gọi DongBoSauGiaoDichAsync() SAU CommitAsync() (tránh deadlock).
+        void DanhDauNguyenLieuCanDongBo(string maNl);
+        void DanhDauMonCanDongBo(string maMon);
+        Task DongBoSauGiaoDichAsync();
 
         // ---- AdminKhoController
         /// <summary>AdminKhoController.GetTonKho</summary>

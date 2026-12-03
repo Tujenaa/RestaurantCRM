@@ -178,7 +178,8 @@ namespace RestaurantCRM.BusinessLogic.Services
             // Ngừng / dùng lại nguyên liệu làm đổi số suất nấu được: đồng bộ trạng thái các món (Discontinued giữ nguyên)
             if (!string.IsNullOrWhiteSpace(req.TrangThai))
             {
-                await _khoService.DongBoTrangThaiMonTheoNguyenLieuAsync(existing.MaNguyenLieu);
+                _khoService.DanhDauNguyenLieuCanDongBo(existing.MaNguyenLieu);
+                await _khoService.DongBoSauGiaoDichAsync();
             }
             return KetQua.Ok(existing);
         }
@@ -208,7 +209,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                 await _uow.LuuAsync();
 
                 // Món dùng nguyên liệu này không nấu được nữa → OutOfStock (Discontinued giữ nguyên)
-                await _khoService.DongBoTrangThaiMonTheoNguyenLieuAsync(nl.MaNguyenLieu);
+                _khoService.DanhDauNguyenLieuCanDongBo(nl.MaNguyenLieu);
+                await _khoService.DongBoSauGiaoDichAsync();
 
                 return KetQua.Ok(new ThongBaoKetQua { Message = "Nguyên liệu đã có lịch sử nhập kho hoặc đang nằm trong công thức món ăn. Hệ thống đã tự động chuyển sang trạng thái 'Ngừng sử dụng' để bảo toàn dữ liệu tồn kho. Các món dùng nguyên liệu này sẽ tạm ngừng phục vụ." });
             }
