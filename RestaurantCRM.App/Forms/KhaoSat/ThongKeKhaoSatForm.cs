@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Controls;
 using RestaurantCRM.AdminApp.Models.KhaoSat;
+using RestaurantCRM.AdminApp.Models;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Services;
 
@@ -56,10 +57,10 @@ namespace RestaurantCRM.AdminApp.Forms.KhaoSat
             Body.Controls.Add(_status);
             _status.BringToFront();
 
-            _btnCsv = AddLeftButton("Xuất CSV", ButtonSkin.Kind.Secondary);
+            _btnCsv = AddLeftButton("Xuất / In ▾", ButtonSkin.Kind.Secondary);
             _btnLamMoi = AddLeftButton("Làm mới", ButtonSkin.Kind.Ghost);
             _btnCsv.Enabled = false;
-            _btnCsv.Click += (s, e) => XuatCsv();
+            ExportActions.GanMenu(_btnCsv, TaoBang);
             _btnLamMoi.Click += async (s, e) => await LoadAsync();
 
             Shown += async (s, e) => await LoadAsync();
@@ -155,60 +156,48 @@ namespace RestaurantCRM.AdminApp.Forms.KhaoSat
             }
         }
 
-        // ── Xuất CSV ─────────────────────────────────────────────────────────
+        // ── Xuất Excel / PDF / In ────────────────────────────────────────────
 
-        private void XuatCsv()
+        /// <summary>Kết quả khảo sát dạng bảng: mỗi tùy chọn / câu trả lời tự luận là một dòng.</summary>
+        private BangDuLieuDto TaoBang()
         {
-            if (_data == null) return;
-            using (var dlg = new SaveFileDialog
+            if (_data == null) return null;
+            var inv = CultureInfo.InvariantCulture;
+            var bang = new BangDuLieuDto
             {
-                Filter = "CSV (mở bằng Excel)|*.csv",
-                FileName = "ThongKe_" + _maKhaoSat + "_" + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".csv"
-            })
+                TieuDe = "Thống kê khảo sát: " + _data.TieuDe,
+                PhuDe = "Mã khảo sát: " + _data.MaKhaoSat + "  ·  Tổng phiếu trả lời: " + _data.TongSoNguoiTraLoi
+            };
+            Action<string, KieuCot> cot = (t, k) => bang.Cot.Add(new CotDuLieuDto { TieuDe = t, Kieu = k });
+            cot("STT", KieuCot.So); cot("Câu hỏi", KieuCot.Chu); cot("Loại", KieuCot.Chu); cot("Lượt trả lời câu", KieuCot.So);
+            cot("Tùy chọn / Câu trả lời", KieuCot.Chu); cot("Số lượt chọn", KieuCot.So); cot("Tỉ lệ (%)", KieuCot.So);
+            cot("Khách hàng", KieuCot.Chu); cot("Ngày trả lời", KieuCot.Ngay);
+
+            int stt = 1;
+            foreach (var ch in _data.ChiTiet)
             {
-                if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                try
+                Func<string, string, string, string, string, List<string>> dong = (traLoi, soChon, tyLe, kh, ngay) => new List<string>
                 {
-                    var sb = new StringBuilder();
-                    sb.AppendLine(Csv("Khảo sát") + "," + Csv(_data.TieuDe) + "," + Csv(_data.MaKhaoSat));
-                    sb.AppendLine(Csv("Tổng phiếu trả lời") + "," + _data.TongSoNguoiTraLoi);
-                    sb.AppendLine();
-                    sb.AppendLine("STT,Câu hỏi,Loại,Lượt trả lời câu,Tùy chọn / Câu trả lời,Số lượt chọn,Tỉ lệ (%),Khách hàng,Ngày trả lời");
-                    int stt = 1;
-                    foreach (var ch in _data.ChiTiet)
-                    {
-                        string head = stt + "," + Csv(ch.NoiDungCauHoi) + "," + Csv(ch.LaTracNghiem ? "Trắc nghiệm" : "Tự luận") + "," + ch.SoLuotTraLoi;
-                        if (ch.LaTracNghiem)
-                        {
-                            var opts = ch.KetQuaTN ?? new List<TuyChonKetQuaDto>();
-                            if (opts.Count == 0) sb.AppendLine(head + ",,,,,");
-                            foreach (var t in opts)
-                                sb.AppendLine(head + "," + Csv(t.NoiDungTuyChon) + "," + t.SoNguoiChon + "," + t.TyLe.ToString("0.##", CultureInfo.InvariantCulture) + ",,");
-                        }
-                        else
-                        {
-                            var ans = ch.TraLoiTuLuan ?? new List<TraLoiTuLuanDto>();
-                            if (ans.Count == 0) sb.AppendLine(head + ",,,,,");
-                            foreach (var a in ans)
-                                sb.AppendLine(head + "," + Csv(a.NoiDung) + ",,," + Csv(a.TenKhachHang) + "," + (a.NgayTraLoi.HasValue ? a.NgayTraLoi.Value.ToString("dd/MM/yyyy HH:mm") : ""));
-                        }
-                        stt++;
-                    }
-                    File.WriteAllText(dlg.FileName, sb.ToString(), new UTF8Encoding(true));   // có BOM để Excel đọc đúng tiếng Việt
-                    Notify.Success(this, "Đã xuất thống kê ra:\n" + dlg.FileName);
-                }
-                catch (Exception ex)
+                    stt.ToString(inv), ch.NoiDungCauHoi, ch.LaTracNghiem ? "Trắc nghiệm" : "Tự luận", ch.SoLuotTraLoi.ToString(inv),
+                    traLoi, soChon, tyLe, kh, ngay
+                };
+                if (ch.LaTracNghiem)
                 {
-                    Notify.Error(this, "Không ghi được file: " + ex.Message);
+                    var opts = ch.KetQuaTN ?? new List<TuyChonKetQuaDto>();
+                    if (opts.Count == 0) bang.Dong.Add(dong(null, null, null, null, null));
+                    foreach (var t in opts)
+                        bang.Dong.Add(dong(t.NoiDungTuyChon, t.SoNguoiChon.ToString(inv), t.TyLe.ToString("0.##", inv), null, null));
                 }
+                else
+                {
+                    var ans = ch.TraLoiTuLuan ?? new List<TraLoiTuLuanDto>();
+                    if (ans.Count == 0) bang.Dong.Add(dong(null, null, null, null, null));
+                    foreach (var a in ans)
+                        bang.Dong.Add(dong(a.NoiDung, null, null, a.TenKhachHang, a.NgayTraLoi.HasValue ? a.NgayTraLoi.Value.ToString("s", inv) : null));
+                }
+                stt++;
             }
-        }
-
-        private static string Csv(string s)
-        {
-            if (s == null) return "";
-            s = s.Replace("\r", " ").Replace("\n", " ");
-            return "\"" + s.Replace("\"", "\"\"") + "\"";
+            return bang;
         }
     }
 

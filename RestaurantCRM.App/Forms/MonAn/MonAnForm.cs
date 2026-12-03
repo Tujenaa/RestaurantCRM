@@ -9,6 +9,7 @@ using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Controls;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.AdminApp.Forms.Common;
 using RestaurantCRM.AdminApp.Services;
 
 namespace RestaurantCRM.AdminApp.Forms.MonAn
@@ -74,7 +75,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
             {
                 Title = lblTieuDe,
                 Subtitle = lblPhuDe,
-                HeaderActions = new Control[] { btnLamMoi, btnLoaiMon },
+                HeaderActions = new Control[] { btnLamMoi, btnLoaiMon, NhapExcelDialog.TaoNut(this, XuatNhapService.LoaiMonAn, "món ăn", "MENU_VIEW", () => LoadMonAn()) }.Where(c => c != null).ToArray(),
                 PrimaryActions = new[] { btnThem },
                 KpiHost = _kpiStrip,
                 KpiCompact = true,

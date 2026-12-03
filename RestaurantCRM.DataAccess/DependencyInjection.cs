@@ -19,6 +19,8 @@ public static class DependencyInjection
             options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<ISaoLuuCsdl, SqlServerSaoLuuCsdl>();
+        services.AddSingleton<ITepExcel, RestaurantCRM.DataAccess.TepTin.ClosedXmlTepExcel>();
+        services.AddSingleton<ITepPdf, RestaurantCRM.DataAccess.TepTin.MigraDocTepPdf>();
         services.AddScoped<IMaChungTuRepository, MaChungTuRepository>();
         services.AddScoped<ILoaiMonRepository, LoaiMonRepository>();
         services.AddScoped<INhaCungCapRepository, NhaCungCapRepository>();

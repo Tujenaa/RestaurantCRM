@@ -132,8 +132,21 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             btnRefresh.Margin = new Padding(8, 0, 0, 0);
             btnRefresh.Click += (s, e) => LoadVouchersAsync();
 
+            // Xuất / In danh sách voucher của tab đang mở
+            var btnExport = ExportActions.CreateButton(() =>
+            {
+                var tab = _tabMain.SelectedTab;
+                var grid = tab == _tabLoai ? _dgvVoucherLoai : tab == _tabMon ? _dgvVoucherMon : _dgvVoucherDon;
+                var loai = tab == _tabLoai ? "theo loại món" : tab == _tabMon ? "theo món ăn" : "theo đơn hàng";
+                return GridTable.FromGrid(grid, "Voucher " + loai + " – " + _chuongTrinh.TenChuongTrinh, "Chương trình: " + _chuongTrinh.MaChuongTrinh);
+            });
+            ButtonSkin.SetKind(btnExport, ButtonSkin.Kind.Secondary);
+            PageKit.FitButton(btnExport);
+            btnExport.Margin = new Padding(8, 0, 0, 0);
+
             actions.Controls.Add(btnTaoVoucher);
             actions.Controls.Add(btnRefresh);
+            actions.Controls.Add(btnExport);
             header.Controls.Add(actions);
             header.Controls.Add(lblTitle);
             header.Controls.Add(lblSub);

@@ -64,6 +64,11 @@ namespace RestaurantCRM.AdminApp.Forms
             ButtonSkin.SetKind(btnAdd, ButtonSkin.Kind.Primary);
             PageKit.FitButton(btnAdd, 100);
             btnAdd.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            // Nút "Xuất / In" bảng đang hiển thị, nằm bên trái nút Thêm
+            var btnExport = ExportActions.CreateButton(() => GridTable.FromGrid(_grid, "Danh sách " + _moduleTitle.ToLowerInvariant()));
+            ButtonSkin.SetKind(btnExport, ButtonSkin.Kind.Secondary);
+            PageKit.FitButton(btnExport);
+            btnExport.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             Action placeIntro = () =>
             {
                 bool embedded = !TopLevel;   // khi mở trong cửa sổ chính, tiêu đề đã nằm trên header
@@ -72,6 +77,7 @@ namespace RestaurantCRM.AdminApp.Forms
                 descLabel.Location = new Point(9, embedded ? 16 : 40);
                 intro.Height = embedded ? 54 : 74;
                 btnAdd.Location = new Point(intro.Width - btnAdd.Width - 10, embedded ? 4 : 16);
+                btnExport.Location = new Point(btnAdd.Left - btnExport.Width - 8, btnAdd.Top);
             };
             intro.Resize += (s, e) => placeIntro();
             btnAdd.SizeChanged += (s, e) => placeIntro();
@@ -79,6 +85,7 @@ namespace RestaurantCRM.AdminApp.Forms
             placeIntro();
             btnAdd.Click += (s, e) => OnAdd();
             intro.Controls.Add(btnAdd);
+            intro.Controls.Add(btnExport);
 
             // ── Thẻ trắng chứa bảng ──────────────────────────────────────
             var card = new RoundedPanel

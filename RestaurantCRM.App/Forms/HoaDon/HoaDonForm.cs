@@ -98,7 +98,11 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
             _lblHoanThanh.ForeColor = ThemeManager.Green;
             _lblDaHuy.ForeColor = ThemeManager.Red;
 
-            btnInHoaDon.Click += btnInHoaDon_Click;
+            // Nút In: menu chọn in phiếu K80 (máy in nhiệt) hoặc xuất hóa đơn A4 dạng PDF (file do API tạo)
+            var menuIn = new ContextMenuStrip { ShowImageMargin = false, Font = new Font(ThemeManager.FontFamily, 9.5F) };
+            menuIn.Items.Add("In hóa đơn (khổ K80)…", null, btnInHoaDon_Click);
+            menuIn.Items.Add("Xuất PDF hóa đơn (A4)…", null, async (s, e) => await XuatPdfHoaDonAsync());
+            btnInHoaDon.Click += (s, e) => menuIn.Show(btnInHoaDon, new Point(0, btnInHoaDon.Height));
 
             // Bố cục: thống kê gọn 1 dòng chip, danh sách + khung chi tiết cao tối đa
             PageKit.BuildListPage(this, new ListPageSpec
@@ -126,8 +130,8 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
 
             // Đầu khung chi tiết bên phải: [🖨 In] [Chi tiết ↗] (Chi tiết mở hộp thoại xử lý đơn như cũ)
             _side.AttachButton(btnChiTiet, "Chi tiết ↗");
-            _side.AttachButton(btnInHoaDon, "🖨 In");
-            new ToolTip().SetToolTip(btnInHoaDon, "In hóa đơn (khổ K80)");
+            _side.AttachButton(btnInHoaDon, "🖨 In ▾");
+            new ToolTip().SetToolTip(btnInHoaDon, "In hóa đơn (khổ K80) hoặc xuất PDF (A4)");
 
             // Click 1 lần: xem ở khung bên phải; double-click: mở hộp thoại chi tiết
             dgvHoaDon.SelectionChanged += (s, e) => ShowSide(SelectedHoaDon());
@@ -431,6 +435,18 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
         private void btnChiTiet_Click(object sender, EventArgs e)
         {
             OpenChiTietDialog();
+        }
+
+        private async Task XuatPdfHoaDonAsync()
+        {
+            var item = SelectedHoaDon();
+            if (item == null || string.IsNullOrEmpty(item.MaHoaDon))
+            {
+                Notify.Info(this, "Vui lòng chọn một đơn hàng để xuất hóa đơn.");
+                return;
+            }
+            var sv = new XuatNhapService();
+            await ExportActions.TaiVaLuuAsync(btnInHoaDon, () => sv.HoaDonPdfAsync(item.MaHoaDon), ExportActions.FilterPdf);
         }
 
         private async void btnInHoaDon_Click(object sender, EventArgs e)

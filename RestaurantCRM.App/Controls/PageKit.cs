@@ -37,6 +37,8 @@ namespace RestaurantCRM.AdminApp.Controls
         public bool SideFullHeight;          // khối bên phải cao từ dưới tiêu đề tới đáy (hàng KPI chỉ nằm bên trái)
         public int KpiSlots;                 // > số ô KPI: mỗi ô rộng = bề ngang trang / KpiSlots, xếp sát trái
         public bool KpiCompact;              // true: KPI thành 1 dòng chip nhỏ (KpiChip/KpiStrip) thay vì thẻ 96px
+        public bool NoExport;                // true: không tự thêm nút "Xuất / In" cho bảng
+        public string ExportTitle;           // tiêu đề file xuất / bản in (mặc định = Title)
     }
 
     /// <summary>
@@ -98,6 +100,18 @@ namespace RestaurantCRM.AdminApp.Controls
                     c.Margin = new Padding(8, 0, 0, 0);
                     actions.Controls.Add(c);
                 }
+            // Nút "Xuất / In" dùng chung: xuất Excel / PDF / in đúng các dòng đang hiển thị trên bảng
+            if (spec.Grid != null && !spec.NoExport)
+            {
+                var grid = spec.Grid;
+                var tieuDe = spec.ExportTitle;
+                var titleLbl = spec.Title;
+                var export = ExportActions.CreateButton(() => GridTable.FromGrid(grid,
+                    !string.IsNullOrWhiteSpace(tieuDe) ? tieuDe : (titleLbl != null && titleLbl.Text.Trim().Length > 0 ? titleLbl.Text : form.Text)));
+                ButtonSkin.SetKind(export, ButtonSkin.Kind.Secondary); FitButton(export);
+                export.Margin = new Padding(8, 0, 0, 0);
+                actions.Controls.Add(export);
+            }
             header.Controls.Add(actions);
 
             Label title = spec.Title, sub = spec.Subtitle;

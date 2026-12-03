@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Controls;
 using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.AdminApp.Forms.Common;
 using RestaurantCRM.AdminApp.Services;
 
 namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
@@ -51,7 +52,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             PageKit.BuildListPage(this, new ListPageSpec
             {
                 Title = lblTieuDe,
-                HeaderActions = new Control[] { btnLamMoi },
+                HeaderActions = new Control[] { btnLamMoi, NhapExcelDialog.TaoNut(this, XuatNhapService.LoaiNhaCungCap, "nhà cung cấp", "INGREDIENT_VIEW", LoadData) }.Where(c => c != null).ToArray(),
                 PrimaryActions = new[] { btnThem },
                 Search = txtTimKiem,
                 SearchPlaceholder = "Tìm mã, tên NCC, SĐT, email, địa chỉ...",

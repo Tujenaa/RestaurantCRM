@@ -187,6 +187,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
             };
 
             _dgvDoTuoi = new UcDataGridView { Dock = DockStyle.Fill };
+            ExportActions.GanVaoTieuDe(lblGridTitle, () => GridTable.FromGrid(_dgvDoTuoi, "Cơ cấu khách hàng theo nhóm tuổi"));
             _dgvDoTuoi.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Nhóm tuổi", Width = 95 });
             _dgvDoTuoi.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Phân khúc đối tượng", FillWeight = 160 });
             var cCount = new DataGridViewTextBoxColumn { HeaderText = "Số lượng khách", Width = 120 };
@@ -265,6 +266,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
             filterFoodBar.Controls.Add(chipFood);
 
             _dgvFood = new UcDataGridView { Dock = DockStyle.Fill };
+            ExportActions.GanVaoTieuDe(lblGridTitle, () => GridTable.FromGrid(_dgvFood, "Món bán chạy (theo đơn hoàn tất)"));
             _dgvFood.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Mã món", Width = 80 });
             _dgvFood.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Tên món ăn", FillWeight = 160 });
             _dgvFood.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Loại món", Width = 110 });
@@ -339,6 +341,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
             };
             _lblTuKhai = new Label { Dock = DockStyle.Top, AutoSize = false, Height = 44, ForeColor = ThemeManager.Muted, Font = new Font("Segoe UI", 9F), Text = "Đang tải...", UseMnemonic = false };
             _dgvTuKhai = new UcDataGridView { Dock = DockStyle.Fill };
+            ExportActions.GanVaoTieuDe(lblTuKhaiTitle, () => GridTable.FromGrid(_dgvTuKhai, "Sở thích khách hàng"));
             _dgvTuKhai.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             _dgvTuKhai.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Câu hỏi", FillWeight = 170 });
             _dgvTuKhai.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Đáp án", FillWeight = 130 });
@@ -425,6 +428,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
             filterSpendBar.Controls.Add(chipSpend);
 
             _dgvSpending = new UcDataGridView { Dock = DockStyle.Fill };
+            ExportActions.GanVaoTieuDe(lblGridTitle, () => GridTable.FromGrid(_dgvSpending, "Xếp hạng khách hàng theo mức chi tiêu"));
             _dgvSpending.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Mã KH", Width = 80 });
             _dgvSpending.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Họ và tên", FillWeight = 160 });
             _dgvSpending.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "Số điện thoại", Width = 115 });

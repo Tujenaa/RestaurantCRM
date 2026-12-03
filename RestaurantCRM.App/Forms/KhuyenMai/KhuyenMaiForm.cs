@@ -138,8 +138,17 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
                 if (_lichSuLoaded) LoadLichSuAsync();
             };
 
+            // Xuất / In bảng của tab đang mở (Chương trình hoặc Lịch sử sử dụng)
+            var btnExport = ExportActions.CreateButton(() => _tabMain.SelectedTab == _tabLichSu
+                ? GridTable.FromGrid(_dgvLichSu, "Lịch sử sử dụng khuyến mãi")
+                : GridTable.FromGrid(_dgvChuongTrinh, "Danh sách chương trình khuyến mãi"));
+            ButtonSkin.SetKind(btnExport, ButtonSkin.Kind.Secondary);
+            PageKit.FitButton(btnExport);
+            btnExport.Margin = new Padding(8, 0, 0, 0);
+
             actions.Controls.Add(btnTaoCT);
             actions.Controls.Add(btnRefresh);
+            actions.Controls.Add(btnExport);
             header.Controls.Add(actions);
             header.Controls.Add(lblTitle);
             header.Controls.Add(lblSub);

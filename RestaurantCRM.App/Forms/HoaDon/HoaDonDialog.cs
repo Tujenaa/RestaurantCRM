@@ -117,6 +117,7 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
             int fieldY = 38, btnH = 36, btnY = fieldY - 6;
             int btnSaveW = 124, btnCloseW = 80;
             int btnSaveX = w - Gutter - btnSaveW, btnCloseX = btnSaveX - 10 - btnCloseW;
+            int btnPdfW = 104, btnPdfX = btnCloseX - 10 - btnPdfW;
             int noteX = Gutter + 186 + 16;
 
             footer.Controls.Add(FooterLabel("Trạng thái mới", Gutter, 12));
@@ -126,10 +127,22 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon {
 
             footer.Controls.Add(FooterLabel("Ghi chú", noteX, 12));
             txtGhiChu.Font = new Font(ThemeManager.FontFamily, 9.5F);
-            txtGhiChu.SetBounds(noteX, fieldY, btnCloseX - 14 - noteX, 25);
+            txtGhiChu.SetBounds(noteX, fieldY, btnPdfX - 14 - noteX, 25);
             txtGhiChu.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
             UiStyler.SetPlaceholder(txtGhiChu, "Nhập ghi chú khi đổi trạng thái...");
             footer.Controls.Add(txtGhiChu);
+
+            // Xuất hóa đơn A4 dạng PDF (file do API tạo)
+            var btnPdf = new Button { Text = "Xuất PDF" };
+            btnPdf.Font = new Font(ThemeManager.FontFamily, 9.5F, FontStyle.Bold);
+            ButtonSkin.SetKind(btnPdf, ButtonSkin.Kind.Secondary);
+            btnPdf.SetBounds(btnPdfX, btnY, btnPdfW, btnH);
+            btnPdf.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnPdf.Click += async (s, e) => {
+                var sv = new XuatNhapService();
+                await ExportActions.TaiVaLuuAsync(btnPdf, () => sv.HoaDonPdfAsync(_maHoaDon), ExportActions.FilterPdf);
+            };
+            footer.Controls.Add(btnPdf);
 
             btnDong.Font = new Font(ThemeManager.FontFamily, 9.5F, FontStyle.Bold);
             ButtonSkin.SetKind(btnDong, ButtonSkin.Kind.Secondary);

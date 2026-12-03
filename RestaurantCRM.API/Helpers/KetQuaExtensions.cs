@@ -23,6 +23,13 @@ public static class KetQuaExtensions
         _ => throw new ArgumentOutOfRangeException(nameof(kq), kq.Loai, null)
     };
 
+
+    /// <summary>Kết quả tạo file: thành công trả file tải về, lỗi ánh xạ như <see cref="ToActionResult{T}"/>.</summary>
+    public static ActionResult ToFileResult(this ControllerBase c, KetQua<RestaurantCRM.BusinessLogic.DTOs.TepKetQua> kq) =>
+        kq.ThanhCong && kq.DuLieu != null
+            ? c.File(kq.DuLieu.NoiDung, kq.DuLieu.LoaiNoiDung, kq.DuLieu.TenFile)
+            : c.ToActionResult(kq);
+
     /// <summary>Thân phản hồi lỗi: đối tượng nếu có, ngược lại là chuỗi thông báo.</summary>
     private static object? NoiDung<T>(KetQua<T> kq) => kq.NoiDungLoi ?? kq.ThongBao;
 }

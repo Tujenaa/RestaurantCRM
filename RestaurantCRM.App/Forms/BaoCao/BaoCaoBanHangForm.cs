@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using RestaurantCRM.AdminApp.Controls;
 using RestaurantCRM.AdminApp.Controls.BaoCao;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Models;
@@ -32,6 +33,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
         private Label _lblNam;
         private BcSelect _selNam;
         private BcButton _btnRefresh;
+        private BcButton _btnExport;
         private Label _lblStatus;
 
         // 2. 4 thẻ KPI tổng quan
@@ -157,6 +159,8 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             };
             _btnRefresh = new BcButton("Làm mới");
             _btnRefresh.Click += async (s, e) => await LoadDataAsync();
+            _btnExport = new BcButton("Xuất / In ▾");
+            ExportActions.GanMenu(_btnExport, TaoBangBaoCao);
             _lblStatus = new Label
             {
                 Text = "",
@@ -166,7 +170,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 ForeColor = BcTheme.Muted,
                 BackColor = Color.White
             };
-            _cardFilter.Controls.AddRange(new Control[] { _lblNam, _selNam, _btnRefresh, _lblStatus });
+            _cardFilter.Controls.AddRange(new Control[] { _lblNam, _selNam, _btnRefresh, _btnExport, _lblStatus });
             _scroll.Controls.Add(_cardFilter);
 
             // ── 2. 4 thẻ KPI ────────────────────────────────────────────
@@ -374,7 +378,8 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             _lblNam.Location = new Point(18, (60 - _lblNam.Height) / 2);
             _selNam.Location = new Point(_lblNam.Right + 10, (60 - _selNam.Height) / 2);
             _btnRefresh.Location = new Point(_selNam.Right + 10, (60 - _btnRefresh.Height) / 2);
-            int statusX = _btnRefresh.Right + 14;
+            _btnExport.Location = new Point(_btnRefresh.Right + 8, (60 - _btnExport.Height) / 2);
+            int statusX = _btnExport.Right + 14;
             _lblStatus.SetBounds(statusX, 16, Math.Max(80, w - statusX - 18), 28);
             y += 60 + gap;
 
@@ -581,6 +586,44 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             };
             double max = qSums.Max();
             return max > 0 ? Array.IndexOf(qSums, max) : 0;
+        }
+
+        /// <summary>Báo cáo năm đang xem dạng bảng (tài chính theo quý, nhân viên, món ăn) để xuất / in.</summary>
+        private BangDuLieuDto TaoBangBaoCao()
+        {
+            if (_data == null) return null;
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            int nam = _data.Nam > 0 ? _data.Nam : SelectedYear;
+            var bang = new BangDuLieuDto
+            {
+                TieuDe = "Báo cáo doanh thu năm " + nam,
+                PhuDe = "Đơn vị: VNĐ · Tổng doanh thu " + _data.TongThuNam.ToString("#,##0") + " · Giá vốn & hao hụt " + _data.TongChiNam.ToString("#,##0")
+                        + " · Lợi nhuận gộp " + _data.LoiNhuanNam.ToString("#,##0") + " · " + _data.TongDonNam + " đơn hoàn tất",
+                GhiChuCuoi = "Nhân viên xuất sắc: " + (string.IsNullOrWhiteSpace(_data.NhanVienXuatSac) ? "Chưa có" : BcTheme.Clean(_data.NhanVienXuatSac))
+                             + "   ·   Món bán chạy nhất: " + (string.IsNullOrWhiteSpace(_data.MonBanChayNhat) ? "Chưa có" : BcTheme.Clean(_data.MonBanChayNhat))
+            };
+            bang.Cot.Add(new CotDuLieuDto { TieuDe = "Nhóm", Kieu = KieuCot.Chu });
+            bang.Cot.Add(new CotDuLieuDto { TieuDe = "Chỉ tiêu", Kieu = KieuCot.Chu });
+            foreach (var q in new[] { "Quý 1", "Quý 2", "Quý 3", "Quý 4", "Cả năm" })
+                bang.Cot.Add(new CotDuLieuDto { TieuDe = q, Kieu = KieuCot.So });
+
+            Func<double, string> s = v => v.ToString("R", inv);
+            Action<string, string, double, double, double, double, double?> them = (nhom, ten, q1, q2, q3, q4, ca) =>
+                bang.Dong.Add(new List<string> { nhom, ten, s(q1), s(q2), s(q3), s(q4), ca.HasValue ? s(ca.Value) : null });
+
+            foreach (var r in _data.BangTaiChinhQuy ?? new List<DongTaiChinhQuyDto>())
+            {
+                // Dòng tỷ lệ (%) không cộng dồn theo năm
+                bool tyLe = (r.ChiTieu ?? "").IndexOf("tỷ lệ", StringComparison.OrdinalIgnoreCase) >= 0 || (r.ChiTieu ?? "").Contains("%");
+                them("Tài chính", BcTheme.Clean(r.ChiTieu), r.Quy1, r.Quy2, r.Quy3, r.Quy4, tyLe ? (double?)null : r.Quy1 + r.Quy2 + r.Quy3 + r.Quy4);
+            }
+            foreach (var r in _data.BangNhanVien ?? new List<DongNhanVienQuyDto>())
+                them("Doanh thu nhân viên", BcTheme.Clean(r.TenNhanVien) + (string.IsNullOrWhiteSpace(r.ChucVu) ? "" : " (" + r.ChucVu + ")"),
+                    r.Quy1, r.Quy2, r.Quy3, r.Quy4, r.TongNam);
+            foreach (var r in (_data.BangMonAn ?? new List<DongMonAnDoanhThuDto>()).OrderByDescending(m => m.TongDoanhThu))
+                them("Doanh thu món ăn", BcTheme.Clean(r.TenMon) + (string.IsNullOrWhiteSpace(r.DanhMuc) ? "" : " – " + r.DanhMuc),
+                    r.Quy1, r.Quy2, r.Quy3, r.Quy4, r.TongDoanhThu);
+            return bang;
         }
 
         private void RenderAll()

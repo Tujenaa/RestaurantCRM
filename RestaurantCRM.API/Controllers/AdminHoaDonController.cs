@@ -12,10 +12,12 @@ namespace RestaurantCRM.API.Controllers
     public class AdminHoaDonController : ControllerBase
     {
         private readonly IAdminHoaDonService _adminHoaDonService;
+        private readonly IXuatFileService _xuatFile;
 
-        public AdminHoaDonController(IAdminHoaDonService adminHoaDonService)
+        public AdminHoaDonController(IAdminHoaDonService adminHoaDonService, IXuatFileService xuatFile)
         {
             _adminHoaDonService = adminHoaDonService;
+            _xuatFile = xuatFile;
         }
 
         // GET: api/AdminHoaDon - Lấy toàn bộ danh sách đơn hàng
@@ -32,6 +34,14 @@ namespace RestaurantCRM.API.Controllers
         public async Task<IActionResult> GetChiTietHoaDon(string id)
         {
             return this.ToActionResult(await _adminHoaDonService.ChiTietAsync(id));
+        }
+
+        // GET: api/AdminHoaDon/{id}/pdf - Tải hóa đơn khổ A4 dạng PDF
+        [HttpGet("{id}/pdf")]
+        [YeuCauQuyen(MaQuyen.OrderView)]
+        public async Task<IActionResult> GetHoaDonPdf(string id)
+        {
+            return this.ToFileResult(await _xuatFile.XuatHoaDonPdfAsync(id));
         }
 
         // GET: api/AdminHoaDon/{id}/LichSuTrangThai - Xem chi tiết lịch sử cập nhật trạng thái của đơn hàng

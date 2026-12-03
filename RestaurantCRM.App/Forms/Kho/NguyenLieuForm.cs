@@ -7,6 +7,7 @@ using System.Windows.Forms;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Controls;
 using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.AdminApp.Forms.Common;
 using RestaurantCRM.AdminApp.Services;
 
 namespace RestaurantCRM.AdminApp.Forms.Kho
@@ -85,7 +86,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             {
                 Title = lblTieuDe,
                 Subtitle = lblPhuDe,
-                HeaderActions = new Control[] { btnLamMoi },
+                HeaderActions = new Control[] { btnLamMoi, NhapExcelDialog.TaoNut(this, XuatNhapService.LoaiNguyenLieu, "nguyên liệu", "INGREDIENT_VIEW", LoadData) }.Where(c => c != null).ToArray(),
                 PrimaryActions = new[] { btnThem },
                 KpiLabels = new[] { lblTongSo, lblDangNhap, lblNgungNhap },
                 KpiCompact = true,

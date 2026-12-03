@@ -1,6 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
     <ProjectReference Include="..\RestaurantCRM.BusinessLogic\RestaurantCRM.BusinessLogic.csproj" />
     <!-- Microsoft.Data.SqlClient 5.1.9 (bản vá GHSA-98g6-xh36-x2p7) thay cho 5.1.1 kéo theo từ EF Core SqlServer 8.0.0;
          chuyển từ BusinessLogic sang đây vì chỉ tầng dữ liệu dùng SqlClient. -->
