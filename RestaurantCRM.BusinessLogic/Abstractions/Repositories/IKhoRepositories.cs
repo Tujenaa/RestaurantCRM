@@ -22,6 +22,17 @@ public interface IKhoRepository
     Task<List<(string MaNguyenLieu, string Loai, decimal SoLuong, double? DonGia)>> LaySoKhoXuatHoanAsync(string maHoaDon);
     void ThemLichSu(LichSuKho lichSu);
 
+    // ── Trạng thái món tự động theo tồn kho ──
+    /// <summary>
+    /// Món có trạng thái thuộc <paramref name="trangThai"/> và có định lượng dùng <paramref name="maNl"/>,
+    /// kèm định lượng + nguyên liệu, đọc mới nhất từ CSDL (không theo dõi).
+    /// </summary>
+    Task<List<MonAn>> LayMonTheoNguyenLieuAsync(string maNl, IReadOnlyCollection<string> trangThai);
+    /// <summary>Như trên nhưng theo mã món (rỗng nếu món không có hoặc trạng thái không thuộc <paramref name="trangThai"/>).</summary>
+    Task<List<MonAn>> LayMonTheoMaAsync(string maMon, IReadOnlyCollection<string> trangThai);
+    /// <summary>Đổi trạng thái các món bằng câu UPDATE, chỉ khi trạng thái hiện tại đúng là <paramref name="tuTrangThai"/>.</summary>
+    Task DoiTrangThaiMonAsync(IReadOnlyCollection<string> maMon, string tuTrangThai, string sangTrangThai);
+
     // ── Màn hình kho ──
     Task<List<TonKhoDto>> DanhSachTonKhoAsync();
     /// <summary>Thông tin nguyên liệu cho thẻ kho (null nếu không có).</summary>
@@ -41,10 +52,6 @@ public interface IPhieuNhapRepository
     /// <summary>Tên và trạng thái nhà cung cấp của phiếu (TonTai = false nếu không có).</summary>
     Task<(bool TonTai, string? TenNhaCungCap, string? TrangThai)> LayNhaCungCapAsync(PhieuNhapCreateRequest request);
     Task<List<NguyenLieuRutGonDuLieu>> LayNguyenLieuTheoMaAsync(List<string> dsMaNl);
-    /// <summary>Món đang OutOfStock có dùng một trong các nguyên liệu vừa nhập (kèm định lượng + nguyên liệu).</summary>
-    Task<List<MonAn>> LayMonHetHangDungNguyenLieuAsync(List<string> maNlDaNhap);
-    /// <summary>Chuyển các món sang InStock bằng câu UPDATE.</summary>
-    Task MoBanLaiAsync(List<string?> maMonMoBanLai);
     void Them(PhieuNhapHang phieuNhap);
     void ThemChiTiet(ChiTietPhieuNhap chiTiet);
 }

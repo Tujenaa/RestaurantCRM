@@ -610,7 +610,7 @@ namespace RestaurantCRM.BusinessLogic.Services
 
         public async Task<List<MonApDungKhuyenMaiDto>> DanhSachMonApDungAsync()
         {
-            var dishes = await _khuyenMai.DanhSachMonApDungAsync();
+            var dishes = await _khuyenMai.DanhSachMonApDungAsync(TrangThaiMon.NgungKinhDoanh);
 
             var result = dishes.Select(m =>
             {

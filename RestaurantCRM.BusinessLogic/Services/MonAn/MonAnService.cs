@@ -31,7 +31,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         public async Task<List<MonAnBanDto>> DanhSachAsync(string? search, string? maLoai, string? sort)
         {
             var today = DateOnly.FromDateTime(DateTime.Now);
-            var dbList = await _monAn.DanhSachBanAsync(maLoai);
+            var dbList = await _monAn.DanhSachBanAsync(maLoai, TrangThaiMon.KhongLenMenu);
             var activeLoaiPromos = await GetActiveLoaiPromosAsync(today);
 
             var result = dbList.Select(m => {
@@ -68,7 +68,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         public async Task<List<MonAnBanDto>> TheoLoaiAsync(string maLoai)
         {
             var today = DateOnly.FromDateTime(DateTime.Now);
-            var list = await _monAn.DanhSachTheoLoaiAsync(maLoai);
+            var list = await _monAn.DanhSachTheoLoaiAsync(maLoai, TrangThaiMon.KhongLenMenu);
             var activeLoaiPromos = await GetActiveLoaiPromosAsync(today);
 
             var result = list.Select(m => {

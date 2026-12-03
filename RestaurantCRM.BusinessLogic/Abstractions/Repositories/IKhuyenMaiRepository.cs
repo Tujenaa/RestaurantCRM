@@ -72,8 +72,8 @@ public interface IKhuyenMaiRepository
     Task<KmTheoDonHang?> LayKmDonKemHoaDonAsync(string id);
     Task<KmTheoLoai?> LayKmLoaiKemChiTietAsync(string id);
     Task<KmTheoSp?> LayKmSpKemChiTietAsync(string id);
-    /// <summary>Món còn kinh doanh kèm định lượng + nguyên liệu, theo tên.</summary>
-    Task<List<MonAn>> DanhSachMonApDungAsync();
+    /// <summary>Món có trạng thái không thuộc <paramref name="trangThaiLoaiTru"/>, kèm định lượng + nguyên liệu, theo tên.</summary>
+    Task<List<MonAn>> DanhSachMonApDungAsync(IReadOnlyCollection<string> trangThaiLoaiTru);
     Task<List<LoaiMonRutGonDto>> DanhSachLoaiMonAsync();
 
     // ── Lịch sử sử dụng ──

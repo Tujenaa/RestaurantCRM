@@ -32,9 +32,11 @@ namespace RestaurantCRM.BusinessLogic.Services
         private readonly INguyenLieuRepository _nguyenLieu;
         private readonly IMaChungTuRepository _maChungTu;
         private readonly IUnitOfWork _uow;
+        private readonly IKhoService _khoService;
 
-        public NguyenLieuService(INguyenLieuRepository nguyenLieu, IMaChungTuRepository maChungTu, IUnitOfWork uow)
+        public NguyenLieuService(INguyenLieuRepository nguyenLieu, IMaChungTuRepository maChungTu, IUnitOfWork uow, IKhoService khoService)
         {
+            _khoService = khoService;
             _nguyenLieu = nguyenLieu;
             _maChungTu = maChungTu;
             _uow = uow;
@@ -172,6 +174,12 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             await _uow.LuuAsync();
+
+            // Ngừng / dùng lại nguyên liệu làm đổi số suất nấu được: đồng bộ trạng thái các món (Discontinued giữ nguyên)
+            if (!string.IsNullOrWhiteSpace(req.TrangThai))
+            {
+                await _khoService.DongBoTrangThaiMonTheoNguyenLieuAsync(existing.MaNguyenLieu);
+            }
             return KetQua.Ok(existing);
         }
 
@@ -198,6 +206,9 @@ namespace RestaurantCRM.BusinessLogic.Services
                 // Không gọi Update(nl): lệnh đó ghi đè mọi cột, kể cả tồn kho đọc từ trước (mất cập nhật).
                 nl.TrangThai = "Inactive";
                 await _uow.LuuAsync();
+
+                // Món dùng nguyên liệu này không nấu được nữa → OutOfStock (Discontinued giữ nguyên)
+                await _khoService.DongBoTrangThaiMonTheoNguyenLieuAsync(nl.MaNguyenLieu);
 
                 return KetQua.Ok(new ThongBaoKetQua { Message = "Nguyên liệu đã có lịch sử nhập kho hoặc đang nằm trong công thức món ăn. Hệ thống đã tự động chuyển sang trạng thái 'Ngừng sử dụng' để bảo toàn dữ liệu tồn kho. Các món dùng nguyên liệu này sẽ tạm ngừng phục vụ." });
             }

@@ -17,6 +17,10 @@ namespace RestaurantCRM.BusinessLogic.Services
         Task<string?> NhapAsync(string maNl, decimal soLuong, double donGia, string maPhieuNhap, string? maNhanVien, string? ghiChu);
         Task<KhoService.KetQuaKiemKe> KiemKeAsync(string maNl, decimal tonThucTe, string maChungTu, string? maNhanVien, string? lyDo);
 
+        // ---- Trạng thái món tự động theo tồn kho (InStock ↔ OutOfStock; Discontinued không bao giờ tự đổi)
+        Task DongBoTrangThaiMonTheoNguyenLieuAsync(string maNl);
+        Task DongBoTrangThaiMonAsync(string maMon);
+
         // ---- AdminKhoController
         /// <summary>AdminKhoController.GetTonKho</summary>
         Task<List<TonKhoDto>> DanhSachTonKhoAsync();

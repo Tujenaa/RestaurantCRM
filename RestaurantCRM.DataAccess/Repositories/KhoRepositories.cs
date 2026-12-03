@@ -70,6 +70,32 @@ public sealed class KhoRepository(RestaurantCrmContext db) : RepositoryBase(db),
 
     public void ThemLichSu(LichSuKho lichSu) => Db.Set<LichSuKho>().Add(lichSu);
 
+    // ── Trạng thái món tự động theo tồn kho ──
+    private IQueryable<MonAn> MonKemDinhLuong(IReadOnlyCollection<string> trangThai)
+    {
+        var ds = trangThai.ToList();
+        return Db.Set<MonAn>()
+            .AsNoTracking()
+            .Include(m => m.DinhLuong)
+                .ThenInclude(dl => dl.MaNguyenLieuNavigation)
+            .Where(m => ds.Contains(m.TrangThai!));
+    }
+
+    public Task<List<MonAn>> LayMonTheoNguyenLieuAsync(string maNl, IReadOnlyCollection<string> trangThai) =>
+        MonKemDinhLuong(trangThai).Where(m => m.DinhLuong.Any(dl => dl.MaNguyenLieu == maNl)).ToListAsync();
+
+    public Task<List<MonAn>> LayMonTheoMaAsync(string maMon, IReadOnlyCollection<string> trangThai) =>
+        MonKemDinhLuong(trangThai).Where(m => m.MaMon == maMon).ToListAsync();
+
+    public async Task DoiTrangThaiMonAsync(IReadOnlyCollection<string> maMon, string tuTrangThai, string sangTrangThai)
+    {
+        if (maMon.Count == 0) return;
+        var ds = maMon.ToList();
+        await Db.Set<MonAn>()
+            .Where(m => ds.Contains(m.MaMon) && m.TrangThai == tuTrangThai)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.TrangThai, sangTrangThai));
+    }
+
     // ── Màn hình kho ──
     public async Task<List<TonKhoDto>> DanhSachTonKhoAsync()
     {
@@ -208,23 +234,6 @@ public sealed class PhieuNhapRepository(RestaurantCrmContext db) : RepositoryBas
                 TrangThai = nl.TrangThai
             })
             .ToListAsync();
-    }
-
-    public async Task<List<MonAn>> LayMonHetHangDungNguyenLieuAsync(List<string> maNlDaNhap)
-    {
-        return await Db.Set<MonAn>()
-            .AsNoTracking()
-            .Include(m => m.DinhLuong)
-                .ThenInclude(dl => dl.MaNguyenLieuNavigation)
-            .Where(m => m.TrangThai == "OutOfStock" && m.DinhLuong.Any(dl => maNlDaNhap.Contains(dl.MaNguyenLieu)))
-            .ToListAsync();
-    }
-
-    public async Task MoBanLaiAsync(List<string?> maMonMoBanLai)
-    {
-        await Db.Set<MonAn>()
-            .Where(m => maMonMoBanLai.Contains(m.MaMon))
-            .ExecuteUpdateAsync(s => s.SetProperty(m => m.TrangThai, "InStock"));
     }
 
     public void Them(PhieuNhapHang phieuNhap) => Db.Set<PhieuNhapHang>().Add(phieuNhap);

@@ -215,20 +215,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                     }
                 }
 
-                // Tự động mở bán lại các món đang OutOfStock nếu sau khi nhập kho đã đủ định lượng (>= 1 suất)
-                var maNlDaNhap = dongNhap.Select(d => d.MaNl).Distinct().ToList();
-                var monHetHang = await _phieuNhap.LayMonHetHangDungNguyenLieuAsync(maNlDaNhap);
-
-                var maMonMoBanLai = monHetHang
-                    .Where(m => KhoService.TinhSoSuatKhaDung(m.DinhLuong) > 0)
-                    .Select(m => m.MaMon)
-                    .ToList();
-
-                if (maMonMoBanLai.Count > 0)
-                {
-                    await _phieuNhap.MoBanLaiAsync(maMonMoBanLai);
-                }
-
+                // Món OutOfStock đủ nguyên liệu được KhoService.NhapAsync tự mở bán lại (món Discontinued giữ nguyên)
                 await _uow.LuuAsync();
                 await transaction.CommitAsync();
 

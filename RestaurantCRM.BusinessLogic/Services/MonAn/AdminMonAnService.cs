@@ -33,9 +33,11 @@ namespace RestaurantCRM.BusinessLogic.Services
         private readonly IMaChungTuRepository _maChungTu;
         private readonly IUnitOfWork _uow;
         private readonly ILogger<AdminMonAnService> _logger;
+        private readonly IKhoService _khoService;
 
-        public AdminMonAnService(IMonAnRepository monAn, IKhaoSatRepository khaoSat, IMaChungTuRepository maChungTu, IUnitOfWork uow, ILogger<AdminMonAnService> logger)
+        public AdminMonAnService(IMonAnRepository monAn, IKhaoSatRepository khaoSat, IMaChungTuRepository maChungTu, IUnitOfWork uow, ILogger<AdminMonAnService> logger, IKhoService khoService)
         {
+            _khoService = khoService;
             _monAn = monAn;
             _khaoSat = khaoSat;
             _maChungTu = maChungTu;
@@ -214,6 +216,9 @@ namespace RestaurantCRM.BusinessLogic.Services
                 await RestaurantCRM.BusinessLogic.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_khaoSat, monAn);
                 await _uow.LuuAsync();
 
+                // 4. Trạng thái bán theo tồn kho (InStock ↔ OutOfStock); món tạo ở trạng thái Discontinued giữ nguyên
+                await _khoService.DongBoTrangThaiMonAsync(maMon);
+
                 await transaction.CommitAsync();
 
                 return KetQua.Created(new ThemMonAnKetQua
@@ -331,6 +336,10 @@ namespace RestaurantCRM.BusinessLogic.Services
                 await RestaurantCRM.BusinessLogic.Services.SoThichService.DongBoMonVaoCauYeuThichAsync(_khaoSat, monAn);
 
                 await _uow.LuuAsync();
+
+                // 4. Trạng thái bán theo tồn kho (InStock ↔ OutOfStock) – kể cả khi "Kinh doanh lại"; Discontinued giữ nguyên
+                await _khoService.DongBoTrangThaiMonAsync(id);
+
                 await transaction.CommitAsync();
 
                 return KetQua.Ok(new ThongBaoKetQua { Message = "Cập nhật món ăn và định lượng thành công." });

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using RestaurantCRM.BusinessLogic.Abstractions;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Helpers;
 using RestaurantCRM.BusinessLogic.Models;
@@ -97,6 +98,44 @@ namespace RestaurantCRM.BusinessLogic.Services
             return minSuat > int.MaxValue ? int.MaxValue : (int)minSuat;
         }
 
+        // ------------------------------------------------------------------ Trạng thái món theo tồn kho
+
+        /// <summary>
+        /// Đồng bộ trạng thái các món dùng nguyên liệu <paramref name="maNl"/> theo tồn kho hiện tại (gọi sau khi tồn / trạng thái
+        /// nguyên liệu đã ghi xuống CSDL, trong cùng transaction): InStock mà không nấu nổi 1 suất → OutOfStock;
+        /// OutOfStock mà nấu được ≥ 1 suất → InStock. Món Discontinued (quản lý cố ý ngừng) KHÔNG BAO GIỜ bị đổi.
+        /// </summary>
+        public async Task DongBoTrangThaiMonTheoNguyenLieuAsync(string maNl)
+        {
+            DongBo(await _kho.LayMonTheoNguyenLieuAsync(maNl, TrangThaiMon.TuDongTheoKho), out var hetHang, out var moBan);
+            await GhiTrangThaiMonAsync(hetHang, moBan);
+        }
+
+        /// <summary>Đồng bộ trạng thái 1 món theo tồn kho (sau khi thêm / sửa món). Món Discontinued giữ nguyên.</summary>
+        public async Task DongBoTrangThaiMonAsync(string maMon)
+        {
+            DongBo(await _kho.LayMonTheoMaAsync(maMon, TrangThaiMon.TuDongTheoKho), out var hetHang, out var moBan);
+            await GhiTrangThaiMonAsync(hetHang, moBan);
+        }
+
+        private static void DongBo(List<MonAn> dsMon, out List<string> hetHang, out List<string> moBan)
+        {
+            hetHang = new List<string>();
+            moBan = new List<string>();
+            foreach (var m in dsMon)
+            {
+                bool nauDuoc = TinhSoSuatKhaDung(m.DinhLuong) > 0;
+                if (m.TrangThai == TrangThaiMon.InStock && !nauDuoc) hetHang.Add(m.MaMon);
+                else if (m.TrangThai == TrangThaiMon.OutOfStock && nauDuoc) moBan.Add(m.MaMon);
+            }
+        }
+
+        private async Task GhiTrangThaiMonAsync(List<string> hetHang, List<string> moBan)
+        {
+            await _kho.DoiTrangThaiMonAsync(hetHang, TrangThaiMon.InStock, TrangThaiMon.OutOfStock);
+            await _kho.DoiTrangThaiMonAsync(moBan, TrangThaiMon.OutOfStock, TrangThaiMon.InStock);
+        }
+
         // ------------------------------------------------------------------ Tiện ích
 
         /// <summary>
@@ -146,6 +185,9 @@ namespace RestaurantCRM.BusinessLogic.Services
                 throw new InvalidOperationException($"Tồn kho '{nl.Ten}' không được âm.");
 
             await _kho.CapNhatTonAsync(nl, tonSau, giaVonMoi, giaNhapMoi);
+
+            // Mọi thay đổi tồn đều qua đây: đồng bộ luôn trạng thái các món dùng nguyên liệu này
+            await DongBoTrangThaiMonTheoNguyenLieuAsync(nl.Ma);
 
             _kho.ThemLichSu(new LichSuKho
             {

@@ -493,10 +493,11 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
             .FirstOrDefaultAsync(v => v.MaKmsp == id || v.MaVoucher == id);
     }
 
-    public async Task<List<MonAn>> DanhSachMonApDungAsync()
+    public async Task<List<MonAn>> DanhSachMonApDungAsync(IReadOnlyCollection<string> trangThaiLoaiTru)
     {
+        var loaiTru = trangThaiLoaiTru.ToList();
         return await Db.Set<MonAn>()
-            .Where(m => m.TrangThai != "Discontinued" && m.TrangThai != "Inactive")
+            .Where(m => m.TrangThai == null || !loaiTru.Contains(m.TrangThai))
             .Include(m => m.DinhLuong)
                 .ThenInclude(dl => dl.MaNguyenLieuNavigation)
             .OrderBy(m => m.TenMon)

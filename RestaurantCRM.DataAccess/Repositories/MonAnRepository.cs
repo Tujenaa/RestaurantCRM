@@ -9,8 +9,9 @@ namespace RestaurantCRM.DataAccess.Repositories;
 public sealed class MonAnRepository(RestaurantCrmContext db) : RepositoryBase(db), IMonAnRepository
 {
     // ── Phía bán (Web) ──
-    public async Task<List<MonAn>> DanhSachBanAsync(string? maLoai)
+    public async Task<List<MonAn>> DanhSachBanAsync(string? maLoai, IReadOnlyCollection<string> trangThaiLoaiTru)
     {
+        var loaiTru = trangThaiLoaiTru.ToList();
         var query = Db.Set<MonAn>()
             .Include(m => m.KmTheoSp)
                 .ThenInclude(k => k.MaChuongTrinhNavigation)
@@ -20,7 +21,7 @@ public sealed class MonAnRepository(RestaurantCrmContext db) : RepositoryBase(db
             .Include(m => m.DinhLuong)
                 .ThenInclude(dl => dl.MaNguyenLieuNavigation)
             .Include(m => m.MaLoaiMonNavigation)
-            .Where(m => m.TrangThai == "Active" || m.TrangThai == "InStock" || (m.TrangThai != "Discontinued" && m.TrangThai != "Inactive" && m.TrangThai != "OutOfStock"))
+            .Where(m => m.TrangThai == null || !loaiTru.Contains(m.TrangThai))
             .AsNoTracking();
 
         if (!string.IsNullOrWhiteSpace(maLoai) && maLoai != "all" && maLoai != "Tất cả")
@@ -31,8 +32,9 @@ public sealed class MonAnRepository(RestaurantCrmContext db) : RepositoryBase(db
         return await query.ToListAsync();
     }
 
-    public async Task<List<MonAn>> DanhSachTheoLoaiAsync(string maLoai)
+    public async Task<List<MonAn>> DanhSachTheoLoaiAsync(string maLoai, IReadOnlyCollection<string> trangThaiLoaiTru)
     {
+        var loaiTru = trangThaiLoaiTru.ToList();
         return await Db.Set<MonAn>()
             .Include(m => m.KmTheoSp)
                 .ThenInclude(k => k.MaChuongTrinhNavigation)
@@ -42,7 +44,7 @@ public sealed class MonAnRepository(RestaurantCrmContext db) : RepositoryBase(db
             .Include(m => m.DinhLuong)
                 .ThenInclude(dl => dl.MaNguyenLieuNavigation)
             .Include(m => m.MaLoaiMonNavigation)
-            .Where(m => (m.MaLoaiMon == maLoai || (m.MaLoaiMonNavigation != null && m.MaLoaiMonNavigation.TenLoaiMon == maLoai)) && (m.TrangThai == "Active" || m.TrangThai == "InStock" || (m.TrangThai != "Discontinued" && m.TrangThai != "Inactive" && m.TrangThai != "OutOfStock")))
+            .Where(m => (m.MaLoaiMon == maLoai || (m.MaLoaiMonNavigation != null && m.MaLoaiMonNavigation.TenLoaiMon == maLoai)) && (m.TrangThai == null || !loaiTru.Contains(m.TrangThai)))
             .AsNoTracking()
             .ToListAsync();
     }

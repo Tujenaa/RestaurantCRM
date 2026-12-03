@@ -7,10 +7,10 @@ namespace RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 public interface IMonAnRepository
 {
     // ── Phía bán (Web) ──
-    /// <summary>Món đang bán kèm KM theo món, định lượng + nguyên liệu, loại món; lọc theo loại nếu có (không theo dõi).</summary>
-    Task<List<MonAn>> DanhSachBanAsync(string? maLoai);
-    /// <summary>Món đang bán của một loại (mã hoặc tên loại), kèm như trên (không theo dõi).</summary>
-    Task<List<MonAn>> DanhSachTheoLoaiAsync(string maLoai);
+    /// <summary>Món có trạng thái không thuộc <paramref name="trangThaiLoaiTru"/>, kèm KM theo món, định lượng + nguyên liệu, loại món; lọc theo loại nếu có (không theo dõi).</summary>
+    Task<List<MonAn>> DanhSachBanAsync(string? maLoai, IReadOnlyCollection<string> trangThaiLoaiTru);
+    /// <summary>Như trên, của một loại (mã hoặc tên loại) (không theo dõi).</summary>
+    Task<List<MonAn>> DanhSachTheoLoaiAsync(string maLoai, IReadOnlyCollection<string> trangThaiLoaiTru);
     /// <summary>Một món kèm KM theo món, định lượng + nguyên liệu, loại món.</summary>
     Task<MonAn?> LayChiTietBanAsync(string id);
     /// <summary>KM theo loại món còn hiệu lực ngày <paramref name="today"/> (kèm chương trình, chi tiết hóa đơn).</summary>
