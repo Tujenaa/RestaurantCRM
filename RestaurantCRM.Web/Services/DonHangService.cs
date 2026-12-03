@@ -21,7 +21,8 @@ public class DonHangService
         DatHangViewModel customer,
         string? maKhachHang,
         string? voucherCode,
-        IReadOnlyList<GioHangItemViewModel> items)
+        IReadOnlyList<GioHangItemViewModel> items,
+        decimal? tongThanhToanDaXem = null)
     {
         if (items == null || items.Count == 0)
         {
@@ -48,6 +49,7 @@ public class DonHangService
             DiaChiGiao = address,
             MaKmvoucher = string.IsNullOrWhiteSpace(voucherCode) ? null : voucherCode.Trim(),
             PhuongThucThanhToan = customer.PhuongThucThanhToan,
+            TongThanhToanDuKien = (double?)tongThanhToanDaXem,
             Items = items.Select(i => new
             {
                 MaMon = i.MaMon,

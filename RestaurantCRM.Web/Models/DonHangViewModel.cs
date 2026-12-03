@@ -59,4 +59,7 @@ public class DatHangViewModel
     public string TinhThanh { get; set; } = "TP. Hồ Chí Minh";
 
     public string PhuongThucThanhToan { get; set; } = "cod"; // cod = Tiền mặt, transfer = Chuyển khoản
+
+    /// <summary>Tổng thanh toán khách đã thấy trên trang Checkout; API so với số tính lại, lệch thì từ chối tạo đơn.</summary>
+    public decimal? TongThanhToanDaXem { get; set; }
 }

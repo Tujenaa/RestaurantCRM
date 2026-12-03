@@ -703,8 +703,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                     Math.Abs((hoaDon.TongThanhToan ?? 0) - request.TongThanhToanDuKien.Value) >= 1)
                 {
                     await transaction.RollbackAsync();
-                    return KetQua.Conflict($"Giá hoặc ưu đãi vừa thay đổi: tổng thanh toán hiện là {hoaDon.TongThanhToan ?? 0:N0} đ " +
-                                    $"(đã báo khách {request.TongThanhToanDuKien.Value:N0} đ). Đơn chưa được tạo, vui lòng xác nhận lại với khách.");
+                    // Nhân viên (App) báo lại cho khách tại quầy; khách (Web) tự xem lại tổng mới và đặt lại
+                    return KetQua.Conflict(laNhanVien
+                        ? $"Giá hoặc ưu đãi vừa thay đổi: tổng thanh toán hiện là {hoaDon.TongThanhToan ?? 0:N0} đ " +
+                          $"(đã báo khách {request.TongThanhToanDuKien.Value:N0} đ). Đơn chưa được tạo, vui lòng xác nhận lại với khách."
+                        : $"Ưu đãi hoặc giá món vừa thay đổi nên đơn chưa được tạo. Tổng thanh toán mới là {hoaDon.TongThanhToan ?? 0:N0} đ " +
+                          $"(trước đó bạn thấy {request.TongThanhToanDuKien.Value:N0} đ). Vui lòng kiểm tra lại và đặt hàng lần nữa.");
                 }
 
                 // Luôn luôn lưu lại bản ghi phương thức thanh toán cho đơn hàng (COD hoặc Online/Tại quầy)

@@ -33,6 +33,9 @@
 <div class="layout">
     <form class="panel" asp-action="DatHang" method="post" id="checkoutForm" data-gui-mot-lan>
         @Html.AntiForgeryToken()
+        @* Tổng khách đang thấy: API dùng để phát hiện giá/ưu đãi đổi trong lúc khách ở trang này (không dùng làm giá) *@
+        <input type="hidden" name="DatHang.TongThanhToanDaXem"
+               value="@Model.GioHang.TongThanhToan.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" />
 
         <h3>Thông tin người nhận</h3>
         <div class="two">

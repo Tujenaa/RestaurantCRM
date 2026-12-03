@@ -282,7 +282,7 @@ public class GioHangController : Controller
         var voucherCode = cart.GiamGia > 0 ? cart.MaVoucher : null;
 
         var orderedItems = cart.ItemsDaChon;
-        var result = await _donHangService.CreateOrderAsync(model, orderCustomerId, voucherCode, orderedItems);
+        var result = await _donHangService.CreateOrderAsync(model, orderCustomerId, voucherCode, orderedItems, model.TongThanhToanDaXem);
 
         if (!result.Success && TaiKhoanBiKhoaHelper.LaTaiKhoanBiKhoa(result.ErrorMessage))
         {
