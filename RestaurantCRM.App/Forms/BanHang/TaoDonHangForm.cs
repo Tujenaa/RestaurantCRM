@@ -8,6 +8,7 @@ using RestaurantCRM.AdminApp.Controls.BanHang;
 using RestaurantCRM.AdminApp.Forms.HoaDon;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.AdminApp.Models.KhachHang;
 using RestaurantCRM.AdminApp.Services;
 using RestaurantCRM.AdminApp.Services.BanHang;
 
@@ -38,6 +39,13 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
         private readonly Timer _autoRefreshTimer;
         private bool _isRefreshing = false;
         private readonly Label _lblNhanVien;
+
+        // Tự điền tên khách theo SĐT
+        private const string TenKhachMacDinh = "Khách mua mang đi";
+        private const int SoChuSoSdtToiThieu = 10;
+        private readonly KhachHangService _khachHangService = new KhachHangService();
+        private readonly Timer _phoneLookupTimer = new Timer { Interval = 400 };
+        private string _autoFilledName;   // tên do lần tự điền gần nhất đặt vào (null nếu chưa tự điền)
 
         public TaoDonHangForm()
         {
@@ -97,7 +105,75 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             {
                 _autoRefreshTimer.Stop();
                 _autoRefreshTimer.Dispose();
+                _phoneLookupTimer.Stop();
+                _phoneLookupTimer.Dispose();
             };
+        }
+
+        // ─────────────── Tự điền tên khách theo số điện thoại ───────────────
+        private void OnCustomerPhoneChanged(string phone)
+        {
+            // Chờ nhân viên ngừng gõ ~0.4s rồi mới tra để tránh gọi API mỗi phím
+            _phoneLookupTimer.Stop();
+            _phoneLookupTimer.Start();
+        }
+
+        private async Task LookupCustomerByPhoneAsync()
+        {
+            _phoneLookupTimer.Stop();
+            string phone = _cartBuilder.CustomerPhone;
+
+            int digits = phone.Count(char.IsDigit);
+            if (digits < SoChuSoSdtToiThieu)
+            {
+                ClearAutoFilledName();
+                return;
+            }
+
+            KhachHangTraCuuDto res;
+            try
+            {
+                res = await _khachHangService.TraCuuTheoSdtAsync(phone);
+            }
+            catch
+            {
+                return; // Lỗi mạng / không có quyền: bỏ qua, không chặn bán hàng
+            }
+
+            // Form đã đóng hoặc SĐT đã đổi trong lúc chờ API: bỏ kết quả cũ
+            if (IsDisposed || !string.Equals(_cartBuilder.CustomerPhone, phone, StringComparison.Ordinal))
+                return;
+
+            if (res != null && res.TimThay && !string.IsNullOrWhiteSpace(res.HoTen))
+            {
+                if (CanOverwriteCustomerName())
+                {
+                    string name = res.HoTen.Trim();
+                    _cartBuilder.SetCustomerName(name);
+                    _autoFilledName = name;
+                }
+            }
+            else
+            {
+                ClearAutoFilledName();
+            }
+        }
+
+        /// <summary>Chỉ ghi đè khi ô tên đang trống, là tên mặc định, hoặc là tên do lần tự điền trước đặt.</summary>
+        private bool CanOverwriteCustomerName()
+        {
+            string current = _cartBuilder.CustomerName;
+            return string.IsNullOrWhiteSpace(current)
+                   || string.Equals(current, TenKhachMacDinh, StringComparison.Ordinal)
+                   || (_autoFilledName != null && string.Equals(current, _autoFilledName, StringComparison.Ordinal));
+        }
+
+        /// <summary>Không còn khớp khách: trả ô tên về mặc định nếu tên hiện tại là do tự điền.</summary>
+        private void ClearAutoFilledName()
+        {
+            if (_autoFilledName != null && string.Equals(_cartBuilder.CustomerName, _autoFilledName, StringComparison.Ordinal))
+                _cartBuilder.SetCustomerName(TenKhachMacDinh);
+            _autoFilledName = null;
         }
 
         private void WireEvents()
@@ -114,6 +190,8 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             _cartBuilder.SelectVoucherClicked += OnSelectVoucherClicked;
             _cartBuilder.PromoActionClicked += OnPromoActionClicked;
             _cartBuilder.CheckoutClicked += async () => await CheckoutAsync();
+            _cartBuilder.CustomerPhoneChanged += OnCustomerPhoneChanged;
+            _phoneLookupTimer.Tick += async (s, e) => await LookupCustomerByPhoneAsync();
         }
 
         private void BuildMainLayout()

@@ -31,4 +31,15 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public string? MaMon { get; set; } // Nếu phạm vi là THEO_MON
         public int? SoLuongToiDa { get; set; } = 1; // Số lượt sử dụng tối đa
     }
+
+    // ================= LỌC LỊCH SỬ SỬ DỤNG KHUYẾN MÃI =================
+    public class LichSuKhuyenMaiQuery
+    {
+        public string? MaChuongTrinh { get; set; }
+        public string? PhamVi { get; set; } // "TOAN_DON", "THEO_LOAI", "THEO_MON" hoặc null = tất cả
+        public DateTime? TuNgay { get; set; }
+        public DateTime? DenNgay { get; set; } // tính hết ngày này
+        public string? TrangThaiChuongTrinh { get; set; } // "Đang áp dụng", "Chưa diễn ra", "Đã kết thúc" hoặc null = tất cả
+        public string? TrangThaiMa { get; set; }          // như trên
+    }
 }

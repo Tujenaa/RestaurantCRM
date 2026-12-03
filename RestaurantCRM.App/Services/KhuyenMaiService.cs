@@ -180,5 +180,31 @@ namespace RestaurantCRM.AdminApp.Services {
                 return new List<MonAnSelectDto>();
             }
         }
+
+        // ================= LỊCH SỬ SỬ DỤNG KHUYẾN MÃI =================
+        /// <summary>Trả về (dữ liệu, null) khi thành công, hoặc (null, thông báo lỗi).</summary>
+        public async Task<(LichSuKhuyenMaiDto Data, string Error)> GetLichSuSuDungAsync(
+            string maChuongTrinh = null, string phamVi = null, DateTime? tuNgay = null, DateTime? denNgay = null,
+            string trangThaiChuongTrinh = null, string trangThaiMa = null) {
+            try {
+                var q = new List<string>();
+                if (!string.IsNullOrWhiteSpace(maChuongTrinh)) q.Add("maChuongTrinh=" + Uri.EscapeDataString(maChuongTrinh));
+                if (!string.IsNullOrWhiteSpace(phamVi)) q.Add("phamVi=" + Uri.EscapeDataString(phamVi));
+                if (!string.IsNullOrWhiteSpace(trangThaiChuongTrinh)) q.Add("trangThaiChuongTrinh=" + Uri.EscapeDataString(trangThaiChuongTrinh));
+                if (!string.IsNullOrWhiteSpace(trangThaiMa)) q.Add("trangThaiMa=" + Uri.EscapeDataString(trangThaiMa));
+                if (tuNgay.HasValue) q.Add("tuNgay=" + tuNgay.Value.ToString("yyyy-MM-dd"));
+                if (denNgay.HasValue) q.Add("denNgay=" + denNgay.Value.ToString("yyyy-MM-dd"));
+                var url = "api/AdminKhuyenMai/LichSu" + (q.Count > 0 ? "?" + string.Join("&", q) : "");
+
+                var res = await _httpClient.GetAsync(url);
+                if (res.IsSuccessStatusCode)
+                    return (await res.Content.ReadFromJsonAsync<LichSuKhuyenMaiDto>() ?? new LichSuKhuyenMaiDto(), null);
+
+                var err = await res.Content.ReadAsStringAsync();
+                return (null, string.IsNullOrEmpty(err) ? "Không thể tải lịch sử sử dụng khuyến mãi." : err);
+            } catch (Exception ex) {
+                return (null, ex.Message);
+            }
+        }
     }
 }

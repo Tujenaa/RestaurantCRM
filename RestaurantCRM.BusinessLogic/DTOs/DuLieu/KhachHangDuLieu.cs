@@ -20,11 +20,12 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public List<LichSuHoaDonKhachDto> LichSuHoaDon { get; init; } = null!;
     }
 
-    /// <summary>Nguyên liệu rút gọn để kiểm tra công thức món – trước là anonymous type.</summary>
+    /// <summary>Nguyên liệu rút gọn để kiểm tra công thức món và phiếu nhập – trước là anonymous type.</summary>
     public sealed record NguyenLieuRutGonDuLieu
     {
         public string MaNguyenLieu { get; init; } = null!;
         public string? TenNguyenLieu { get; init; }
+        public string? DonViTinh { get; init; }
         public string? TrangThai { get; init; }
     }
 

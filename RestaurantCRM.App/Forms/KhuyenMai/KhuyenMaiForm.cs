@@ -29,6 +29,46 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
         private ComboBox _cboStatusCT;
         private Label _lblCount;
 
+        // Tab
+        private TabControl _tabMain;
+        private TabPage _tabChuongTrinh;
+        private TabPage _tabLichSu;
+        private Label _lblSub;
+
+        // Lịch sử sử dụng khuyến mãi
+        private LichSuKhuyenMaiDto _lichSu;
+        private bool _lichSuLoaded;
+        private bool _lichSuLoading;
+        private DataGridView _dgvLichSu;
+        private ComboBox _cboLsChuongTrinh;
+        private ComboBox _cboLsPhamVi;
+        private ComboBox _cboLsThoiGian;
+        private ComboBox _cboLsTtChuongTrinh;
+        private ComboBox _cboLsTtMa;
+        private SearchScopes<LuotDungKhuyenMaiDto> _lsScopes;
+        private TextBox _txtLsSearch;
+        private const int ThoiGianTatCa = 0;
+        private const int ThoiGianMacDinh = 4; // "30 ngày qua"
+        private Label _lblLsTomTat;
+        private Label _lblLsCount;
+
+        private const string SubChuongTrinh = "Quản trị chương trình khuyến mãi. Nhấp đúp vào chương trình để quản lý 3 nhóm voucher thuộc chương trình đó.";
+        private const string SubLichSu = "Lịch sử sử dụng khuyến mãi: hóa đơn nào, khách nào, lúc nào và được giảm bao nhiêu. Nhấp đúp để xem hóa đơn.";
+
+        private sealed class CtFilterItem
+        {
+            public string Ma;
+            public string Ten;
+            public override string ToString() => Ma == null ? "Tất cả chương trình" : $"[{Ma}] {Ten}";
+        }
+
+        private sealed class PhamViItem
+        {
+            public string Ma;
+            public string Ten;
+            public override string ToString() => Ten;
+        }
+
         public KhuyenMaiForm()
         {
             _service = new KhuyenMaiService();
@@ -60,7 +100,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             };
             var lblSub = new Label
             {
-                Text = "Quản trị chương trình khuyến mãi. Nhấp đúp vào chương trình để quản lý 3 nhóm voucher thuộc chương trình đó.",
+                Text = SubChuongTrinh,
                 Font = new Font("Segoe UI", 9F),
                 ForeColor = ThemeManager.Muted,
                 Location = new Point(12, 44),
@@ -69,6 +109,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
                 AutoEllipsis = true,
                 UseMnemonic = false
             };
+            _lblSub = lblSub;
 
             var actions = new FlowLayoutPanel
             {
@@ -91,7 +132,11 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             ButtonSkin.SetKind(btnRefresh, ButtonSkin.Kind.Secondary);
             PageKit.FitButton(btnRefresh);
             btnRefresh.Margin = new Padding(8, 0, 0, 0);
-            btnRefresh.Click += (s, e) => LoadAllDataAsync();
+            btnRefresh.Click += (s, e) =>
+            {
+                LoadAllDataAsync();
+                if (_lichSuLoaded) LoadLichSuAsync();
+            };
 
             actions.Controls.Add(btnTaoCT);
             actions.Controls.Add(btnRefresh);
@@ -126,10 +171,29 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
                 new KpiChip(_lblStatChuaDienRa, "Chưa diễn ra", ThemeManager.Amber),
                 new KpiChip(_lblStatTongVoucher, "Tổng số voucher", ThemeManager.Violet));
 
-            // ── 3. Khung Card chứa Danh sách chương trình khuyến mãi ─────
+            // ── 3. Khung Card chứa 2 tab: Chương trình | Lịch sử sử dụng ─
             var card = PageKit.NewCard();
             card.Dock = DockStyle.Fill;
             card.Padding = new Padding(16, 10, 16, 12);
+
+            _tabMain = new TabControl
+            {
+                Dock = DockStyle.Fill,
+                Font = new Font("Segoe UI", 10F, FontStyle.Regular)
+            };
+            _tabChuongTrinh = new TabPage("Chương trình khuyến mãi") { BackColor = Color.White, Padding = new Padding(4, 2, 4, 4) };
+            _tabLichSu = new TabPage("Lịch sử sử dụng") { BackColor = Color.White, Padding = new Padding(4, 2, 4, 4) };
+            _tabMain.TabPages.Add(_tabChuongTrinh);
+            _tabMain.TabPages.Add(_tabLichSu);
+            _tabMain.SelectedIndexChanged += (s, e) =>
+            {
+                bool lichSu = _tabMain.SelectedTab == _tabLichSu;
+                _lblSub.Text = lichSu ? SubLichSu : SubChuongTrinh;
+                if (lichSu && !_lichSuLoaded) LoadLichSuAsync();
+            };
+
+            var btnLichSuCT = KhuyenMaiUi.CreateToolButton("Lịch sử sử dụng", ButtonSkin.Kind.Soft);
+            btnLichSuCT.Click += (s, e) => OpenLichSuForSelected();
 
             var btnOpenVoucher = KhuyenMaiUi.CreateToolButton("Xem Voucher", ButtonSkin.Kind.Soft);
             btnOpenVoucher.Click += (s, e) => OpenSelectedChuongTrinhVouchers();
@@ -145,7 +209,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             _txtSearchCT.TextChanged += (s, e) => RenderChuongTrinhGrid();
             _cboStatusCT.SelectedIndexChanged += (s, e) => RenderChuongTrinhGrid();
 
-            var toolbar = KhuyenMaiUi.CreateToolbar(btnOpenVoucher, btnEdit, btnDelete, _txtSearchCT, _cboStatusCT, "Tìm mã hoặc tên chương trình...");
+            var toolbar = KhuyenMaiUi.CreateToolbar(btnOpenVoucher, btnEdit, btnDelete, _txtSearchCT, _cboStatusCT, "Tìm mã hoặc tên chương trình...", btnLichSuCT);
 
             var footer = new Panel { Dock = DockStyle.Bottom, Height = 34, BackColor = Color.White };
             footer.Paint += (s, e) =>
@@ -214,11 +278,14 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             };
             PageKit.FitColumns(_dgvChuongTrinh);
 
-            card.Controls.Add(_dgvChuongTrinh);
-            card.Controls.Add(footer);
-            card.Controls.Add(toolbar);
+            _tabChuongTrinh.Controls.Add(_dgvChuongTrinh);
+            _tabChuongTrinh.Controls.Add(footer);
+            _tabChuongTrinh.Controls.Add(toolbar);
             _dgvChuongTrinh.BringToFront();
 
+            InitTabLichSu(_tabLichSu);
+
+            card.Controls.Add(_tabMain);
             Controls.Add(card);
             Controls.Add(kpis);
             Controls.Add(header);
@@ -238,6 +305,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
                 if (IsDisposed || Disposing) return;
 
                 RenderChuongTrinhGrid(selectMaCT);
+                PopulateLsChuongTrinh();
 
                 _lblStatTongCT.Text = _chuongTrinhList.Count.ToString("N0");
                 _lblStatDangApDung.Text = _chuongTrinhList.Count(x => x.TrangThai == "Đang áp dụng").ToString("N0");
@@ -312,6 +380,414 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
 
             string maCT = row.Cells["MaChuongTrinh"].Value?.ToString();
             return _chuongTrinhList.FirstOrDefault(x => x.MaChuongTrinh == maCT);
+        }
+
+        // ================= TAB: LỊCH SỬ SỬ DỤNG KHUYẾN MÃI =================
+        private bool _suppressLsEvents;
+        private bool _lichSuReloadPending;
+
+        private void InitTabLichSu(TabPage tab)
+        {
+            // ── Bộ lọc: cùng kiểu hàng lọc chuẩn của các trang danh sách (PageKit.BuildFilterRow) ──
+            // Chương trình / Phạm vi / Thời gian do server lọc (đổi là tải lại); ô tìm chỉ lọc dữ liệu đã tải.
+            _cboLsChuongTrinh = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            _cboLsChuongTrinh.Items.Add(new CtFilterItem());
+            _cboLsChuongTrinh.SelectedIndex = 0;
+
+            _cboLsPhamVi = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            _cboLsPhamVi.Items.AddRange(new object[]
+            {
+                new PhamViItem { Ma = null, Ten = "Tất cả phạm vi" },
+                new PhamViItem { Ma = "TOAN_DON", Ten = "Toàn đơn" },
+                new PhamViItem { Ma = "THEO_LOAI", Ten = "Theo loại món" },
+                new PhamViItem { Ma = "THEO_MON", Ten = "Theo món ăn" }
+            });
+            _cboLsPhamVi.SelectedIndex = 0;
+
+            _cboLsThoiGian = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            _cboLsThoiGian.Items.AddRange(new object[]
+            {
+                "Tất cả thời gian",
+                "Hôm nay",
+                "Hôm qua",
+                "7 ngày qua",
+                "30 ngày qua",
+                "Tháng này",
+                "Năm nay"
+            });
+            _cboLsThoiGian.SelectedIndex = ThoiGianMacDinh;
+
+            // Trạng thái do server tính & lọc; App chỉ gửi giá trị được chọn (mục 0 = tất cả).
+            _cboLsTtChuongTrinh = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            _cboLsTtChuongTrinh.Items.AddRange(new object[] { "Tất cả trạng thái", "Đang áp dụng", "Chưa diễn ra", "Đã kết thúc" });
+            _cboLsTtChuongTrinh.SelectedIndex = 0;
+
+            _cboLsTtMa = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            _cboLsTtMa.Items.AddRange(new object[] { "Tất cả trạng thái", "Đang áp dụng", "Chưa diễn ra", "Đã kết thúc" });
+            _cboLsTtMa.SelectedIndex = 0;
+
+            EventHandler reload = (s, e) => { if (!_suppressLsEvents && _lichSuLoaded) LoadLichSuAsync(); };
+            _cboLsChuongTrinh.SelectedIndexChanged += reload;
+            _cboLsPhamVi.SelectedIndexChanged += reload;
+            _cboLsThoiGian.SelectedIndexChanged += reload;
+            _cboLsTtChuongTrinh.SelectedIndexChanged += reload;
+            _cboLsTtMa.SelectedIndexChanged += reload;
+
+            _lsScopes = new SearchScopes<LuotDungKhuyenMaiDto>("LichSuKhuyenMai")
+                .AddAll("Tìm mã HĐ, chương trình, mã KM, khách, món...",
+                    x => new[] { TenPhamVi(x.PhamViApDung), ThemeManager.CleanStatus(x.TrangThaiDon), x.TrangThaiMa })
+                .Add("Mã hóa đơn", "Mã HĐ", "Tìm theo mã hóa đơn...", x => new[] { x.MaHoaDon })
+                .Add("Chương trình (tên, mã)", "CT", "Tìm tên hoặc mã chương trình...", x => new[] { x.TenChuongTrinh, x.MaChuongTrinh })
+                .Add("Mã khuyến mãi", "Mã KM", "Tìm theo mã khuyến mãi / voucher...", x => new[] { x.MaVoucher, x.MaKmvoucher })
+                .Add("Khách hàng (tên, mã)", "Khách", "Tìm tên hoặc mã khách...", x => new[] { x.TenKhachHang, x.MaKhachHang })
+                .Add("Món", "Món", "Tìm theo món...", x => new[] { x.TenMon })
+                .Add("Nhân viên", "NV", "Tìm theo nhân viên...", x => new[] { x.TenNhanVien });
+            _lsScopes.Changed += (s, e) => RenderLichSuGrid();
+
+            _txtLsSearch = new TextBox();
+            _txtLsSearch.TextChanged += (s, e) => RenderLichSuGrid();
+
+            _lblLsCount = new Label { Text = "Hiển thị 0 lượt dùng" };
+
+            var filterRow = PageKit.BuildFilterRow(new ListPageSpec
+            {
+                Search = _txtLsSearch,
+                SearchScopes = _lsScopes,
+                Filters = new[]
+                {
+                    new FilterSpec(_cboLsChuongTrinh, new Label { Text = "Chương trình" }),
+                    new FilterSpec(_cboLsPhamVi, new Label { Text = "Phạm vi" }),
+                    new FilterSpec(_cboLsThoiGian, new Label { Text = "Thời gian" }),
+                    new FilterSpec(_cboLsTtChuongTrinh, new Label { Text = "TT chương trình" }),
+                    new FilterSpec(_cboLsTtMa, new Label { Text = "TT mã" })
+                },
+                CountLabel = _lblLsCount
+            });
+
+            // ── Footer: tóm tắt (trái) + gợi ý (phải) ──
+            var footer = new Panel { Dock = DockStyle.Bottom, Height = 34, BackColor = Color.White };
+            footer.Paint += (s, e) =>
+            {
+                using (var pen = new Pen(ThemeManager.Line))
+                    e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0);
+            };
+            _lblLsTomTat = new Label
+            {
+                Text = "Chưa tải dữ liệu.",
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                AutoEllipsis = true,
+                UseMnemonic = false,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold),
+                ForeColor = ThemeManager.Ink,
+                Padding = new Padding(2, 4, 0, 0)
+            };
+            var lblHint = new Label
+            {
+                Text = "Đơn đã hủy tô xám, không tính vào tổng · Nhấp đúp để xem hóa đơn",
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                TextAlign = ContentAlignment.MiddleRight,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Italic),
+                ForeColor = ThemeManager.Muted,
+                Padding = new Padding(8, 10, 2, 0)
+            };
+            footer.Controls.Add(_lblLsTomTat);
+            footer.Controls.Add(lblHint);
+
+            // ── Lưới ──
+            _dgvLichSu = KhuyenMaiUi.CreateStyledGrid();
+            _dgvLichSu.Columns.Add("MaHoaDon", "Mã HĐ");
+            _dgvLichSu.Columns.Add("ThoiGian", "Thời gian");
+            _dgvLichSu.Columns.Add("KhachHang", "Khách hàng");
+            _dgvLichSu.Columns.Add("NhanVien", "Nhân viên");
+            _dgvLichSu.Columns.Add("ChuongTrinh", "Chương trình");
+            _dgvLichSu.Columns.Add("Voucher", "Mã KM");
+            _dgvLichSu.Columns.Add("TrangThaiMa", "TT mã");
+            _dgvLichSu.Columns.Add("PhamVi", "Phạm vi");
+            _dgvLichSu.Columns.Add("Mon", "Món (SL)");
+            _dgvLichSu.Columns.Add("TienGiam", "Tiền giảm");
+            _dgvLichSu.Columns.Add("TongThanhToan", "Tổng thanh toán");
+            _dgvLichSu.Columns.Add("TrangThaiDon", "Trạng thái đơn");
+
+            _dgvLichSu.Columns["MaHoaDon"].Width = 110;
+            _dgvLichSu.Columns["ThoiGian"].Width = 130;
+            _dgvLichSu.Columns["KhachHang"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            _dgvLichSu.Columns["KhachHang"].FillWeight = 140;
+            _dgvLichSu.Columns["KhachHang"].MinimumWidth = 130;
+            _dgvLichSu.Columns["NhanVien"].Width = 130;
+            _dgvLichSu.Columns["ChuongTrinh"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            _dgvLichSu.Columns["ChuongTrinh"].FillWeight = 160;
+            _dgvLichSu.Columns["ChuongTrinh"].MinimumWidth = 150;
+            _dgvLichSu.Columns["Voucher"].Width = 140;
+            _dgvLichSu.Columns["TrangThaiMa"].Width = 115;
+            _dgvLichSu.Columns["PhamVi"].Width = 100;
+            _dgvLichSu.Columns["Mon"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
+            _dgvLichSu.Columns["Mon"].FillWeight = 140;
+            _dgvLichSu.Columns["Mon"].MinimumWidth = 120;
+            _dgvLichSu.Columns["TienGiam"].Width = 110;
+            _dgvLichSu.Columns["TongThanhToan"].Width = 125;
+            _dgvLichSu.Columns["TrangThaiDon"].Width = 125;
+            _dgvLichSu.Columns["TienGiam"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            _dgvLichSu.Columns["TongThanhToan"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+
+            _dgvLichSu.CellFormatting += FormatLichSuCell;
+            _dgvLichSu.CellDoubleClick += (s, e) =>
+            {
+                if (e.RowIndex >= 0) OpenHoaDonFromLichSu();
+            };
+            _dgvLichSu.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.Handled = true;
+                    OpenHoaDonFromLichSu();
+                }
+            };
+            PageKit.FitColumns(_dgvLichSu);
+
+            tab.Controls.Add(_dgvLichSu);
+            tab.Controls.Add(footer);
+            tab.Controls.Add(filterRow);
+            _dgvLichSu.BringToFront();
+        }
+
+        /// <summary>Đổ lại danh sách chương trình vào bộ lọc của tab Lịch sử, giữ nguyên lựa chọn hiện tại.</summary>
+        private void PopulateLsChuongTrinh(string selectMa = null)
+        {
+            if (_cboLsChuongTrinh == null) return;
+            if (selectMa == null) selectMa = (_cboLsChuongTrinh.SelectedItem as CtFilterItem)?.Ma;
+
+            _suppressLsEvents = true;
+            try
+            {
+                _cboLsChuongTrinh.BeginUpdate();
+                _cboLsChuongTrinh.Items.Clear();
+                _cboLsChuongTrinh.Items.Add(new CtFilterItem());
+                int selIdx = 0;
+                foreach (var ct in _chuongTrinhList.OrderByDescending(x => x.NgayBatDau).ThenBy(x => x.MaChuongTrinh))
+                {
+                    int idx = _cboLsChuongTrinh.Items.Add(new CtFilterItem { Ma = ct.MaChuongTrinh, Ten = ct.TenChuongTrinh });
+                    if (selectMa != null && string.Equals(ct.MaChuongTrinh, selectMa, StringComparison.OrdinalIgnoreCase)) selIdx = idx;
+                }
+                _cboLsChuongTrinh.SelectedIndex = selIdx;
+            }
+            finally
+            {
+                _cboLsChuongTrinh.EndUpdate();
+                _suppressLsEvents = false;
+            }
+        }
+
+        private async void LoadLichSuAsync()
+        {
+            if (_dgvLichSu == null) return;
+            if (_lichSuLoading)
+            {
+                // Đang tải: ghi nhận để tải lại theo bộ lọc mới khi xong.
+                _lichSuReloadPending = true;
+                return;
+            }
+
+            DateTime? tu, den;
+            KhoangThoiGian(_cboLsThoiGian.SelectedIndex, out tu, out den);
+
+            string maCT = (_cboLsChuongTrinh.SelectedItem as CtFilterItem)?.Ma;
+            string phamVi = (_cboLsPhamVi.SelectedItem as PhamViItem)?.Ma;
+            string ttChuongTrinh = _cboLsTtChuongTrinh.SelectedIndex > 0 ? _cboLsTtChuongTrinh.SelectedItem as string : null;
+            string ttMa = _cboLsTtMa.SelectedIndex > 0 ? _cboLsTtMa.SelectedItem as string : null;
+
+            try
+            {
+                _lichSuLoading = true;
+                Cursor = Cursors.WaitCursor;
+                _lblLsTomTat.Text = "Đang tải lịch sử sử dụng...";
+
+                var (data, error) = await _service.GetLichSuSuDungAsync(maCT, phamVi, tu, den, ttChuongTrinh, ttMa);
+                if (IsDisposed || Disposing) return;
+
+                if (data == null)
+                {
+                    _lblLsTomTat.Text = "Không tải được dữ liệu.";
+                    MessageBox.Show(this, "Lỗi khi tải lịch sử sử dụng khuyến mãi: " + error, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                _lichSu = data;
+                _lichSuLoaded = true;
+                RenderLichSuGrid();
+            }
+            finally
+            {
+                _lichSuLoading = false;
+                if (!IsDisposed && !Disposing)
+                {
+                    Cursor = Cursors.Default;
+                    if (_lichSuReloadPending)
+                    {
+                        _lichSuReloadPending = false;
+                        LoadLichSuAsync();
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Đổi lựa chọn "Thời gian" trên giao diện thành khoảng ngày gửi lên API (chỉ là tham số lọc; server lọc dữ liệu).
+        /// Thứ tự mục giống trang Hóa đơn: Tất cả / Hôm nay / Hôm qua / 7 ngày qua / 30 ngày qua / Tháng này / Năm nay.
+        /// </summary>
+        private static void KhoangThoiGian(int idx, out DateTime? tu, out DateTime? den)
+        {
+            DateTime today = DateTime.Today;
+            tu = null;
+            den = null;
+            switch (idx)
+            {
+                case 1: tu = today; den = today; break;
+                case 2: tu = today.AddDays(-1); den = today.AddDays(-1); break;
+                case 3: tu = today.AddDays(-6); den = today; break;
+                case 4: tu = today.AddDays(-29); den = today; break;
+                case 5: tu = new DateTime(today.Year, today.Month, 1); den = today; break;
+                case 6: tu = new DateTime(today.Year, 1, 1); den = today; break;
+            }
+        }
+
+        private static string TenPhamVi(string ma)
+        {
+            switch (ma)
+            {
+                case "TOAN_DON": return "Toàn đơn";
+                case "THEO_LOAI": return "Theo loại";
+                case "THEO_MON": return "Theo món";
+                default: return ma ?? "";
+            }
+        }
+
+        private static string HienThiVoucher(LuotDungKhuyenMaiDto x)
+        {
+            return string.IsNullOrEmpty(x.MaVoucher) ? x.MaKmvoucher + " (tự áp dụng)" : x.MaVoucher;
+        }
+
+        private void RenderLichSuGrid()
+        {
+            if (_dgvLichSu == null || _lichSu == null) return;
+            string keyword = _txtLsSearch?.Text?.Trim() ?? "";
+            var all = _lichSu.DanhSach ?? new List<LuotDungKhuyenMaiDto>();
+
+            var filtered = all.Where(x => _lsScopes.Matches(keyword, x)).ToList();
+
+            _dgvLichSu.SuspendLayout();
+            _dgvLichSu.Rows.Clear();
+            foreach (var x in filtered)
+            {
+                string mon = string.IsNullOrEmpty(x.TenMon) ? "—" : (x.SoLuong.HasValue ? $"{x.TenMon} (x{x.SoLuong})" : x.TenMon);
+                int idx = _dgvLichSu.Rows.Add(
+                    x.MaHoaDon,
+                    x.ThoiGian.HasValue ? x.ThoiGian.Value.ToString("dd/MM/yyyy HH:mm") : "-",
+                    string.IsNullOrEmpty(x.TenKhachHang) ? "Khách vãng lai" : x.TenKhachHang,
+                    string.IsNullOrEmpty(x.TenNhanVien) ? "—" : x.TenNhanVien,
+                    string.IsNullOrEmpty(x.MaChuongTrinh) ? "-" : $"[{x.MaChuongTrinh}] {x.TenChuongTrinh}",
+                    HienThiVoucher(x),
+                    x.TrangThaiMa ?? "-",
+                    TenPhamVi(x.PhamViApDung),
+                    mon,
+                    x.TienGiam.ToString("N0") + " đ",
+                    x.TongThanhToan.HasValue ? x.TongThanhToan.Value.ToString("N0") + " đ" : "-",
+                    ThemeManager.CleanStatus(x.TrangThaiDon)
+                );
+                _dgvLichSu.Rows[idx].Tag = x;
+            }
+            _dgvLichSu.ResumeLayout();
+
+            // Tóm tắt theo đúng các dòng đang hiển thị; dòng nào được tính do server đánh dấu (TinhVaoTong).
+            var hopLe = filtered.Where(x => x.TinhVaoTong).ToList();
+            int soHoaDon = hopLe.Select(x => x.MaHoaDon).Distinct().Count();
+            int soKhach = hopLe.Where(x => !string.IsNullOrEmpty(x.MaKhachHang)).Select(x => x.MaKhachHang).Distinct().Count();
+            double tongGiam = hopLe.Sum(x => x.TienGiam);
+            int soKhongTinh = filtered.Count - hopLe.Count;
+
+            _lblLsTomTat.Text = $"{hopLe.Count:N0} lượt dùng  •  {soHoaDon:N0} hóa đơn  •  {soKhach:N0} khách hàng  •  Tổng đã giảm: {tongGiam:N0} đ"
+                + (soKhongTinh > 0 ? $"   ({soKhongTinh:N0} lượt không tính vào tổng – đơn đã hủy)" : "");
+
+            _lblLsCount.Text = filtered.Count == all.Count
+                ? $"Hiển thị {filtered.Count:N0} lượt dùng"
+                : $"Hiển thị {filtered.Count:N0} / {all.Count:N0} lượt dùng";
+        }
+
+        private void FormatLichSuCell(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex < 0 || e.RowIndex >= _dgvLichSu.Rows.Count) return;
+            var x = _dgvLichSu.Rows[e.RowIndex].Tag as LuotDungKhuyenMaiDto;
+            if (x == null) return;
+
+            string col = _dgvLichSu.Columns[e.ColumnIndex].Name;
+            if (!x.TinhVaoTong)
+            {
+                e.CellStyle.ForeColor = Color.FromArgb(148, 163, 184);
+                e.CellStyle.BackColor = Color.FromArgb(248, 250, 252);
+                e.CellStyle.SelectionForeColor = Color.FromArgb(148, 163, 184);
+                if (col == "TrangThaiDon" || col == "TienGiam")
+                    e.CellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Italic | FontStyle.Strikeout);
+            }
+            else if (col == "TienGiam")
+            {
+                e.CellStyle.ForeColor = ThemeManager.Green;
+                e.CellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            }
+            else if (col == "TrangThaiMa")
+            {
+                // Cùng màu cột trạng thái ở danh sách chương trình / voucher (KhuyenMaiUi.FormatGridCell)
+                if (x.TrangThaiMa == "Đang áp dụng")
+                {
+                    e.CellStyle.ForeColor = ThemeManager.Green;
+                    e.CellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+                }
+                else if (x.TrangThaiMa == "Chưa diễn ra")
+                {
+                    e.CellStyle.ForeColor = ThemeManager.Amber;
+                }
+                else if (x.TrangThaiMa == "Đã kết thúc")
+                {
+                    e.CellStyle.ForeColor = Color.FromArgb(100, 116, 139);
+                    e.CellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Italic);
+                }
+            }
+        }
+
+        private void OpenHoaDonFromLichSu()
+        {
+            if (_dgvLichSu.SelectedRows.Count == 0) return;
+            var x = _dgvLichSu.SelectedRows[0].Tag as LuotDungKhuyenMaiDto;
+            if (x == null || string.IsNullOrEmpty(x.MaHoaDon)) return;
+
+            using (var dialog = new RestaurantCRM.AdminApp.Forms.HoaDon.HoaDonDialog(x.MaHoaDon))
+            {
+                dialog.ShowDialog(this);
+            }
+        }
+
+        /// <summary>Từ tab Chương trình: chuyển sang tab Lịch sử, lọc sẵn chương trình đang chọn.</summary>
+        private void OpenLichSuForSelected()
+        {
+            var item = GetSelectedChuongTrinh();
+            if (item == null)
+            {
+                MessageBox.Show(this, "Vui lòng chọn một chương trình khuyến mãi để xem lịch sử sử dụng.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            PopulateLsChuongTrinh(item.MaChuongTrinh);
+            // Xem lịch sử của 1 chương trình: bỏ giới hạn thời gian để thấy toàn bộ lượt dùng (tải 1 lần ở dưới).
+            _suppressLsEvents = true;
+            try { _cboLsThoiGian.SelectedIndex = ThoiGianTatCa; }
+            finally { _suppressLsEvents = false; }
+
+            if (_tabMain.SelectedTab == _tabLichSu) LoadLichSuAsync();
+            else
+            {
+                _tabMain.SelectedTab = _tabLichSu; // SelectedIndexChanged sẽ tải nếu chưa tải lần nào
+                if (_lichSuLoaded) LoadLichSuAsync();
+            }
         }
 
         // ================= ACTIONS =================
@@ -395,7 +871,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
         public static Panel CreateToolbar(
             Button btnPrimaryAction, Button btnEdit, Button btnDelete,
             TextBox txtSearch, ComboBox cboStatus,
-            string searchPlaceholder)
+            string searchPlaceholder, Button btnExtra = null)
         {
             var toolbar = new Panel { Dock = DockStyle.Top, Height = 56, BackColor = Color.White };
             toolbar.Paint += (s, e) =>
@@ -417,6 +893,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             if (btnPrimaryAction != null) leftFlow.Controls.Add(btnPrimaryAction);
             if (btnEdit != null) leftFlow.Controls.Add(btnEdit);
             if (btnDelete != null) leftFlow.Controls.Add(btnDelete);
+            if (btnExtra != null) leftFlow.Controls.Add(btnExtra);
 
             var rightFlow = new FlowLayoutPanel
             {

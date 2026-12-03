@@ -2,6 +2,7 @@ using Microsoft.Extensions.Logging;
 using RestaurantCRM.BusinessLogic.Abstractions;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 using RestaurantCRM.BusinessLogic.DTOs;
+using RestaurantCRM.BusinessLogic.Helpers;
 using RestaurantCRM.BusinessLogic.Models;
 
 namespace RestaurantCRM.BusinessLogic.Services
@@ -194,18 +195,27 @@ namespace RestaurantCRM.BusinessLogic.Services
         }
 
         /// <summary>
-        /// Hoàn kho khi hủy hóa đơn: cộng lại ĐÚNG số đã XUAT_BAN của hóa đơn (theo sổ kho, không theo định lượng hiện tại),
-        /// trừ phần đã hoàn trước đó, nên gọi nhiều lần cũng không hoàn trùng. Giá vốn bình quân giữ nguyên.
-        /// Nên gọi KhoaHoaDonAsync trước trong cùng transaction. Trả về số nguyên liệu đã hoàn.
+        /// Hoàn kho khi hủy hóa đơn: cộng lại ĐÚNG số lượng và đơn giá đã XUAT_BAN của hóa đơn (theo sổ kho, không theo định lượng hiện tại),
+        /// trừ phần đã hoàn trước đó, nên gọi nhiều lần cũng không hoàn trùng. Tính lại giá vốn bình quân gia quyền (không đổi giá nhập gần nhất)
+        /// để bảo toàn tổng giá trị tồn kho. Nên gọi KhoaHoaDonAsync trước trong cùng transaction. Trả về số nguyên liệu đã hoàn.
         /// </summary>
         public async Task<int> HoanTheoHoaDonAsync(string maHoaDon, string? maNhanVien, string? ghiChu = null)
         {
             var soKho = await _kho.LaySoKhoXuatHoanAsync(maHoaDon);
 
             // Xuất là số âm, hoàn là số dương: tổng còn âm = phần chưa hoàn.
+            // Đơn giá hoàn = bình quân gia quyền đơn giá các dòng XUAT_BAN của hóa đơn đó (fallback giá vốn hiện tại nếu thiếu).
             var conPhaiHoan = soKho
                 .GroupBy(l => l.MaNguyenLieu)
-                .Select(g => new { MaNl = g.Key, SoLuong = -g.Sum(x => x.SoLuong) })
+                .Select(g =>
+                {
+                    var dongXuat = g.Where(x => x.Loai == LoaiBienDongKho.XuatBan && x.DonGia.HasValue && x.SoLuong < 0).ToList();
+                    decimal tongSlXuat = dongXuat.Sum(x => -x.SoLuong);
+                    double? giaXuat = tongSlXuat > 0
+                        ? dongXuat.Sum(x => (double)(-x.SoLuong) * x.DonGia!.Value) / (double)tongSlXuat
+                        : null;
+                    return new { MaNl = g.Key, SoLuong = -g.Sum(x => x.SoLuong), GiaXuat = giaXuat };
+                })
                 .Where(x => x.SoLuong > 0)
                 .OrderBy(x => x.MaNl, StringComparer.Ordinal)
                 .ToList();
@@ -215,15 +225,25 @@ namespace RestaurantCRM.BusinessLogic.Services
             {
                 var nl = await KhoaVaDocAsync(item.MaNl);
                 if (nl == null) continue;
-                await GhiAsync(nl, item.SoLuong, LoaiBienDongKho.HoanHuy, nl.GiaVon, maHoaDon, maNhanVien,
-                    ghiChu ?? $"Hoàn kho do hủy hóa đơn {maHoaDon}");
+
+                double giaHoan = item.GiaXuat.HasValue ? Math.Round(Math.Max(0, item.GiaXuat.Value), 2) : nl.GiaVon;
+                decimal tonMoi = nl.Ton + item.SoLuong;
+                double giaVonMoi = nl.Ton <= 0
+                    ? giaHoan
+                    : ((double)nl.Ton * nl.GiaVon + (double)item.SoLuong * giaHoan) / (double)tonMoi;
+                giaVonMoi = Math.Round(Math.Max(0, giaVonMoi), 2);
+
+                await GhiAsync(nl, item.SoLuong, LoaiBienDongKho.HoanHuy, giaHoan, maHoaDon, maNhanVien,
+                    ghiChu ?? $"Hoàn kho do hủy hóa đơn {maHoaDon}",
+                    giaVonMoi: giaVonMoi);
                 dem++;
             }
             return dem;
         }
 
         /// <summary>
-        /// Nhập kho theo phiếu nhập (NHAP): con đường DUY NHẤT để hàng vào kho. Số lượng phải là số nguyên.
+        /// Nhập kho theo phiếu nhập (NHAP): con đường DUY NHẤT để hàng vào kho.
+        /// Đơn vị đo lường (kg, lít, g, ml...) được nhập số lẻ tối đa 2 chữ số thập phân; đơn vị đếm bắt buộc số nguyên.
         /// Cập nhật giá vốn bình quân gia quyền: giá mới = (tồn x giá cũ + SL x giá nhập) / (tồn + SL);
         /// tồn &lt;= 0 thì lấy giá nhập. Đồng thời cập nhật giá nhập gần nhất. Trả về lỗi hoặc null.
         /// </summary>
@@ -232,11 +252,13 @@ namespace RestaurantCRM.BusinessLogic.Services
             string maPhieuNhap, string? maNhanVien, string? ghiChu)
         {
             if (soLuong <= 0) return "Số lượng nhập phải lớn hơn 0.";
-            if (decimal.Truncate(soLuong) != soLuong) return "Số lượng nhập phải là số nguyên.";
+            if (decimal.Round(soLuong, 2) != soLuong) return "Số lượng nhập tối đa 2 chữ số thập phân.";
             if (donGia < 0) return "Đơn giá nhập không được âm.";
 
             var nl = await KhoaVaDocAsync(maNl);
             if (nl == null) return $"Không tìm thấy nguyên liệu '{maNl}'.";
+            if (!DonViTinhHelper.ChoPhepSoLe(nl.DonVi) && decimal.Truncate(soLuong) != soLuong)
+                return $"Nguyên liệu '{nl.Ten}' (đơn vị '{nl.DonVi}') chỉ cho phép nhập số nguyên.";
 
             decimal tonMoi = nl.Ton + soLuong;
             double giaVonMoi = nl.Ton <= 0

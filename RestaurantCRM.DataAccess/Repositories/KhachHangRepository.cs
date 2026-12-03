@@ -183,6 +183,11 @@ public sealed class KhachHangRepository(RestaurantCrmContext db) : RepositoryBas
             (k.Email == request.EmailOrPhone || k.SoDienThoai == request.EmailOrPhone));
     }
 
+    public Task<KhachHang?> LayTheoSoDienThoaiAsync(string sdt)
+    {
+        return Db.Set<KhachHang>().AsNoTracking().FirstOrDefaultAsync(k => k.SoDienThoai == sdt);
+    }
+
     public async Task<(bool TonTai, string? TrangThai)> LayTrangThaiAsync(string? maKhachHang)
     {
         var kh = await Db.Set<KhachHang>()

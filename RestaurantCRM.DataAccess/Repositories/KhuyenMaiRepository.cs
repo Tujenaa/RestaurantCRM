@@ -511,6 +511,128 @@ public sealed class KhuyenMaiRepository(RestaurantCrmContext db) : RepositoryBas
             .ToListAsync();
     }
 
+    // ── Lịch sử sử dụng ──
+    public async Task<List<LuotDungThoDuLieu>> LichSuSuDungAsync(LichSuKhuyenMaiQuery q)
+    {
+        // Bộ lọc đã được service chuẩn hóa (trim, chữ hoa, null nếu rỗng).
+        // Chỉ đọc dữ liệu thô; trạng thái chương trình / mã do service tính.
+        string? maCt = q.MaChuongTrinh;
+        string? phamVi = q.PhamVi;
+        DateTime? tu = q.TuNgay?.Date;
+        DateTime? denTruoc = q.DenNgay?.Date.AddDays(1); // hết ngày DenNgay
+
+        var ketQua = new List<LuotDungThoDuLieu>();
+
+        // 1. Voucher toàn đơn: mỗi hóa đơn là 1 lượt.
+        if (phamVi == null || phamVi == "TOAN_DON")
+        {
+            var don = Db.Set<HoaDon>().AsNoTracking().Where(h => h.MaKMDonHang != null);
+            if (maCt != null) don = don.Where(h => h.MaKMDonHangNavigation!.MaChuongTrinh == maCt);
+            if (tu != null) don = don.Where(h => h.NgayDat >= tu);
+            if (denTruoc != null) don = don.Where(h => h.NgayDat < denTruoc);
+
+            ketQua.AddRange(await don.Select(h => new LuotDungThoDuLieu
+            {
+                MaHoaDon = h.MaHoaDon,
+                ThoiGian = h.NgayDat,
+                MaKhachHang = h.MaKhachHang,
+                TenKhachHang = h.TenKhachHang ?? (h.MaKhachHangNavigation != null ? h.MaKhachHangNavigation.HoTen : null),
+                TenNhanVien = h.MaNhanVienNavigation != null ? h.MaNhanVienNavigation.HoTen : null,
+                TrangThaiDon = h.TrangThai,
+                MaChuongTrinh = h.MaKMDonHangNavigation!.MaChuongTrinh,
+                TenChuongTrinh = h.MaKMDonHangNavigation.MaChuongTrinhNavigation != null ? h.MaKMDonHangNavigation.MaChuongTrinhNavigation.TenChuongTrinh : null,
+                MaKmvoucher = h.MaKMDonHang!,
+                MaVoucher = h.MaKMDonHangNavigation.MaVoucher,
+                PhamViApDung = "TOAN_DON",
+                TienGiam = h.TienGiamVoucher ?? 0,
+                TongThanhToan = h.TongThanhToan,
+                NgayBatDau = h.MaKMDonHangNavigation.MaChuongTrinhNavigation != null ? h.MaKMDonHangNavigation.MaChuongTrinhNavigation.NgayBatDau : null,
+                NgayKetThuc = h.MaKMDonHangNavigation.MaChuongTrinhNavigation != null ? h.MaKMDonHangNavigation.MaChuongTrinhNavigation.NgayKetThuc : null,
+                // Cùng cách đếm với VoucherDonQuanTriAsync
+                SoLuongDaDung = h.MaKMDonHangNavigation.HoaDon.Count(x => x.TrangThai != "Cancelled"),
+                SoLuongToiDa = h.MaKMDonHangNavigation.SoLuongToiDa,
+                IsDeleted = h.MaKMDonHangNavigation.MaVoucher != null && h.MaKMDonHangNavigation.MaVoucher.StartsWith("[DA_HUY]_")
+            }).ToListAsync());
+        }
+
+        // 2. KM theo loại món: mỗi dòng chi tiết là 1 lượt.
+        if (phamVi == null || phamVi == "THEO_LOAI")
+        {
+            var loai = Db.Set<ChiTietHoaDon>().AsNoTracking().Where(c => c.MaKmLoai != null && c.MaHoaDon != null);
+            if (maCt != null) loai = loai.Where(c => c.MaKmLoaiNavigation!.MaChuongTrinh == maCt);
+            if (tu != null) loai = loai.Where(c => c.MaHoaDonNavigation!.NgayDat >= tu);
+            if (denTruoc != null) loai = loai.Where(c => c.MaHoaDonNavigation!.NgayDat < denTruoc);
+
+            ketQua.AddRange(await loai.Select(c => new LuotDungThoDuLieu
+            {
+                MaHoaDon = c.MaHoaDon!,
+                ThoiGian = c.MaHoaDonNavigation!.NgayDat,
+                MaKhachHang = c.MaHoaDonNavigation.MaKhachHang,
+                TenKhachHang = c.MaHoaDonNavigation.TenKhachHang ?? (c.MaHoaDonNavigation.MaKhachHangNavigation != null ? c.MaHoaDonNavigation.MaKhachHangNavigation.HoTen : null),
+                TenNhanVien = c.MaHoaDonNavigation.MaNhanVienNavigation != null ? c.MaHoaDonNavigation.MaNhanVienNavigation.HoTen : null,
+                TrangThaiDon = c.MaHoaDonNavigation.TrangThai,
+                MaChuongTrinh = c.MaKmLoaiNavigation!.MaChuongTrinh,
+                TenChuongTrinh = c.MaKmLoaiNavigation.MaChuongTrinhNavigation != null ? c.MaKmLoaiNavigation.MaChuongTrinhNavigation.TenChuongTrinh : null,
+                MaKmvoucher = c.MaKmLoai!,
+                MaVoucher = c.MaKmLoaiNavigation.MaVoucher,
+                PhamViApDung = "THEO_LOAI",
+                TenMon = c.TenMon,
+                SoLuong = c.SoLuong,
+                TienGiam = c.TienGiamMon ?? 0,
+                TongThanhToan = c.MaHoaDonNavigation.TongThanhToan,
+                NgayBatDau = c.MaKmLoaiNavigation.MaChuongTrinhNavigation != null ? c.MaKmLoaiNavigation.MaChuongTrinhNavigation.NgayBatDau : null,
+                NgayKetThuc = c.MaKmLoaiNavigation.MaChuongTrinhNavigation != null ? c.MaKmLoaiNavigation.MaChuongTrinhNavigation.NgayKetThuc : null,
+                // Cùng cách đếm với VoucherLoaiQuanTriAsync
+                SoLuongDaDung = c.MaKmLoaiNavigation.ChiTietHoaDon
+                    .Where(x => x.MaHoaDonNavigation != null && x.MaHoaDonNavigation.TrangThai != "Cancelled")
+                    .Sum(x => x.SoLuong ?? 0),
+                SoLuongToiDa = c.MaKmLoaiNavigation.SoLuongToiDa,
+                IsDeleted = c.MaKmLoaiNavigation.MaVoucher != null && c.MaKmLoaiNavigation.MaVoucher.StartsWith("[DA_HUY]_")
+            }).ToListAsync());
+        }
+
+        // 3. KM theo món: mỗi dòng chi tiết là 1 lượt.
+        if (phamVi == null || phamVi == "THEO_MON")
+        {
+            var mon = Db.Set<ChiTietHoaDon>().AsNoTracking().Where(c => c.MaKmsp != null && c.MaHoaDon != null);
+            if (maCt != null) mon = mon.Where(c => c.MaKmspNavigation!.MaChuongTrinh == maCt);
+            if (tu != null) mon = mon.Where(c => c.MaHoaDonNavigation!.NgayDat >= tu);
+            if (denTruoc != null) mon = mon.Where(c => c.MaHoaDonNavigation!.NgayDat < denTruoc);
+
+            ketQua.AddRange(await mon.Select(c => new LuotDungThoDuLieu
+            {
+                MaHoaDon = c.MaHoaDon!,
+                ThoiGian = c.MaHoaDonNavigation!.NgayDat,
+                MaKhachHang = c.MaHoaDonNavigation.MaKhachHang,
+                TenKhachHang = c.MaHoaDonNavigation.TenKhachHang ?? (c.MaHoaDonNavigation.MaKhachHangNavigation != null ? c.MaHoaDonNavigation.MaKhachHangNavigation.HoTen : null),
+                TenNhanVien = c.MaHoaDonNavigation.MaNhanVienNavigation != null ? c.MaHoaDonNavigation.MaNhanVienNavigation.HoTen : null,
+                TrangThaiDon = c.MaHoaDonNavigation.TrangThai,
+                MaChuongTrinh = c.MaKmspNavigation!.MaChuongTrinh,
+                TenChuongTrinh = c.MaKmspNavigation.MaChuongTrinhNavigation != null ? c.MaKmspNavigation.MaChuongTrinhNavigation.TenChuongTrinh : null,
+                MaKmvoucher = c.MaKmsp!,
+                MaVoucher = c.MaKmspNavigation.MaVoucher,
+                PhamViApDung = "THEO_MON",
+                TenMon = c.TenMon,
+                SoLuong = c.SoLuong,
+                TienGiam = c.TienGiamMon ?? 0,
+                TongThanhToan = c.MaHoaDonNavigation.TongThanhToan,
+                NgayBatDau = c.MaKmspNavigation.MaChuongTrinhNavigation != null ? c.MaKmspNavigation.MaChuongTrinhNavigation.NgayBatDau : null,
+                NgayKetThuc = c.MaKmspNavigation.MaChuongTrinhNavigation != null ? c.MaKmspNavigation.MaChuongTrinhNavigation.NgayKetThuc : null,
+                // Cùng cách đếm với VoucherMonQuanTriAsync
+                SoLuongDaDung = c.MaKmspNavigation.ChiTietHoaDon
+                    .Where(x => x.MaHoaDonNavigation != null && x.MaHoaDonNavigation.TrangThai != "Cancelled")
+                    .Sum(x => x.SoLuong ?? 0),
+                SoLuongToiDa = c.MaKmspNavigation.SoLuongToiDa,
+                IsDeleted = c.MaKmspNavigation.MaVoucher != null && c.MaKmspNavigation.MaVoucher.StartsWith("[DA_HUY]_")
+            }).ToListAsync());
+        }
+
+        return ketQua
+            .OrderByDescending(x => x.ThoiGian)
+            .ThenBy(x => x.MaHoaDon)
+            .ToList();
+    }
+
     // ── Ghi ──
     public void ThemChuongTrinh(ChuongTrinhKhuyenMai ct) => Db.Set<ChuongTrinhKhuyenMai>().Add(ct);
     public void XoaChuongTrinh(ChuongTrinhKhuyenMai ct) => Db.Set<ChuongTrinhKhuyenMai>().Remove(ct);

@@ -27,6 +27,12 @@ namespace RestaurantCRM.AdminApp.Services
             return await GetAsync<List<KhachHangDto>>(url) ?? new List<KhachHangDto>();
         }
 
+        /// <summary>Tra khách theo đúng số điện thoại – chỉ trả mã + họ tên (quyền ORDER_CREATE hoặc CRM_CUSTOMER).</summary>
+        public Task<KhachHangTraCuuDto> TraCuuTheoSdtAsync(string sdt)
+        {
+            return GetAsync<KhachHangTraCuuDto>(Base + "/TraCuuSdt?sdt=" + Uri.EscapeDataString((sdt ?? "").Trim()));
+        }
+
         public Task<KhachHangChiTietDto> GetByIdAsync(string maKhachHang)
         {
             return GetAsync<KhachHangChiTietDto>(Base + "/" + Uri.EscapeDataString(maKhachHang));

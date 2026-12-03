@@ -18,8 +18,8 @@ public interface IKhoRepository
     /// kèm giá nhập gần nhất nếu có cả <paramref name="giaNhapMoi"/>.
     /// </summary>
     Task CapNhatTonAsync(TonKhoHienTai nl, decimal tonSau, double? giaVonMoi, double? giaNhapMoi);
-    /// <summary>Các dòng sổ kho XUAT_BAN / HOAN_HUY của chứng từ (mã nguyên liệu, số lượng).</summary>
-    Task<List<(string MaNguyenLieu, decimal SoLuong)>> LaySoKhoXuatHoanAsync(string maHoaDon);
+    /// <summary>Các dòng sổ kho XUAT_BAN / HOAN_HUY của chứng từ (mã nguyên liệu, loại, số lượng, đơn giá).</summary>
+    Task<List<(string MaNguyenLieu, string Loai, decimal SoLuong, double? DonGia)>> LaySoKhoXuatHoanAsync(string maHoaDon);
     void ThemLichSu(LichSuKho lichSu);
 
     // ── Màn hình kho ──

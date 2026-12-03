@@ -78,6 +78,14 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
         public event Action SelectVoucherClicked;
         public event Action PromoActionClicked;
         public event Action CheckoutClicked;
+        /// <summary>Ô số điện thoại khách thay đổi (dùng để tự điền tên khách).</summary>
+        public event Action<string> CustomerPhoneChanged;
+
+        /// <summary>Đặt tên khách vào ô "Tên khách hàng" (tự điền theo SĐT).</summary>
+        public void SetCustomerName(string name)
+        {
+            if (_txtTenKhach != null) _txtTenKhach.Text = name ?? "";
+        }
 
         public string CustomerName => _txtTenKhach?.Text?.Trim() ?? "";
         public string CustomerPhone => _txtSdt?.Text?.Trim() ?? "";
@@ -164,6 +172,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             _txtTenKhach = new TextBox { Text = "Khách mua mang đi", Font = _baseFont };
             _txtSdt = new TextBox { Font = _baseFont };
+            _txtSdt.TextChanged += (s, e) => CustomerPhoneChanged?.Invoke(CustomerPhone);
             t.Controls.Add(new InputBox(_txtTenKhach) { Dock = DockStyle.Fill, Margin = left }, 0, 2);
             t.Controls.Add(new InputBox(_txtSdt) { Dock = DockStyle.Fill, Margin = right }, 1, 2);
 

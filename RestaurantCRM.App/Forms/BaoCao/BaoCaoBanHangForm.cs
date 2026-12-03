@@ -21,6 +21,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
     public class BaoCaoBanHangForm : Form
     {
         private const int TopLimit = 5;
+        private const int YearIdx = 4;   // Chỉ số mục "Cả năm" trên nút chuyển của tab Món ăn
         private readonly BaoCaoService _service;
 
         // Cuộn trang chính
@@ -230,7 +231,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 Title = "Top " + TopLimit + " món doanh thu cao nhất",
                 Subtitle = "Quý 1 / " + DateTime.Now.Year + " · Đơn vị: VNĐ"
             };
-            _segDishQuarter = new BcSegmented("Quý 1", "Quý 2", "Quý 3", "Quý 4");
+            _segDishQuarter = new BcSegmented("Quý 1", "Quý 2", "Quý 3", "Quý 4", "Cả năm");
             _segDishQuarter.SelectedIndexChanged += (s, e) => RenderDishes();
 
             _statDishTop5 = new BcMiniStat();
@@ -321,7 +322,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 Title = "Top " + TopLimit + " nhân viên doanh thu cao nhất",
                 Subtitle = "Quý 1 / " + DateTime.Now.Year + " · Đơn vị: VNĐ"
             };
-            _segEmpQuarter = new BcSegmented("Quý 1", "Quý 2", "Quý 3", "Quý 4");
+            _segEmpQuarter = new BcSegmented("Quý 1", "Quý 2", "Quý 3", "Quý 4", "Cả năm");
             _segEmpQuarter.SelectedIndexChanged += (s, e) => RenderEmployees();
 
             _statEmpTop5 = new BcMiniStat();
@@ -544,8 +545,10 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
 
                     // Chọn quý mặc định có doanh thu cao nhất cho biểu đồ Top 5 món ăn & nhân viên
                     int defaultQ = PickDefaultQuarterIndex(data);
-                    _segDishQuarter.SetSelectedIndexSilent(defaultQ);
-                    _segEmpQuarter.SetSelectedIndexSilent(defaultQ);
+                    if (_segDishQuarter.SelectedIndex != YearIdx)
+                        _segDishQuarter.SetSelectedIndexSilent(defaultQ);
+                    if (_segEmpQuarter.SelectedIndex != YearIdx)
+                        _segEmpQuarter.SetSelectedIndexSilent(defaultQ);
 
                     RenderAll();
                     _lblStatus.Text = "Dữ liệu năm " + year + " cập nhật lúc " + DateTime.Now.ToString("HH:mm:ss");
@@ -623,7 +626,8 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 case 0: return m.Quy1;
                 case 1: return m.Quy2;
                 case 2: return m.Quy3;
-                default: return m.Quy4;
+                case 3: return m.Quy4;
+                default: return m.TongDoanhThu;   // YearIdx: cả năm
             }
         }
 
@@ -634,16 +638,31 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 case 0: return m.SoLuongQ1;
                 case 1: return m.SoLuongQ2;
                 case 2: return m.SoLuongQ3;
-                default: return m.SoLuongQ4;
+                case 3: return m.SoLuongQ4;
+                default: return m.SoLuongNam;     // YearIdx: cả năm
             }
+        }
+
+        /// <summary>Quý có doanh thu cao nhất của một món (-1 nếu chưa có doanh thu).</summary>
+        private static int DishBestQuarter(DongMonAnDoanhThuDto m)
+        {
+            int best = -1;
+            double max = 0;
+            for (int q = 0; q < 4; q++)
+            {
+                double v = DishQuarterRevenue(m, q);
+                if (v > max) { max = v; best = q; }
+            }
+            return best;
         }
 
         private void RenderDishes()
         {
             if (_data?.BangMonAn == null) return;
             int year = _data.Nam > 0 ? _data.Nam : SelectedYear;
-            int qIdx = _segDishQuarter.SelectedIndex; // 0..3 -> Quý 1..4
-            string qName = BcTheme.QuarterNames[qIdx];
+            int qIdx = _segDishQuarter.SelectedIndex; // 0..3 -> Quý 1..4, 4 -> Cả năm
+            bool isYear = qIdx == YearIdx;
+            string qName = isYear ? "Cả năm" : BcTheme.QuarterNames[qIdx];
 
             // --- Phần trái: Danh sách món ăn xếp hạng theo tổng doanh thu năm ---
             _cardDishLeft.Subtitle = "Xếp hạng theo tổng doanh thu năm " + year + " · Rê chuột ô quý để xem chi tiết";
@@ -680,7 +699,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
             };
             for (int q = 0; q < 4; q++)
                 cols.Add(new BcColumn((q == qIdx ? "• Q" : "Q") + (q + 1), true, 0.62f));
-            cols.Add(new BcColumn("Tổng năm", true, 1.05f));
+            cols.Add(new BcColumn(isYear ? "• Tổng năm" : "Tổng năm", true, 1.05f));
 
             var rows = new List<BcRow>(pageItems.Count);
             for (int i = 0; i < pageItems.Count; i++)
@@ -713,7 +732,10 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
 
             // --- Phần phải: Top 5 món doanh thu cao nhất trong quý đang chọn ---
             _cardDishRight.Title = "Top " + TopLimit + " món doanh thu cao nhất";
-            _cardDishRight.Subtitle = qName + " / " + year + " · Đơn vị: VNĐ";
+            _cardDishRight.Subtitle = (isYear ? "Cả năm " + year : qName + " / " + year) + " · Đơn vị: VNĐ";
+            _chartDish.EmptyText = isYear
+                ? "Chưa phát sinh doanh thu món ăn trong năm này"
+                : "Chưa phát sinh doanh thu món ăn trong quý này";
 
             var activeInQuarter = orderedAll
                 .Where(m => DishQuarterRevenue(m, qIdx) > 0)
@@ -737,6 +759,23 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 int qQty = DishQuarterQty(m, qIdx);
                 double share = quarterTotal > 0 ? qRev / quarterTotal * 100 : 0;
                 string name = BcTheme.Clean(m.TenMon);
+                if (isYear)
+                {
+                    int bq = DishBestQuarter(m);
+                    return new BcColumnItem
+                    {
+                        Name = name,
+                        Code = m.MaMon,
+                        Value = qRev,
+                        TooltipTitle = name + " (" + m.MaMon + ")",
+                        TooltipLabels = new[] { "Doanh thu năm " + year, "Số lượng năm", "Tỷ trọng năm", "Quý cao nhất" },
+                        TooltipValues = new[]
+                        {
+                            BcTheme.Money(qRev), qQty + " phần", BcTheme.Pct(share),
+                            bq >= 0 ? BcTheme.QuarterNames[bq] + " – " + BcTheme.Money(DishQuarterRevenue(m, bq)) : "Chưa có"
+                        }
+                    };
+                }
                 return new BcColumnItem
                 {
                     Name = name,
@@ -893,16 +932,31 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 case 0: return nv.Quy1;
                 case 1: return nv.Quy2;
                 case 2: return nv.Quy3;
-                default: return nv.Quy4;
+                case 3: return nv.Quy4;
+                default: return nv.TongNam;   // YearIdx: cả năm
             }
+        }
+
+        /// <summary>Quý có doanh thu cao nhất của một nhân viên (-1 nếu chưa có doanh thu).</summary>
+        private static int EmpBestQuarter(DongNhanVienQuyDto nv)
+        {
+            int best = -1;
+            double max = 0;
+            for (int q = 0; q < 4; q++)
+            {
+                double v = EmpQuarterRevenue(nv, q);
+                if (v > max) { max = v; best = q; }
+            }
+            return best;
         }
 
         private void RenderEmployees()
         {
             if (_data?.BangNhanVien == null) return;
             int year = _data.Nam > 0 ? _data.Nam : SelectedYear;
-            int qIdx = _segEmpQuarter.SelectedIndex; // 0..3 -> Quý 1..4
-            string qName = BcTheme.QuarterNames[qIdx];
+            int qIdx = _segEmpQuarter.SelectedIndex; // 0..3 -> Quý 1..4, 4 -> Cả năm
+            bool isYear = qIdx == YearIdx;
+            string qName = isYear ? "Cả năm" : BcTheme.QuarterNames[qIdx];
 
             // --- Phần trái: Danh sách nhân viên ---
             _cardEmpLeft.Subtitle = "Xếp hạng theo tổng doanh thu năm " + year + " · Đơn vị: VNĐ";
@@ -935,7 +989,7 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 new BcColumn("Mã NV", false, 0.68f),
                 new BcColumn("Họ tên", false, 1.65f, true),
                 new BcColumn("Chức vụ", false, 0.95f, true),
-                new BcColumn("Tổng năm", true, 1.25f)
+                new BcColumn(isYear ? "• Tổng năm" : "Tổng năm", true, 1.25f)
             };
 
             var rows = new List<BcRow>(pageItems.Count);
@@ -965,7 +1019,10 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
 
             // --- Phần phải: Top 5 nhân viên doanh thu cao nhất trong quý đang chọn ---
             _cardEmpRight.Title = "Top " + TopLimit + " nhân viên doanh thu cao nhất";
-            _cardEmpRight.Subtitle = qName + " / " + year + " · Đơn vị: VNĐ";
+            _cardEmpRight.Subtitle = (isYear ? "Cả năm " + year : qName + " / " + year) + " · Đơn vị: VNĐ";
+            _chartEmp.EmptyText = isYear
+                ? "Chưa phát sinh doanh thu nhân viên trong năm này"
+                : "Chưa phát sinh doanh thu nhân viên trong quý này";
 
             var activeInQuarter = orderedAll
                 .Where(nv => EmpQuarterRevenue(nv, qIdx) > 0)
@@ -988,6 +1045,23 @@ namespace RestaurantCRM.AdminApp.Forms.BaoCao
                 double qRev = EmpQuarterRevenue(nv, qIdx);
                 double share = quarterTotal > 0 ? qRev / quarterTotal * 100 : 0;
                 string name = BcTheme.Clean(nv.TenNhanVien);
+                if (isYear)
+                {
+                    int bq = EmpBestQuarter(nv);
+                    return new BcColumnItem
+                    {
+                        Name = name,
+                        Code = nv.MaNhanVien,
+                        Value = qRev,
+                        TooltipTitle = name + " (" + nv.MaNhanVien + ")",
+                        TooltipLabels = new[] { "Doanh thu năm " + year, "Chức vụ", "Tỷ trọng năm", "Quý cao nhất" },
+                        TooltipValues = new[]
+                        {
+                            BcTheme.Money(qRev), BcTheme.Cap(nv.ChucVu), BcTheme.Pct(share),
+                            bq >= 0 ? BcTheme.QuarterNames[bq] + " – " + BcTheme.Money(EmpQuarterRevenue(nv, bq)) : "Chưa có"
+                        }
+                    };
+                }
                 return new BcColumnItem
                 {
                     Name = name,

@@ -82,6 +82,15 @@ namespace RestaurantCRM.API.Controllers
             return this.ToActionResult(await _adminKhuyenMaiService.XoaVoucherAsync(id));
         }
 
+        // GET: api/AdminKhuyenMai/LichSu?maChuongTrinh=&phamVi=&tuNgay=&denNgay=
+        // Lịch sử sử dụng khuyến mãi: hóa đơn nào, khách nào, lúc nào, giảm bao nhiêu.
+        [HttpGet("LichSu")]
+        [YeuCauQuyen(MaQuyen.PromoView)]
+        public async Task<IActionResult> GetLichSu([FromQuery] LichSuKhuyenMaiQuery query)
+        {
+            return this.ToActionResult(await _adminKhuyenMaiService.LichSuSuDungAsync(query));
+        }
+
         // ==============================================================
         // 3. DANH SÁCH MÓN ĂN & LOẠI MÓN ĐỂ CHỌN ÁP DỤNG KHUYẾN MÃI
         // ==============================================================

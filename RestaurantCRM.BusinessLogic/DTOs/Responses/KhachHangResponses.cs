@@ -52,6 +52,14 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public double TongChiTieu { get; init; }
     }
 
+    /// <summary>AdminKhachHang GET TraCuuSdt — tra khách theo SĐT ở form tạo đơn (chỉ mã + họ tên).</summary>
+    public sealed record KhachHangTraCuuDto
+    {
+        public bool TimThay { get; init; }
+        public string? MaKhachHang { get; init; }
+        public string? HoTen { get; init; }
+    }
+
     /// <summary>AdminKhachHang GET {id} — 1 dòng LichSuDanhGia (Select của EF).</summary>
     public sealed record LichSuDanhGiaKhachDto
     {

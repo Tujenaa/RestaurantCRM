@@ -27,6 +27,15 @@ namespace RestaurantCRM.API.Controllers
             return Ok(await _adminKhachHangService.DanhSachAsync(search, trangThai));
         }
 
+        // GET: api/AdminKhachHang/TraCuuSdt?sdt= - Tra khách theo SĐT, chỉ trả mã + họ tên (form tạo đơn tự điền tên).
+        // Luôn trả 200 kèm TimThay để App không coi "không tìm thấy" là lỗi.
+        [HttpGet("TraCuuSdt")]
+        [YeuCauQuyen(MaQuyen.OrderCreate, MaQuyen.CrmCustomer)]
+        public async Task<IActionResult> TraCuuSdt([FromQuery] string? sdt)
+        {
+            return Ok(await _adminKhachHangService.TraCuuTheoSdtAsync(sdt));
+        }
+
         // GET: api/AdminKhachHang/{id} - Chi tiết khách hàng kèm lịch sử tương tác và sở thích món.
         [HttpGet("{id}")]
         [YeuCauQuyen(MaQuyen.CrmCustomer, MaQuyen.CrmSurvey, MaQuyen.CrmAnalytics)]

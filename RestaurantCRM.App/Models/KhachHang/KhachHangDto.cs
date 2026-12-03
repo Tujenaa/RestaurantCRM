@@ -4,6 +4,14 @@ using System.Globalization;
 
 namespace RestaurantCRM.AdminApp.Models.KhachHang
 {
+    /// <summary>Kết quả GET api/AdminKhachHang/TraCuuSdt (tự điền tên khách ở form tạo đơn).</summary>
+    public class KhachHangTraCuuDto
+    {
+        public bool TimThay { get; set; }
+        public string MaKhachHang { get; set; }
+        public string HoTen { get; set; }
+    }
+
     /// <summary>Một dòng khách hàng trả về từ GET api/AdminKhachHang.</summary>
     public class KhachHangDto
     {

@@ -58,14 +58,14 @@ public sealed class KhoRepository(RestaurantCrmContext db) : RepositoryBase(db),
         }
     }
 
-    public async Task<List<(string MaNguyenLieu, decimal SoLuong)>> LaySoKhoXuatHoanAsync(string maHoaDon)
+    public async Task<List<(string MaNguyenLieu, string Loai, decimal SoLuong, double? DonGia)>> LaySoKhoXuatHoanAsync(string maHoaDon)
     {
         var soKho = await Db.Set<LichSuKho>().AsNoTracking()
             .Where(l => l.MaChungTu == maHoaDon
                      && (l.Loai == LoaiBienDongKho.XuatBan || l.Loai == LoaiBienDongKho.HoanHuy))
-            .Select(l => new { l.MaNguyenLieu, l.SoLuong })
+            .Select(l => new { l.MaNguyenLieu, l.Loai, l.SoLuong, l.DonGia })
             .ToListAsync();
-        return soKho.Select(l => (l.MaNguyenLieu, l.SoLuong)).ToList();
+        return soKho.Select(l => (l.MaNguyenLieu, l.Loai, l.SoLuong, l.DonGia)).ToList();
     }
 
     public void ThemLichSu(LichSuKho lichSu) => Db.Set<LichSuKho>().Add(lichSu);
@@ -200,7 +200,13 @@ public sealed class PhieuNhapRepository(RestaurantCrmContext db) : RepositoryBas
     {
         return await Db.Set<NguyenLieu>().AsNoTracking()
             .Where(nl => dsMaNl.Contains(nl.MaNguyenLieu))
-            .Select(nl => new NguyenLieuRutGonDuLieu { MaNguyenLieu = nl.MaNguyenLieu, TenNguyenLieu = nl.TenNguyenLieu, TrangThai = nl.TrangThai })
+            .Select(nl => new NguyenLieuRutGonDuLieu
+            {
+                MaNguyenLieu = nl.MaNguyenLieu,
+                TenNguyenLieu = nl.TenNguyenLieu,
+                DonViTinh = nl.DonViTinh,
+                TrangThai = nl.TrangThai
+            })
             .ToListAsync();
     }
 

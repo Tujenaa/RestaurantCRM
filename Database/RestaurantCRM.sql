@@ -8,10 +8,6 @@
 USE master;
 GO
 
--- Xóa CSDL cũ (nếu có) để tạo lại từ đầu. CẢNH BÁO: mất toàn bộ dữ liệu hiện có.
--- Không dùng SINGLE_USER: nếu API/App đang chạy, nó kết nối lại ngay và chiếm chỗ duy nhất,
--- DROP thất bại và CSDL bị kẹt ở SINGLE_USER (mọi request đồng thời sau đó đều lỗi).
--- Thay vào đó: ngắt các phiên đang dùng CSDL rồi DROP, thử lại vài lần.
 DECLARE @lan INT = 0, @kill NVARCHAR(MAX);
 WHILE DB_ID('RestaurantCRM') IS NOT NULL AND @lan < 10
 BEGIN
@@ -154,8 +150,9 @@ CREATE TABLE CHI_TIET_PHIEU_NHAP (
     maChiTiet VARCHAR(20) PRIMARY KEY,
     maPhieuNhap VARCHAR(20) FOREIGN KEY REFERENCES PHIEU_NHAP_HANG(maPhieuNhap),
     maNguyenLieu VARCHAR(20) FOREIGN KEY REFERENCES NGUYEN_LIEU(maNguyenLieu),
-    -- Nhập kho luôn là số nguyên (kg, thùng, lon...); tồn kho và định lượng bán ra vẫn được lẻ
-    soLuong DECIMAL(10, 2) NOT NULL CONSTRAINT CK_CHI_TIET_PHIEU_NHAP_soLuong CHECK (soLuong > 0 AND soLuong = ROUND(soLuong, 0)),
+    -- Đơn vị đo lường (kg, lít, g, ml...) được nhập số lẻ tối đa 2 chữ số thập phân;
+    -- đơn vị đếm/đóng gói (chai, lon, quả, hộp...) bắt buộc số nguyên (kiểm tra ở tầng ứng dụng theo NGUYEN_LIEU.donViTinh)
+    soLuong DECIMAL(10, 2) NOT NULL CONSTRAINT CK_CHI_TIET_PHIEU_NHAP_soLuong CHECK (soLuong > 0),
     donGiaNhap FLOAT CONSTRAINT CK_CHI_TIET_PHIEU_NHAP_donGiaNhap CHECK (donGiaNhap >= 0),
     thanhTien FLOAT
 );
@@ -164,11 +161,11 @@ CREATE TABLE CHI_TIET_PHIEU_NHAP (
 --   Hàng chỉ VÀO kho qua phiếu nhập, chỉ RA kho qua bán hàng; kiểm kê để sửa khi lệch thực tế.
 --   soLuong > 0: vào kho, soLuong < 0: ra kho; tonSau = tồn của nguyên liệu ngay sau biến động.
 --   loai:
---     NHAP            nhập theo phiếu nhập, maChungTu = maPhieuNhap (+, số nguyên)
+--     NHAP            nhập theo phiếu nhập, maChungTu = maPhieuNhap (+, số lẻ cho ĐVT đo lường, số nguyên cho ĐVT đếm)
 --     XUAT_BAN        xuất cho hóa đơn, maChungTu = maHoaDon, 1 dòng / nguyên liệu / hóa đơn (-)
---     HOAN_HUY        hoàn kho khi hủy hóa đơn, cộng lại đúng số đã XUAT_BAN (+)
+--     HOAN_HUY        hoàn kho khi hủy hóa đơn, cộng lại đúng số lượng và đơn giá đã XUAT_BAN (+), tính lại giá vốn bình quân
 --     KIEM_KE         điều chỉnh theo kiểm kê thực tế (+ hoặc -): nhập sai, hao hụt, hư hỏng
---   donGia: NHAP = giá nhập; các loại còn lại = giá vốn bình quân tại thời điểm ghi.
+--   donGia: NHAP = giá nhập; HOAN_HUY = đơn giá lúc XUAT_BAN của hóa đơn đó; các loại còn lại = giá vốn bình quân tại thời điểm ghi.
 CREATE TABLE LICH_SU_KHO (
     maLichSu VARCHAR(20) PRIMARY KEY,
     maNguyenLieu VARCHAR(20) NOT NULL FOREIGN KEY REFERENCES NGUYEN_LIEU(maNguyenLieu),
@@ -186,9 +183,7 @@ CREATE TABLE LICH_SU_KHO (
         (loai IN ('NHAP', 'HOAN_HUY') AND soLuong > 0) OR
         (loai = 'XUAT_BAN' AND soLuong < 0) OR
         (loai = 'KIEM_KE')
-    ),
-    -- Hàng nhập kho luôn là số nguyên; bán ra / hoàn / kiểm kê được lẻ
-    CONSTRAINT CK_LICH_SU_KHO_nhapNguyen CHECK (loai <> 'NHAP' OR soLuong = ROUND(soLuong, 0))
+    )
 );
 
 CREATE INDEX IX_LICH_SU_KHO_maChungTu ON LICH_SU_KHO(maChungTu);
@@ -213,7 +208,7 @@ CREATE TABLE KM_THEO_DON_HANG (
     phanTramGiam FLOAT NULL,
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
-    soLuongToiDa INT NULL DEFAULT 1,
+    soLuongToiThieu INT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_DON_HANG_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
@@ -230,7 +225,7 @@ CREATE TABLE KM_THEO_LOAI (
     phanTramGiam FLOAT NULL,
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
-    soLuongToiDa INT NULL DEFAULT 1,
+    soLuongToiThieu INT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_LOAI_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
@@ -246,7 +241,7 @@ CREATE TABLE KM_THEO_SP (
     phanTramGiam FLOAT NULL,
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
-    soLuongToiDa INT NULL DEFAULT 1,
+    soLuongToiThieu INT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_SP_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)

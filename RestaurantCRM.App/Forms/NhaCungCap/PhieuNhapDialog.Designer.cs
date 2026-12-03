@@ -314,7 +314,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             // 
             this.colSoLuong.DataPropertyName = "SoLuong";
             dataGridViewCellStyle1.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
-            dataGridViewCellStyle1.Format = "N2";
+            dataGridViewCellStyle1.Format = "#,##0.##";
             this.colSoLuong.DefaultCellStyle = dataGridViewCellStyle1;
             this.colSoLuong.HeaderText = "Số Lượng";
             this.colSoLuong.MinimumWidth = 90;

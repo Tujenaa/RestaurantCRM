@@ -123,7 +123,7 @@ namespace RestaurantCRM.AdminApp.Models {
         public decimal DonGiaNhap { get; set; }
 
         [JsonPropertyName("thanhTien")]
-        public decimal ThanhTien => SoLuong * DonGiaNhap;
+        public decimal ThanhTien => Math.Round(SoLuong * DonGiaNhap, 0, MidpointRounding.AwayFromZero);
     }
 
     public class PhieuNhapCreateDto {

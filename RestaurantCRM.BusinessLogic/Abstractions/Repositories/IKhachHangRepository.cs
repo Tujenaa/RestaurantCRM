@@ -26,6 +26,8 @@ public interface IKhachHangRepository
     Task<KhachHang?> LayKemDuLieuLienQuanAsync(string id);
     /// <summary>Khách theo email hoặc số điện thoại (đăng nhập).</summary>
     Task<KhachHang?> LayTheoLienHeAsync(LoginRequest request);
+    /// <summary>Khách theo đúng số điện thoại (không theo dõi) – tra cứu ở form tạo đơn.</summary>
+    Task<KhachHang?> LayTheoSoDienThoaiAsync(string sdt);
     /// <summary>Trạng thái của khách (TonTai = false nếu không có khách).</summary>
     Task<(bool TonTai, string? TrangThai)> LayTrangThaiAsync(string? maKhachHang);
 

@@ -136,6 +136,43 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public double GiaVonUocTinh { get; init; }
     }
 
+    /// <summary>AdminKhuyenMai GET LichSu — 1 lượt dùng khuyến mãi (1 hóa đơn dùng voucher toàn đơn, hoặc 1 dòng chi tiết dùng KM loại/món).</summary>
+    public sealed record LuotDungKhuyenMaiDto
+    {
+        public string MaHoaDon { get; init; } = null!;
+        public DateTime? ThoiGian { get; init; }
+        public string? MaKhachHang { get; init; }
+        public string? TenKhachHang { get; init; }
+        public string? TenNhanVien { get; init; }
+        public string? TrangThaiDon { get; init; }
+        public string? MaChuongTrinh { get; init; }
+        public string? TenChuongTrinh { get; init; }
+        public string MaKmvoucher { get; init; } = null!;
+        public string? MaVoucher { get; init; }
+        /// <summary>TOAN_DON / THEO_LOAI / THEO_MON.</summary>
+        public string PhamViApDung { get; init; } = null!;
+        public string? TenMon { get; init; }
+        public int? SoLuong { get; init; }
+        public double TienGiam { get; init; }
+        public double? TongThanhToan { get; init; }
+        /// <summary>Lượt dùng được tính vào thống kê (đơn chưa hủy). Do service gắn, client chỉ đọc.</summary>
+        public bool TinhVaoTong { get; init; }
+        /// <summary>Trạng thái hiện tại của chương trình: Đang áp dụng / Chưa diễn ra / Đã kết thúc.</summary>
+        public string TrangThaiChuongTrinh { get; init; } = null!;
+        /// <summary>Trạng thái hiện tại của mã khuyến mãi (cùng quy tắc màn quản trị voucher).</summary>
+        public string TrangThaiMa { get; init; } = null!;
+    }
+
+    /// <summary>AdminKhuyenMai GET LichSu — tóm tắt (không tính đơn đã hủy) + danh sách lượt dùng.</summary>
+    public sealed record LichSuKhuyenMaiDto
+    {
+        public int SoLuotDung { get; init; }
+        public int SoHoaDon { get; init; }
+        public int SoKhach { get; init; }
+        public double TongTienGiam { get; init; }
+        public List<LuotDungKhuyenMaiDto> DanhSach { get; init; } = new();
+    }
+
     /// <summary>AdminKhuyenMai GET LoaiMon — 1 loại (Select của EF).</summary>
     public sealed record LoaiMonRutGonDto
     {

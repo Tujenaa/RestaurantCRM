@@ -76,6 +76,14 @@ public interface IKhuyenMaiRepository
     Task<List<MonAn>> DanhSachMonApDungAsync();
     Task<List<LoaiMonRutGonDto>> DanhSachLoaiMonAsync();
 
+    // ── Lịch sử sử dụng ──
+    /// <summary>
+    /// Các lượt dùng khuyến mãi (gồm cả đơn đã hủy), mới nhất trước: mỗi hóa đơn dùng voucher toàn đơn là 1 lượt,
+    /// mỗi dòng chi tiết hóa đơn dùng KM theo loại / theo món là 1 lượt.
+    /// Trả dữ liệu thô (kèm ngày chương trình, lượt đã dùng / tối đa của mã) để service tính trạng thái.
+    /// </summary>
+    Task<List<LuotDungThoDuLieu>> LichSuSuDungAsync(LichSuKhuyenMaiQuery q);
+
     // ── Ghi ──
     void ThemChuongTrinh(ChuongTrinhKhuyenMai ct);
     void XoaChuongTrinh(ChuongTrinhKhuyenMai ct);

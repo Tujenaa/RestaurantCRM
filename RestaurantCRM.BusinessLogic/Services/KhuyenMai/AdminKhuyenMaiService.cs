@@ -38,6 +38,9 @@ namespace RestaurantCRM.BusinessLogic.Services
 
         /// <summary>AdminKhuyenMaiController.GetLoaiMon</summary>
         Task<List<LoaiMonRutGonDto>> DanhSachLoaiMonAsync();
+
+        /// <summary>AdminKhuyenMaiController.GetLichSu — lịch sử sử dụng khuyến mãi (lọc theo chương trình / phạm vi / ngày).</summary>
+        Task<KetQua<LichSuKhuyenMaiDto>> LichSuSuDungAsync(LichSuKhuyenMaiQuery q);
     }
 
     public class AdminKhuyenMaiService : IAdminKhuyenMaiService
@@ -178,10 +181,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 NgayKetThuc = v.NgayKetThuc,
                 SoLuongDaDung = v.SoLuongDaDung,
                 SoLuongToiDa = v.SoLuongToiDa,
-                TrangThai = v.IsDeleted ? "Đã kết thúc" :
-                            (v.SoLuongToiDa != null && v.SoLuongToiDa > 0 && v.SoLuongDaDung >= v.SoLuongToiDa.Value) ? "Đã kết thúc" :
-                            (v.NgayKetThuc != null && today > v.NgayKetThuc) ? "Đã kết thúc" :
-                            (v.NgayBatDau != null && today < v.NgayBatDau) ? "Chưa diễn ra" : "Đang áp dụng",
+                TrangThai = TrangThaiMa(v.IsDeleted, v.SoLuongDaDung, v.SoLuongToiDa, v.NgayBatDau, v.NgayKetThuc, today),
                 PhanTramGiam = v.PhanTramGiam,
                 TienGiam = v.TienGiam,
                 GiaTriDonToiThieu = v.GiaTriDonToiThieu,
@@ -207,10 +207,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 NgayKetThuc = v.NgayKetThuc,
                 SoLuongDaDung = v.SoLuongDaDung,
                 SoLuongToiDa = v.SoLuongToiDa,
-                TrangThai = v.IsDeleted ? "Đã kết thúc" :
-                            (v.SoLuongToiDa != null && v.SoLuongToiDa > 0 && v.SoLuongDaDung >= v.SoLuongToiDa.Value) ? "Đã kết thúc" :
-                            (v.NgayKetThuc != null && today > v.NgayKetThuc) ? "Đã kết thúc" :
-                            (v.NgayBatDau != null && today < v.NgayBatDau) ? "Chưa diễn ra" : "Đang áp dụng",
+                TrangThai = TrangThaiMa(v.IsDeleted, v.SoLuongDaDung, v.SoLuongToiDa, v.NgayBatDau, v.NgayKetThuc, today),
                 PhanTramGiam = v.PhanTramGiam,
                 TienGiam = v.TienGiam,
                 GiaTriDonToiThieu = v.GiaTriDonToiThieu,
@@ -238,10 +235,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 NgayKetThuc = v.NgayKetThuc,
                 SoLuongDaDung = v.SoLuongDaDung,
                 SoLuongToiDa = v.SoLuongToiDa,
-                TrangThai = v.IsDeleted ? "Đã kết thúc" :
-                            (v.SoLuongToiDa != null && v.SoLuongToiDa > 0 && v.SoLuongDaDung >= v.SoLuongToiDa.Value) ? "Đã kết thúc" :
-                            (v.NgayKetThuc != null && today > v.NgayKetThuc) ? "Đã kết thúc" :
-                            (v.NgayBatDau != null && today < v.NgayBatDau) ? "Chưa diễn ra" : "Đang áp dụng",
+                TrangThai = TrangThaiMa(v.IsDeleted, v.SoLuongDaDung, v.SoLuongToiDa, v.NgayBatDau, v.NgayKetThuc, today),
                 PhanTramGiam = v.PhanTramGiam,
                 TienGiam = v.TienGiam,
                 GiaTriDonToiThieu = (double?)null,
@@ -639,6 +633,109 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             var list = await _khuyenMai.DanhSachLoaiMonAsync();
             return list;
+        }
+
+        // ==============================================================
+        // 4. LỊCH SỬ SỬ DỤNG KHUYẾN MÃI
+        // ==============================================================
+
+        private static readonly string[] PhamViHopLe = { "TOAN_DON", "THEO_LOAI", "THEO_MON" };
+
+        private const string TtDangApDung = "Đang áp dụng";
+        private const string TtChuaDienRa = "Chưa diễn ra";
+        private const string TtDaKetThuc = "Đã kết thúc";
+        private static readonly string[] TrangThaiHopLe = { TtDangApDung, TtChuaDienRa, TtDaKetThuc };
+
+        /// <summary>Trạng thái theo khoảng ngày của chương trình (cùng quy tắc danh sách chương trình).</summary>
+        private static string TrangThaiTheoNgay(DateOnly? ngayBatDau, DateOnly? ngayKetThuc, DateOnly today)
+        {
+            if (ngayKetThuc != null && today > ngayKetThuc) return TtDaKetThuc;
+            if (ngayBatDau != null && today < ngayBatDau) return TtChuaDienRa;
+            return TtDangApDung;
+        }
+
+        /// <summary>
+        /// Trạng thái của 1 mã khuyến mãi: đã hủy hoặc hết lượt → Đã kết thúc; còn lại theo ngày của chương trình.
+        /// Dùng chung cho màn quản trị voucher và lịch sử sử dụng.
+        /// </summary>
+        private static string TrangThaiMa(bool daHuy, int soLuongDaDung, int? soLuongToiDa, DateOnly? ngayBatDau, DateOnly? ngayKetThuc, DateOnly today)
+        {
+            if (daHuy) return TtDaKetThuc;
+            if (soLuongToiDa != null && soLuongToiDa > 0 && soLuongDaDung >= soLuongToiDa.Value) return TtDaKetThuc;
+            return TrangThaiTheoNgay(ngayBatDau, ngayKetThuc, today);
+        }
+
+        /// <summary>Chuẩn hóa tham số trạng thái: rỗng → null; khớp không phân biệt hoa thường → giá trị chuẩn; sai → "" (báo lỗi).</summary>
+        private static string? ChuanHoaTrangThai(string? s)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return null;
+            return TrangThaiHopLe.FirstOrDefault(t => string.Equals(t, s.Trim(), StringComparison.OrdinalIgnoreCase)) ?? "";
+        }
+
+        public async Task<KetQua<LichSuKhuyenMaiDto>> LichSuSuDungAsync(LichSuKhuyenMaiQuery q)
+        {
+            q ??= new LichSuKhuyenMaiQuery();
+
+            // Chuẩn hóa bộ lọc tại đây; repository nhận giá trị đã sạch.
+            var boLoc = new LichSuKhuyenMaiQuery
+            {
+                MaChuongTrinh = string.IsNullOrWhiteSpace(q.MaChuongTrinh) ? null : q.MaChuongTrinh.Trim(),
+                PhamVi = string.IsNullOrWhiteSpace(q.PhamVi) ? null : q.PhamVi.Trim().ToUpperInvariant(),
+                TuNgay = q.TuNgay,
+                DenNgay = q.DenNgay,
+                TrangThaiChuongTrinh = ChuanHoaTrangThai(q.TrangThaiChuongTrinh),
+                TrangThaiMa = ChuanHoaTrangThai(q.TrangThaiMa)
+            };
+
+            if (boLoc.TuNgay.HasValue && boLoc.DenNgay.HasValue && boLoc.TuNgay.Value.Date > boLoc.DenNgay.Value.Date)
+                return KetQua.BadRequest("Từ ngày không được lớn hơn đến ngày.");
+
+            if (boLoc.PhamVi != null && !PhamViHopLe.Contains(boLoc.PhamVi))
+                return KetQua.BadRequest("Phạm vi áp dụng không hợp lệ (TOAN_DON, THEO_LOAI, THEO_MON).");
+
+            if (boLoc.TrangThaiChuongTrinh == "" || boLoc.TrangThaiMa == "")
+                return KetQua.BadRequest($"Trạng thái không hợp lệ ({string.Join(", ", TrangThaiHopLe)}).");
+
+            var today = DateOnly.FromDateTime(DateTime.Now);
+            var tho = await _khuyenMai.LichSuSuDungAsync(boLoc);
+
+            // Quy tắc: lượt dùng thuộc đơn đã hủy không tính vào thống kê (giống cách đếm lượt đã dùng của voucher).
+            // Gắn cờ + trạng thái cho từng dòng để client chỉ hiển thị, không tự giữ quy tắc.
+            var ds = tho.Select(x => new LuotDungKhuyenMaiDto
+                {
+                    MaHoaDon = x.MaHoaDon,
+                    ThoiGian = x.ThoiGian,
+                    MaKhachHang = x.MaKhachHang,
+                    TenKhachHang = x.TenKhachHang,
+                    TenNhanVien = x.TenNhanVien,
+                    TrangThaiDon = x.TrangThaiDon,
+                    MaChuongTrinh = x.MaChuongTrinh,
+                    TenChuongTrinh = x.TenChuongTrinh,
+                    MaKmvoucher = x.MaKmvoucher,
+                    MaVoucher = x.MaVoucher,
+                    PhamViApDung = x.PhamViApDung,
+                    TenMon = x.TenMon,
+                    SoLuong = x.SoLuong,
+                    TienGiam = x.TienGiam,
+                    TongThanhToan = x.TongThanhToan,
+                    TinhVaoTong = x.TrangThaiDon != "Cancelled",
+                    TrangThaiChuongTrinh = TrangThaiTheoNgay(x.NgayBatDau, x.NgayKetThuc, today),
+                    TrangThaiMa = TrangThaiMa(x.IsDeleted, x.SoLuongDaDung, x.SoLuongToiDa, x.NgayBatDau, x.NgayKetThuc, today)
+                })
+                .Where(x => boLoc.TrangThaiChuongTrinh == null || x.TrangThaiChuongTrinh == boLoc.TrangThaiChuongTrinh)
+                .Where(x => boLoc.TrangThaiMa == null || x.TrangThaiMa == boLoc.TrangThaiMa)
+                .ToList();
+
+            var hopLe = ds.Where(x => x.TinhVaoTong).ToList();
+
+            return KetQua.Ok(new LichSuKhuyenMaiDto
+            {
+                SoLuotDung = hopLe.Count,
+                SoHoaDon = hopLe.Select(x => x.MaHoaDon).Distinct().Count(),
+                SoKhach = hopLe.Where(x => !string.IsNullOrEmpty(x.MaKhachHang)).Select(x => x.MaKhachHang).Distinct().Count(),
+                TongTienGiam = hopLe.Sum(x => x.TienGiam),
+                DanhSach = ds
+            });
         }
     }
 }

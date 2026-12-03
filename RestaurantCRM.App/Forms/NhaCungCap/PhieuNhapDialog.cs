@@ -57,11 +57,29 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             var selected = cboMonAn.SelectedItem as NguyenLieuDto;
             if (selected != null) {
                 lblSoLuong.Text = !string.IsNullOrEmpty(selected.DonViTinh) ? $"Số lượng ({selected.DonViTinh}) (*):" : "Số lượng (*):";
+                CapNhatCheDoSoLuong(selected.DonViTinh);
                 if (selected.GiaNhapGanNhat > 0) {
                     numDonGiaNhap.Value = Math.Min(numDonGiaNhap.Maximum, selected.GiaNhapGanNhat);
                 }
             } else {
                 lblSoLuong.Text = "Số lượng (*):";
+                CapNhatCheDoSoLuong(null);
+            }
+        }
+
+        private void CapNhatCheDoSoLuong(string donViTinh) {
+            if (DonViTinhHelper.ChoPhepSoLe(donViTinh)) {
+                numSoLuong.DecimalPlaces = 2;
+                numSoLuong.Minimum = 0.01m;
+                numSoLuong.Increment = 0.5m;
+            } else {
+                decimal val = numSoLuong.Value;
+                if (val != Math.Truncate(val) || val < 1m) {
+                    numSoLuong.Value = Math.Max(1m, Math.Truncate(val));
+                }
+                numSoLuong.DecimalPlaces = 0;
+                numSoLuong.Minimum = 1m;
+                numSoLuong.Increment = 1m;
             }
         }
 
@@ -104,8 +122,11 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
                 }
             }
 
-            if (cboMonAn.SelectedItem is NguyenLieuDto current && current.GiaNhapGanNhat > 0) {
-                numDonGiaNhap.Value = Math.Min(numDonGiaNhap.Maximum, current.GiaNhapGanNhat);
+            if (cboMonAn.SelectedItem is NguyenLieuDto current) {
+                CapNhatCheDoSoLuong(current.DonViTinh);
+                if (current.GiaNhapGanNhat > 0) {
+                    numDonGiaNhap.Value = Math.Min(numDonGiaNhap.Maximum, current.GiaNhapGanNhat);
+                }
             }
         }
 
@@ -124,10 +145,16 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
                 return;
             }
 
-            // Nhập kho theo số nguyên (kg, thùng, lon...) để dễ đối chiếu hóa đơn nhà cung cấp.
+            if (decimal.Round(soLuong, 2) != soLuong) {
+                MessageBox.Show("Số lượng nhập tối đa 2 chữ số thập phân (ví dụ: 0,25 hoặc 2,5).", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                numSoLuong.Focus();
+                return;
+            }
+
+            // Đơn vị đo lường (kg, lít, g, ml...) được nhập số lẻ; đơn vị đếm/đóng gói bắt buộc số nguyên.
             // NumericUpDown chỉ làm tròn khi hiển thị, giá trị gõ "2,5" vẫn giữ nguyên nên phải kiểm tra lại.
-            if (soLuong != Math.Truncate(soLuong)) {
-                MessageBox.Show($"Số lượng nhập phải là số nguyên (ví dụ 2, 10, 25 {nl.DonViTinh}).", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!DonViTinhHelper.ChoPhepSoLe(nl.DonViTinh) && soLuong != Math.Truncate(soLuong)) {
+                MessageBox.Show($"Nguyên liệu '{nl.TenNguyenLieu}' (đơn vị '{nl.DonViTinh}') chỉ cho phép nhập số nguyên.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 numSoLuong.Focus();
                 return;
             }
@@ -135,6 +162,11 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
             // Chỉ gộp khi cùng nguyên liệu VÀ cùng đơn giá; khác giá thì thêm dòng mới để thành tiền đúng
             var existing = _items.FirstOrDefault(x => x.MaNguyenLieu == nl.MaNguyenLieu && x.DonGiaNhap == donGia);
             if (existing != null) {
+                if (existing.SoLuong + soLuong >= 1_000_000m) {
+                    MessageBox.Show("Tổng số lượng nhập của mặt hàng này quá lớn.", "Cảnh báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    numSoLuong.Focus();
+                    return;
+                }
                 existing.SoLuong += soLuong;
             } else {
                 _items.Add(new ChiTietPhieuNhapDto {

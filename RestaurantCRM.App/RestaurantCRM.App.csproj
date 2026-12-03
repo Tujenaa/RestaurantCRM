@@ -264,6 +264,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\ModuleFormBase.cs" />
+    <Compile Include="Helpers\DonViTinhHelper.cs" />
     <Compile Include="Helpers\HoaDonPrinter.cs" />
     <Compile Include="Helpers\PermissionHelper.cs" />
     <Compile Include="Helpers\ThemeManager.cs" />

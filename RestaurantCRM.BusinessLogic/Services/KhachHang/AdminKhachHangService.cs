@@ -13,6 +13,9 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// <summary>AdminKhachHangController.GetKhachHangs</summary>
         Task<List<KhachHangQuanTriDto>> DanhSachAsync(string? search, string? trangThai);
 
+        /// <summary>AdminKhachHangController.TraCuuSdt</summary>
+        Task<KhachHangTraCuuDto> TraCuuTheoSdtAsync(string? sdt);
+
         /// <summary>AdminKhachHangController.GetKhachHang</summary>
         Task<KetQua<KhachHangChiTietDto>> ChiTietAsync(string id);
 
@@ -63,6 +66,23 @@ namespace RestaurantCRM.BusinessLogic.Services
             var khachHangs = await _khachHang.DanhSachQuanTriAsync(search, trangThai);
 
             return khachHangs;
+        }
+
+        // GET: api/AdminKhachHang/TraCuuSdt?sdt= - Tra khách theo SĐT (form tạo đơn tự điền tên).
+        public async Task<KhachHangTraCuuDto> TraCuuTheoSdtAsync(string? sdt)
+        {
+            sdt = sdt?.Trim();
+            if (string.IsNullOrEmpty(sdt)) return new KhachHangTraCuuDto { TimThay = false };
+
+            var kh = await _khachHang.LayTheoSoDienThoaiAsync(sdt);
+            if (kh == null) return new KhachHangTraCuuDto { TimThay = false };
+
+            return new KhachHangTraCuuDto
+            {
+                TimThay = true,
+                MaKhachHang = kh.MaKhachHang,
+                HoTen = kh.HoTen
+            };
         }
 
         // GET: api/AdminKhachHang/{id} - Chi tiết khách hàng kèm lịch sử tương tác và sở thích món.

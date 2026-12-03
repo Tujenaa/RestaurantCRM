@@ -198,6 +198,102 @@ namespace RestaurantCRM.AdminApp.Controls
             card.Dock = DockStyle.Fill;
             card.Padding = new Padding(16, 10, 16, 18);
 
+            var filterRow = BuildFilterRow(spec);
+
+            Panel footer = null;
+            bool hasFooter = (spec.SecondaryActions != null && spec.SecondaryActions.Length > 0)
+                             || (spec.DangerActions != null && spec.DangerActions.Length > 0) || spec.FooterInfo != null;
+            if (hasFooter)
+            {
+                footer = new Panel { Dock = DockStyle.Bottom, Height = 46, BackColor = Color.White };
+                footer.Paint += (s, e) => { using (var pen = new Pen(ThemeManager.Line)) e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0); };
+                var fl = new FlowLayoutPanel { Dock = DockStyle.Left, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Color.White, Padding = new Padding(0, 6, 0, 0) };
+                if (spec.SecondaryActions != null)
+                    foreach (var b in spec.SecondaryActions) { ButtonSkin.SetKind(b, ButtonSkin.Kind.Secondary); FitButton(b); b.Margin = new Padding(0, 0, 8, 0); fl.Controls.Add(b); }
+                if (spec.DangerActions != null)
+                    foreach (var b in spec.DangerActions) { ButtonSkin.SetKind(b, ButtonSkin.Kind.Danger); FitButton(b); b.Margin = new Padding(0, 0, 8, 0); fl.Controls.Add(b); }
+                footer.Controls.Add(fl);
+                if (spec.FooterInfo != null)
+                {
+                    var fi = spec.FooterInfo;
+                    fi.AutoSize = false; fi.Dock = DockStyle.Fill; fi.TextAlign = ContentAlignment.MiddleRight;
+                    fi.Padding = new Padding(12, 4, 2, 0); fi.AutoEllipsis = true; fi.UseMnemonic = false;
+                    fi.Font = new Font(ThemeManager.FontFamily, 8.5F); fi.ForeColor = ThemeManager.Muted; fi.BackColor = Color.White;
+                    footer.Controls.Add(fi);
+                    fi.BringToFront();
+                }
+            }
+
+            if (spec.Grid != null)
+            {
+                var g = spec.Grid;
+                g.Dock = DockStyle.Fill;
+                g.BackgroundColor = Color.White;
+                g.BorderStyle = BorderStyle.None;
+                UiStyler.StyleGrid(g);   // áp kiểu bảng ngay (dòng gọn, header chữ hoa xám, pill trạng thái)
+                FitColumns(g);
+                card.Controls.Add(g);
+            }
+            if (footer != null) card.Controls.Add(footer);
+            card.Controls.Add(filterRow);
+            if (spec.Grid != null) spec.Grid.BringToFront();
+
+            // 6. Khối bên phải (nếu có)
+            RoundedPanel side = null;
+            if (spec.SidePanel != null)
+            {
+                side = NewCard();
+                side.Dock = DockStyle.Right;
+                side.Width = Math.Max(spec.SideWidth, spec.SidePanel.Width + 8 * 2 + 40 + 4);
+                side.Padding = new Padding(16, 12, 16, 18);
+                spec.SidePanel.Dock = DockStyle.Fill;
+                spec.SidePanel.BackColor = Color.White;
+                side.Controls.Add(spec.SidePanel);
+
+                if (spec.SidePanel is DetailSidePanel)
+                {
+                    int baseSideW = side.Width;
+                    Action fitSide = () =>
+                    {
+                        if (side.IsDisposed || form.IsDisposed) return;
+                        int avail = form.ClientSize.Width - form.Padding.Horizontal;
+                        if (avail <= 0) return;
+                        int target = Math.Max(baseSideW, Math.Min(460, (int)(avail * 0.37)));
+                        target = Math.Min(target, Math.Max(310, avail - 420));
+                        if (Math.Abs(side.Width - target) > 2) side.Width = target;
+                    };
+                    fitSide();
+                    form.Resize += (s, e) => fitSide();
+                }
+            }
+
+            // 7. Lắp vào form theo thứ tự trên -> dưới
+            // (Dock xử lý từ control thêm sau cùng ngược về trước)
+            form.Controls.Add(card);
+            if (spec.SideFullHeight)
+            {
+                // Khối phải dock ngay dưới tiêu đề, trước hàng KPI -> cao tới đáy; KPI chỉ trải phần bên trái
+                if (kpiRow != null) form.Controls.Add(kpiRow);
+                if (side != null) form.Controls.Add(side);
+            }
+            else
+            {
+                if (side != null) form.Controls.Add(side);
+                if (kpiRow != null) form.Controls.Add(kpiRow);
+            }
+            form.Controls.Add(header);
+            card.BringToFront();
+
+            form.ResumeLayout(true);
+        }
+
+        /// <summary>
+        /// Hàng lọc chuẩn của trang danh sách: ô tìm (kèm "Tìm theo"), nút "Bộ lọc ▾" / chip lọc, "Đặt lại lọc", nhãn đếm bên phải.
+        /// Dùng các field Search, SearchPlaceholder, SearchScopes, Filters, CountLabel của <paramref name="spec"/>.
+        /// BuildListPage dùng hàm này; các tab / khối tự dựng cũng gọi được để có hàng lọc giống hệt.
+        /// </summary>
+        public static Panel BuildFilterRow(ListPageSpec spec)
+        {
             var filterRow = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.White };
             var flow = new FlowLayoutPanel
             {
@@ -385,91 +481,7 @@ namespace RestaurantCRM.AdminApp.Controls
             if (spec.Search != null) spec.Search.TextChanged += (s, e) => syncFilterLayout();
             foreach (var cb in filterCombos) cb.SelectedIndexChanged += (s, e) => syncFilterLayout();
 
-            Panel footer = null;
-            bool hasFooter = (spec.SecondaryActions != null && spec.SecondaryActions.Length > 0)
-                             || (spec.DangerActions != null && spec.DangerActions.Length > 0) || spec.FooterInfo != null;
-            if (hasFooter)
-            {
-                footer = new Panel { Dock = DockStyle.Bottom, Height = 46, BackColor = Color.White };
-                footer.Paint += (s, e) => { using (var pen = new Pen(ThemeManager.Line)) e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0); };
-                var fl = new FlowLayoutPanel { Dock = DockStyle.Left, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Color.White, Padding = new Padding(0, 6, 0, 0) };
-                if (spec.SecondaryActions != null)
-                    foreach (var b in spec.SecondaryActions) { ButtonSkin.SetKind(b, ButtonSkin.Kind.Secondary); FitButton(b); b.Margin = new Padding(0, 0, 8, 0); fl.Controls.Add(b); }
-                if (spec.DangerActions != null)
-                    foreach (var b in spec.DangerActions) { ButtonSkin.SetKind(b, ButtonSkin.Kind.Danger); FitButton(b); b.Margin = new Padding(0, 0, 8, 0); fl.Controls.Add(b); }
-                footer.Controls.Add(fl);
-                if (spec.FooterInfo != null)
-                {
-                    var fi = spec.FooterInfo;
-                    fi.AutoSize = false; fi.Dock = DockStyle.Fill; fi.TextAlign = ContentAlignment.MiddleRight;
-                    fi.Padding = new Padding(12, 4, 2, 0); fi.AutoEllipsis = true; fi.UseMnemonic = false;
-                    fi.Font = new Font(ThemeManager.FontFamily, 8.5F); fi.ForeColor = ThemeManager.Muted; fi.BackColor = Color.White;
-                    footer.Controls.Add(fi);
-                    fi.BringToFront();
-                }
-            }
-
-            if (spec.Grid != null)
-            {
-                var g = spec.Grid;
-                g.Dock = DockStyle.Fill;
-                g.BackgroundColor = Color.White;
-                g.BorderStyle = BorderStyle.None;
-                UiStyler.StyleGrid(g);   // áp kiểu bảng ngay (dòng gọn, header chữ hoa xám, pill trạng thái)
-                FitColumns(g);
-                card.Controls.Add(g);
-            }
-            if (footer != null) card.Controls.Add(footer);
-            card.Controls.Add(filterRow);
-            if (spec.Grid != null) spec.Grid.BringToFront();
-
-            // 6. Khối bên phải (nếu có)
-            RoundedPanel side = null;
-            if (spec.SidePanel != null)
-            {
-                side = NewCard();
-                side.Dock = DockStyle.Right;
-                side.Width = Math.Max(spec.SideWidth, spec.SidePanel.Width + 8 * 2 + 40 + 4);
-                side.Padding = new Padding(16, 12, 16, 18);
-                spec.SidePanel.Dock = DockStyle.Fill;
-                spec.SidePanel.BackColor = Color.White;
-                side.Controls.Add(spec.SidePanel);
-
-                if (spec.SidePanel is DetailSidePanel)
-                {
-                    int baseSideW = side.Width;
-                    Action fitSide = () =>
-                    {
-                        if (side.IsDisposed || form.IsDisposed) return;
-                        int avail = form.ClientSize.Width - form.Padding.Horizontal;
-                        if (avail <= 0) return;
-                        int target = Math.Max(baseSideW, Math.Min(460, (int)(avail * 0.37)));
-                        target = Math.Min(target, Math.Max(310, avail - 420));
-                        if (Math.Abs(side.Width - target) > 2) side.Width = target;
-                    };
-                    fitSide();
-                    form.Resize += (s, e) => fitSide();
-                }
-            }
-
-            // 7. Lắp vào form theo thứ tự trên -> dưới
-            // (Dock xử lý từ control thêm sau cùng ngược về trước)
-            form.Controls.Add(card);
-            if (spec.SideFullHeight)
-            {
-                // Khối phải dock ngay dưới tiêu đề, trước hàng KPI -> cao tới đáy; KPI chỉ trải phần bên trái
-                if (kpiRow != null) form.Controls.Add(kpiRow);
-                if (side != null) form.Controls.Add(side);
-            }
-            else
-            {
-                if (side != null) form.Controls.Add(side);
-                if (kpiRow != null) form.Controls.Add(kpiRow);
-            }
-            form.Controls.Add(header);
-            card.BringToFront();
-
-            form.ResumeLayout(true);
+            return filterRow;
         }
 
         /// <summary>

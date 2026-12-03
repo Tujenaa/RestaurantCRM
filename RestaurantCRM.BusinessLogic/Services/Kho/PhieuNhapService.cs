@@ -4,6 +4,7 @@ using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
+using RestaurantCRM.BusinessLogic.Helpers;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -143,8 +144,10 @@ namespace RestaurantCRM.BusinessLogic.Services
                     loi.Add($"Dòng {dong}: số lượng nhập '{ten}' phải lớn hơn 0.");
                 else if (item.SoLuong >= SoLuongToiDa)
                     loi.Add($"Dòng {dong}: số lượng nhập '{ten}' quá lớn.");
-                else if (decimal.Truncate(item.SoLuong) != item.SoLuong)
-                    loi.Add($"Dòng {dong}: số lượng nhập '{ten}' phải là số nguyên (nhập kho tính chẵn theo kg, thùng, lon...).");
+                else if (decimal.Round(item.SoLuong, 2) != item.SoLuong)
+                    loi.Add($"Dòng {dong}: số lượng nhập '{ten}' tối đa 2 chữ số thập phân.");
+                else if (nl != null && !DonViTinhHelper.ChoPhepSoLe(nl.DonViTinh) && decimal.Truncate(item.SoLuong) != item.SoLuong)
+                    loi.Add($"Dòng {dong}: nguyên liệu '{ten}' (đơn vị '{nl.DonViTinh}') chỉ cho phép nhập số nguyên.");
 
                 if (item.DonGiaNhap < 0 || double.IsNaN(item.DonGiaNhap) || double.IsInfinity(item.DonGiaNhap))
                     loi.Add($"Dòng {dong}: đơn giá nhập '{ten}' không hợp lệ.");
@@ -180,7 +183,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 {
                     stt++;
                     var maNl = dsNguyenLieu.First(x => string.Equals(x.MaNguyenLieu, item.TargetMaNguyenLieu.Trim(), StringComparison.OrdinalIgnoreCase)).MaNguyenLieu;
-                    var thanhTien = Math.Round((double)item.SoLuong * item.DonGiaNhap, 0);
+                    var thanhTien = (double)Math.Round(item.SoLuong * (decimal)item.DonGiaNhap, 0, MidpointRounding.AwayFromZero);
                     tongTien += thanhTien;
 
                     _phieuNhap.ThemChiTiet(new ChiTietPhieuNhap

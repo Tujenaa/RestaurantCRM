@@ -31,7 +31,7 @@ GO
 --  * Tồn kho: 5 món hết hàng vì thiếu nguyên liệu (MA001, MA004, MA006, MA009, MA020) có trangThai = 'OutOfStock'.
 --  * SỔ KHO (LICH_SU_KHO, mục 10 cuối file) được SINH TỰ ĐỘNG từ phiếu nhập và hóa đơn:
 --      - soLuongTon ghi ở mục 4 là tồn CUỐI KỲ mong muốn; mục 10 dựng sổ kho sao cho khớp đúng số này.
---      - PN000 01/01/2026: phiếu nhập đầu kỳ (sinh tự động, số nguyên), đủ để tồn không bao giờ âm
+--      - PN000 01/01/2026: phiếu nhập đầu kỳ (sinh tự động, làm tròn lên số nguyên cho gọn), đủ để tồn không bao giờ âm
 --        (đơn đầu tiên có trước phiếu nhập PN001). Hàng chỉ vào kho qua phiếu nhập.
 --      - NHAP: mỗi dòng chi tiết phiếu nhập.  XUAT_BAN: mỗi hóa đơn x nguyên liệu (theo định lượng).
 --      - HOAN_HUY: đơn bị hủy khi chưa sang Preparing / Delivering. Hủy sau chế biến thì không hoàn (hao hụt).
@@ -2611,7 +2611,7 @@ WHERE b.loai = 'XUAT_BAN'
 -- 10.4 Phiếu nhập đầu kỳ PN000 (01/01/2026): hàng có sẵn khi bắt đầu dùng hệ thống.
 --      Hàng chỉ vào kho qua phiếu nhập, nên tồn ban đầu cũng là 1 phiếu nhập thật (có chi tiết, sổ kho NHAP).
 --      SL mỗi nguyên liệu = MAX(0, phần thiếu lớn nhất trong năm, phần còn thiếu để đạt tồn cuối kỳ),
---      làm tròn LÊN số nguyên (nhập kho luôn chẵn). Nhờ vậy tồn không bao giờ âm,
+--      làm tròn LÊN số nguyên cho dữ liệu mẫu gọn gàng. Nhờ vậy tồn không bao giờ âm,
 --      và kiểm kê cuối kỳ (10.5) chỉ còn là hao hụt (số âm).
 IF OBJECT_ID('tempdb..#DauKy') IS NOT NULL DROP TABLE #DauKy;
 CREATE TABLE #DauKy (maNguyenLieu VARCHAR(20) PRIMARY KEY, soLuong DECIMAL(10, 2) NOT NULL, donGia FLOAT NOT NULL);
@@ -2686,17 +2686,18 @@ FROM #BienDong;
 
 -- 10.7 Giá vốn bình quân gia quyền: chạy lần lượt sổ kho của từng nguyên liệu.
 --      Nhập: giá mới = (tồn x giá cũ + SL nhập x giá nhập) / (tồn + SL nhập); tồn <= 0 thì lấy giá nhập.
---      Các dòng ra kho / hoàn / kiểm kê: ghi donGia = giá vốn bình quân tại thời điểm đó.
-DECLARE @maNl VARCHAR(20), @maLs VARCHAR(20), @loai VARCHAR(20), @sl DECIMAL(10, 2), @gia FLOAT,
-        @nlHienTai VARCHAR(20) = NULL, @ton DECIMAL(10, 2) = 0, @giaVon FLOAT = 0;
+--      Hoàn hủy: ghi donGia = đúng đơn giá lúc XUAT_BAN của hóa đơn đó và tính lại giá vốn bình quân gia quyền.
+--      Các dòng ra kho / kiểm kê: ghi donGia = giá vốn bình quân tại thời điểm đó.
+DECLARE @maNl VARCHAR(20), @maLs VARCHAR(20), @loai VARCHAR(20), @sl DECIMAL(10, 2), @gia FLOAT, @maCt VARCHAR(20),
+        @nlHienTai VARCHAR(20) = NULL, @ton DECIMAL(10, 2) = 0, @giaVon FLOAT = 0, @giaHoan FLOAT = 0;
 
 DECLARE curSoKho CURSOR LOCAL STATIC READ_ONLY FOR
-    SELECT maNguyenLieu, maLichSu, loai, soLuong, donGia
+    SELECT maNguyenLieu, maLichSu, loai, soLuong, donGia, maChungTu
     FROM LICH_SU_KHO
     ORDER BY maNguyenLieu, maLichSu;
 
 OPEN curSoKho;
-FETCH NEXT FROM curSoKho INTO @maNl, @maLs, @loai, @sl, @gia;
+FETCH NEXT FROM curSoKho INTO @maNl, @maLs, @loai, @sl, @gia, @maCt;
 WHILE @@FETCH_STATUS = 0
 BEGIN
     IF @nlHienTai IS NULL OR @maNl <> @nlHienTai
@@ -2714,13 +2715,27 @@ BEGIN
                            ELSE (CAST(@ton AS FLOAT) * @giaVon + CAST(@sl AS FLOAT) * ISNULL(@gia, 0))
                                 / CAST(@ton + @sl AS FLOAT) END;
     END
+    ELSE IF @loai = 'HOAN_HUY'
+    BEGIN
+        SET @giaHoan = NULL;
+        SELECT @giaHoan = SUM(CAST(-soLuong AS FLOAT) * donGia) / NULLIF(SUM(CAST(-soLuong AS FLOAT)), 0)
+        FROM LICH_SU_KHO
+        WHERE maNguyenLieu = @maNl AND maChungTu = @maCt AND loai = 'XUAT_BAN' AND donGia IS NOT NULL AND soLuong < 0;
+
+        SET @giaHoan = ROUND(ISNULL(@giaHoan, @giaVon), 2);
+        UPDATE LICH_SU_KHO SET donGia = @giaHoan WHERE maLichSu = @maLs;
+
+        SET @giaVon = CASE WHEN @ton <= 0 THEN @giaHoan
+                           ELSE (CAST(@ton AS FLOAT) * @giaVon + CAST(@sl AS FLOAT) * @giaHoan)
+                                / CAST(@ton + @sl AS FLOAT) END;
+    END
     ELSE
     BEGIN
         UPDATE LICH_SU_KHO SET donGia = ROUND(@giaVon, 2) WHERE maLichSu = @maLs;
     END
 
     SET @ton = @ton + @sl;
-    FETCH NEXT FROM curSoKho INTO @maNl, @maLs, @loai, @sl, @gia;
+    FETCH NEXT FROM curSoKho INTO @maNl, @maLs, @loai, @sl, @gia, @maCt;
 END
 IF @nlHienTai IS NOT NULL
     UPDATE NGUYEN_LIEU SET giaVonBinhQuan = ROUND(@giaVon, 2) WHERE maNguyenLieu = @nlHienTai;
