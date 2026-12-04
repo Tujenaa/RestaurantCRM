@@ -15,6 +15,7 @@ builder.Services.AddScoped<RestaurantCRM.Web.Services.GioHangService>();
 builder.Services.AddSingleton<RestaurantCRM.Web.Services.DonHangService>();
 builder.Services.AddSingleton<RestaurantCRM.Web.Services.PhanHoiService>();
 builder.Services.AddScoped<RestaurantCRM.Web.Services.KhaoSatService>();
+builder.Services.AddScoped<RestaurantCRM.Web.Services.TaiKhoanService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<RestaurantCRM.Web.Services.ApiTokenHandler>();
 builder.Services.AddHttpClient("ApiClient", c => {

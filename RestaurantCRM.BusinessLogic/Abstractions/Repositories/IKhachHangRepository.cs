@@ -7,13 +7,16 @@ namespace RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 public interface IKhachHangRepository
 {
     // ── Đọc ──
-    /// <summary>Danh sách quản trị: tìm theo mã/tên/SĐT/email, lọc trạng thái, kèm số đơn và tổng chi tiêu.</summary>
-    Task<List<KhachHangQuanTriDto>> DanhSachQuanTriAsync(string? search, string? trangThai);
+    /// <summary>
+    /// Danh sách quản trị: tìm theo mã/tên/SĐT/email, lọc trạng thái, kèm số đơn và tổng chi tiêu
+    /// (chỉ cộng đơn có trạng thái trong <paramref name="trangThaiTinhChiTieu"/>).
+    /// </summary>
+    Task<List<KhachHangQuanTriDto>> DanhSachQuanTriAsync(string? search, string? trangThai, IReadOnlyCollection<string> trangThaiTinhChiTieu);
     /// <summary>Thông tin + thống kê + lịch sử đánh giá/khảo sát/hóa đơn của khách (truy vấn tách).</summary>
-    Task<KhachHangChiTietDuLieu?> LayChiTietQuanTriAsync(string id);
-    /// <summary>Các dòng món đã mua trong đơn hoàn tất của khách.</summary>
-    Task<List<MonDaMuaDuLieu>> LayMonDaMuaAsync(string id);
-    Task<int> DemDonHoanTatAsync(string id);
+    Task<KhachHangChiTietDuLieu?> LayChiTietQuanTriAsync(string id, IReadOnlyCollection<string> trangThaiTinhChiTieu);
+    /// <summary>Các dòng món đã mua trong các đơn có trạng thái trong <paramref name="trangThaiDon"/> của khách.</summary>
+    Task<List<MonDaMuaDuLieu>> LayMonDaMuaAsync(string id, IReadOnlyCollection<string> trangThaiDon);
+    Task<int> DemDonTheoTrangThaiAsync(string id, IReadOnlyCollection<string> trangThaiDon);
     /// <summary>Mã các món khách đã ♥ trong hồ sơ sở thích.</summary>
     Task<List<string>> LayMaMonYeuThichAsync(string id);
     /// <summary>Phiếu hồ sơ sở thích của khách kèm câu trả lời, câu hỏi, đáp án, món.</summary>

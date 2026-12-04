@@ -9,13 +9,13 @@ public class GioHangController : Controller
 {
     private readonly GioHangService _gioHangService;
     private readonly DonHangService _donHangService;
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly TaiKhoanService _taiKhoanService;
 
-    public GioHangController(GioHangService gioHangService, DonHangService donHangService, IHttpClientFactory httpClientFactory)
+    public GioHangController(GioHangService gioHangService, DonHangService donHangService, TaiKhoanService taiKhoanService)
     {
         _gioHangService = gioHangService;
         _donHangService = donHangService;
-        _httpClientFactory = httpClientFactory;
+        _taiKhoanService = taiKhoanService;
     }
 
     [HttpGet]
@@ -64,21 +64,11 @@ public class GioHangController : Controller
             {
                 if (!string.IsNullOrEmpty(customerId))
                 {
-                    var client = _httpClientFactory.CreateClient("ApiClient");
-                    var response = await client.GetAsync($"/api/KhachHang/ThongTin/{Uri.EscapeDataString(customerId)}");
-                    if (response.IsSuccessStatusCode)
+                    var addr = (await _taiKhoanService.LayThongTinAsync(customerId))?.DiaChi;
+                    if (!string.IsNullOrWhiteSpace(addr))
                     {
-                        var jsonStr = await response.Content.ReadAsStringAsync();
-                        using var doc = System.Text.Json.JsonDocument.Parse(jsonStr);
-                        if (doc.RootElement.TryGetProperty("diaChi", out var pAddr) && pAddr.ValueKind == System.Text.Json.JsonValueKind.String)
-                        {
-                            var addr = pAddr.GetString() ?? "";
-                            if (!string.IsNullOrWhiteSpace(addr))
-                            {
-                                defaultAddress = addr;
-                                HttpContext.Session.SetString("DiaChiGiaoHang", defaultAddress);
-                            }
-                        }
+                        defaultAddress = addr;
+                        HttpContext.Session.SetString("DiaChiGiaoHang", defaultAddress);
                     }
                 }
             }

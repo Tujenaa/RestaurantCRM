@@ -20,6 +20,7 @@ using RestaurantCRM.AdminApp.Forms.VaiTro;
 using RestaurantCRM.AdminApp.Helpers;
 using RestaurantCRM.AdminApp.Config;
 using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.AdminApp.Services;
 
 namespace RestaurantCRM.AdminApp.Forms.Dashboard
 {
@@ -459,27 +460,15 @@ namespace RestaurantCRM.AdminApp.Forms.Dashboard
             }
         }
 
-        // ─────────────── Tải dữ liệu ───────────────
-        private System.Net.Http.HttpClient NewHttp()
-        {
-            return RestaurantCRM.AdminApp.Services.ApiHttp.Create(TimeSpan.FromSeconds(15));
-        }
+        // ─────────────── Tải dữ liệu (qua Services, không gọi HTTP trực tiếp) ───────────────
+        private readonly BaoCaoService _baoCaoService = new BaoCaoService();
+        private readonly HoaDonService _hoaDonService = new HoaDonService();
+        private readonly PhanHoiService _phanHoiService = new PhanHoiService();
 
         private void OnUi(Action a)
         {
             if (IsDisposed) return;
             if (InvokeRequired) BeginInvoke(a); else a();
-        }
-
-        private class DoanhThuThangDto { public int Thang { get; set; } public double DoanhThu { get; set; } }
-        private class MonBanChayDto { public string TenMon { get; set; } public double TongSoLuongBan { get; set; } }
-        private class DanhGiaFeedDto
-        {
-            public string TenKhachHang { get; set; }
-            public string TenMon { get; set; }
-            public int? SoSao { get; set; }
-            public string NoiDung { get; set; }
-            public DateTime? NgayDanhGia { get; set; }
         }
 
         private async void LoadChartAsync(UcLineChart chart)
@@ -489,14 +478,10 @@ namespace RestaurantCRM.AdminApp.Forms.Dashboard
             for (int i = 0; i < 12; i++) labels[i] = "T" + (i + 1);
             try
             {
-                using (var http = NewHttp())
-                {
-                    var data = await System.Net.Http.Json.HttpClientJsonExtensions.GetFromJsonAsync<List<DoanhThuThangDto>>(
-                        http, "api/ThongKe/DoanhThuTheoThang?nam=" + DateTime.Now.Year);
-                    if (data != null)
-                        foreach (var d in data)
-                            if (d.Thang >= 1 && d.Thang <= 12) values[d.Thang - 1] = d.DoanhThu;
-                }
+                var data = await _baoCaoService.GetDoanhThuTheoThangAsync(DateTime.Now.Year);
+                if (data != null)
+                    foreach (var d in data)
+                        if (d.Thang >= 1 && d.Thang <= 12) values[d.Thang - 1] = d.DoanhThu;
             }
             catch { /* API chưa sẵn sàng -> biểu đồ hiển thị trống */ }
             OnUi(() => { if (!chart.IsDisposed) chart.SetData(labels, values); });
@@ -507,12 +492,9 @@ namespace RestaurantCRM.AdminApp.Forms.Dashboard
             var items = new List<KeyValuePair<string, double>>();
             try
             {
-                using (var http = NewHttp())
-                {
-                    var data = await System.Net.Http.Json.HttpClientJsonExtensions.GetFromJsonAsync<List<MonBanChayDto>>(http, "api/ThongKe/MonBanChay?top=5");
-                    if (data != null)
-                        foreach (var d in data) items.Add(new KeyValuePair<string, double>(d.TenMon, d.TongSoLuongBan));
-                }
+                var data = await _baoCaoService.GetMonBanChayAsync(5);
+                if (data != null)
+                    foreach (var d in data) items.Add(new KeyValuePair<string, double>(d.TenMon, d.TongSoLuongBan));
             }
             catch { }
             OnUi(() => { if (!top.IsDisposed) top.SetItems(items); });
@@ -523,44 +505,41 @@ namespace RestaurantCRM.AdminApp.Forms.Dashboard
             var items = new List<ActivityItem>();
             try
             {
-                using (var http = NewHttp())
+                if (_role == "Khách hàng" || _role == "CRM")
                 {
-                    if (_role == "Khách hàng" || _role == "CRM")
-                    {
-                        var data = await System.Net.Http.Json.HttpClientJsonExtensions.GetFromJsonAsync<List<DanhGiaFeedDto>>(http, "api/AdminDanhGia?trangThai=TatCa");
-                        if (data != null)
-                            foreach (var d in data)
+                    var data = await _phanHoiService.GetAllAsync(trangThai: PhanHoiService.LocTatCa);
+                    if (data != null)
+                        foreach (var d in data)
+                        {
+                            if (items.Count >= 15) break;
+                            string who = string.IsNullOrWhiteSpace(d.TenKhachHang) ? "Khách ẩn danh" : d.TenKhachHang;
+                            string stars = d.SoSao.HasValue ? d.SoSao.Value + "★" : "";
+                            items.Add(new ActivityItem
                             {
-                                if (items.Count >= 15) break;
-                                string who = string.IsNullOrWhiteSpace(d.TenKhachHang) ? "Khách ẩn danh" : d.TenKhachHang;
-                                string stars = d.SoSao.HasValue ? d.SoSao.Value + "★" : "";
-                                items.Add(new ActivityItem
-                                {
-                                    Who = who,
-                                    Time = d.NgayDanhGia,
-                                    Text = who + " đánh giá " + stars + (string.IsNullOrEmpty(d.TenMon) ? "" : " món " + d.TenMon),
-                                    Status = null
-                                });
-                            }
-                    }
-                    else
-                    {
-                        var data = await System.Net.Http.Json.HttpClientJsonExtensions.GetFromJsonAsync<List<HoaDonDto>>(http, "api/AdminHoaDon");
-                        if (data != null)
-                            foreach (var d in data)
+                                Who = who,
+                                Time = d.NgayDanhGia,
+                                Text = who + " đánh giá " + stars + (string.IsNullOrEmpty(d.TenMon) ? "" : " món " + d.TenMon),
+                                Status = null
+                            });
+                        }
+                }
+                else
+                {
+                    var data = await _hoaDonService.GetAllAsync();
+                    if (data != null)
+                        foreach (var d in data)
+                        {
+                            if (items.Count >= 15) break;
+                            string who = string.IsNullOrWhiteSpace(d.TenKhachHang) ? "Khách vãng lai" : d.TenKhachHang;
+                            items.Add(new ActivityItem
                             {
-                                if (items.Count >= 15) break;
-                                string who = string.IsNullOrWhiteSpace(d.TenKhachHang) ? "Khách vãng lai" : d.TenKhachHang;
-                                items.Add(new ActivityItem
-                                {
-                                    Who = who,
-                                    Time = d.NgayDat,
-                                    Text = who + " đặt đơn #" + d.MaHoaDon + " · " + (d.TongThanhToan ?? 0).ToString("N0") + " đ"
-                                           + (string.IsNullOrEmpty(d.TrangThai) ? "" : " · " + ThemeManager.CleanStatus(d.TrangThai)),
-                                    Status = d.TrangThai
-                                });
-                            }
-                    }
+                                Who = who,
+                                Time = d.NgayDat,
+                                Text = who + " đặt đơn #" + d.MaHoaDon + " · " + (d.TongThanhToan ?? 0).ToString("N0") + " đ"
+                                       + (string.IsNullOrEmpty(d.TrangThai) ? "" : " · " + ThemeManager.CleanStatus(d.TrangThai)),
+                                Status = d.TrangThai
+                            });
+                        }
                 }
             }
             catch { }
@@ -571,38 +550,35 @@ namespace RestaurantCRM.AdminApp.Forms.Dashboard
         {
             try
             {
-                using (var http = NewHttp())
-                {
-                    var metrics = await System.Net.Http.Json.HttpClientJsonExtensions.GetFromJsonAsync<DashboardMetricsDto>(http, "api/ThongKe/DashboardMetrics");
-                    if (metrics == null || IsDisposed) return;
+                var metrics = await _baoCaoService.GetDashboardMetricsAsync();
+                if (metrics == null || IsDisposed) return;
 
-                    OnUi(() =>
+                OnUi(() =>
+                {
+                    if (c1 == null || c1.IsDisposed || c2 == null || c2.IsDisposed || c3 == null || c3.IsDisposed || c4 == null || c4.IsDisposed) return;
+                    if (_role == "Hệ thống" || _role == "Admin")
                     {
-                        if (c1 == null || c1.IsDisposed || c2 == null || c2.IsDisposed || c3 == null || c3.IsDisposed || c4 == null || c4.IsDisposed) return;
-                        if (_role == "Hệ thống" || _role == "Admin")
-                        {
-                            c1.SetValue(metrics.SoMonAn.ToString("N0"));
-                            c2.SetValue(metrics.SoNhaCungCap.ToString("N0"));
-                            c3.SetValue(metrics.SoPhieuNhapThangNay.ToString("N0"));
-                            c4.SetValue(metrics.SoTaiKhoan.ToString("N0"));
-                        }
-                        else if (_role == "Vận Hành" || _role == "Bán hàng")
-                        {
-                            c1.SetValue(metrics.DoanhThuHomNay.ToString("N0") + " đ");
-                            c2.SetValue(metrics.DonChoXuLy.ToString("N0"));
-                            c3.SetValue(metrics.DonDangGiao.ToString("N0"));
-                            c4.SetValue(metrics.DonHoanThanhHomNay.ToString("N0"));
-                        }
-                        else
-                        {
-                            c1.SetValue(metrics.TongKhachHang.ToString("N0"));
-                            c2.SetValue(metrics.DiemDanhGiaTb.ToString("0.0") + " / 5");
-                            c3.SetValue(metrics.TongDanhGia.ToString("N0"),
-                                metrics.SoDanhGiaSuaSauPhanHoi.ToString("N0") + " khách sửa sau phản hồi");
-                            c4.SetValue(metrics.KhaoSatDangMo.ToString("N0"));
-                        }
-                    });
-                }
+                        c1.SetValue(metrics.SoMonAn.ToString("N0"));
+                        c2.SetValue(metrics.SoNhaCungCap.ToString("N0"));
+                        c3.SetValue(metrics.SoPhieuNhapThangNay.ToString("N0"));
+                        c4.SetValue(metrics.SoTaiKhoan.ToString("N0"));
+                    }
+                    else if (_role == "Vận Hành" || _role == "Bán hàng")
+                    {
+                        c1.SetValue(metrics.DoanhThuHomNay.ToString("N0") + " đ");
+                        c2.SetValue(metrics.DonChoXuLy.ToString("N0"));
+                        c3.SetValue(metrics.DonDangGiao.ToString("N0"));
+                        c4.SetValue(metrics.DonHoanThanhHomNay.ToString("N0"));
+                    }
+                    else
+                    {
+                        c1.SetValue(metrics.TongKhachHang.ToString("N0"));
+                        c2.SetValue(metrics.DiemDanhGiaTb.ToString("0.0") + " / 5");
+                        c3.SetValue(metrics.TongDanhGia.ToString("N0"),
+                            metrics.SoDanhGiaSuaSauPhanHoi.ToString("N0") + " khách sửa sau phản hồi");
+                        c4.SetValue(metrics.KhaoSatDangMo.ToString("N0"));
+                    }
+                });
             }
             catch
             {

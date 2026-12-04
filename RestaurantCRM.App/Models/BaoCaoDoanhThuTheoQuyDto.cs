@@ -131,4 +131,18 @@ namespace RestaurantCRM.AdminApp.Models
         [JsonPropertyName("tongDoanhThu")]
         public double TongDoanhThu { get; set; }
     }
+
+    /// <summary>1 tháng trong api/ThongKe/DoanhThuTheoThang.</summary>
+    public class DoanhThuThangDto
+    {
+        public int Thang { get; set; }
+        public double DoanhThu { get; set; }
+    }
+
+    /// <summary>1 món trong api/ThongKe/MonBanChay.</summary>
+    public class MonBanChayDto
+    {
+        public string TenMon { get; set; }
+        public double TongSoLuongBan { get; set; }
+    }
 }

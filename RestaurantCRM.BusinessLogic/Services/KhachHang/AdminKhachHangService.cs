@@ -63,7 +63,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // Danh sách khách hàng; tìm theo mã, tên, số điện thoại, email; lọc theo trạng thái (Active / Locked).
         public async Task<List<KhachHangQuanTriDto>> DanhSachAsync(string? search, string? trangThai)
         {
-            var khachHangs = await _khachHang.DanhSachQuanTriAsync(search, trangThai);
+            var khachHangs = await _khachHang.DanhSachQuanTriAsync(search, trangThai, TrangThaiHoaDon.TinhDoanhThu);
 
             return khachHangs;
         }
@@ -88,7 +88,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/AdminKhachHang/{id} - Chi tiết khách hàng kèm lịch sử tương tác và sở thích món.
         public async Task<KetQua<KhachHangChiTietDto>> ChiTietAsync(string id)
         {
-            var khachHang = await _khachHang.LayChiTietQuanTriAsync(id);
+            var khachHang = await _khachHang.LayChiTietQuanTriAsync(id, TrangThaiHoaDon.TinhDoanhThu);
 
             if (khachHang == null)
             {
@@ -97,10 +97,10 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             // "Món hay gọi": suy ra từ các đơn đã hoàn tất (không trộn với sở thích khách tự khai).
             // Gom theo mã món, tên và loại lấy từ MON_AN để món đổi tên không bị tách đôi.
-            var chiTietDaMua = await _khachHang.LayMonDaMuaAsync(id);
+            var chiTietDaMua = await _khachHang.LayMonDaMuaAsync(id, TrangThaiHoaDon.TinhDoanhThu);
 
             // Mẫu số: tổng số đơn hoàn tất của khách
-            int soDonHoanTat = await _khachHang.DemDonHoanTatAsync(id);
+            int soDonHoanTat = await _khachHang.DemDonTheoTrangThaiAsync(id, TrangThaiHoaDon.TinhDoanhThu);
 
             // Các món khách đã ♥ trong hồ sơ sở thích
             var monYeuThich = (await _khachHang.LayMaMonYeuThichAsync(id)).ToHashSet();

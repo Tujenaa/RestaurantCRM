@@ -1,3 +1,4 @@
+using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
@@ -77,7 +78,7 @@ namespace RestaurantCRM.BusinessLogic.Services
             var startDate = new DateTime(nam, 1, 1);
             var endDate = new DateTime(nam + 1, 1, 1);
 
-            var hoaDonsTrongNam = await _thongKe.DoanhThuDonHoanTatAsync(startDate, endDate);
+            var hoaDonsTrongNam = await _thongKe.DoanhThuTheoTrangThaiAsync(startDate, endDate, TrangThaiHoaDon.TinhDoanhThu);
 
             var doanhThuTheoThang = Enumerable.Range(1, 12).Select(thang => new DoanhThuThangDto
             {
@@ -93,7 +94,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         // GET: api/ThongKe/MonBanChay - Lấy danh sách các món ăn bán chạy nhất
         public async Task<List<MonBanChayDto>> MonBanChayAsync(int top)
         {
-            var query = await _thongKe.DongMonDaBanAsync();
+            var query = await _thongKe.DongMonDaBanAsync(TrangThaiHoaDon.TinhDoanhThu);
 
             var monBanChay = query
                 .GroupBy(c => new { c.MaMon, c.TenMon })
@@ -125,13 +126,13 @@ namespace RestaurantCRM.BusinessLogic.Services
             var soTaiKhoan = await _thongKe.DemNhanVienAsync();
 
             // 2. Phân hệ Vận Hành (ghi nhận doanh thu theo ngày hoàn tất, fallback ngày đặt cho dữ liệu cũ)
-            var hoaDonsHoanThanhHomNay = await _thongKe.TongThanhToanDonHoanTatAsync(startOfDay, endOfDay);
+            var hoaDonsHoanThanhHomNay = await _thongKe.TongThanhToanTheoTrangThaiAsync(startOfDay, endOfDay, TrangThaiHoaDon.TinhDoanhThu);
 
             var doanhThuHomNay = hoaDonsHoanThanhHomNay.Sum(t => t ?? 0);
 
-            var donChoXuLy = await _thongKe.DemDonChoXuLyAsync();
+            var donChoXuLy = await _thongKe.DemDonTheoTrangThaiAsync(TrangThaiHoaDon.ChoXuLy);
 
-            var donDangGiao = await _thongKe.DemDonDangGiaoAsync();
+            var donDangGiao = await _thongKe.DemDonTheoTrangThaiAsync(TrangThaiHoaDon.DangPhucVu);
 
             var donHoanThanhHomNay = hoaDonsHoanThanhHomNay.Count;
 
@@ -241,7 +242,7 @@ namespace RestaurantCRM.BusinessLogic.Services
                 .ToList();
 
             // 3. Phân tích sở thích món ăn (lấy từ các hóa đơn hoàn thành, doanh thu thực thu đã phân bổ voucher)
-            var hoaDonHoanThanh = await _thongKe.DonHoanTatKemMonAsync();
+            var hoaDonHoanThanh = await _thongKe.DonKemMonTheoTrangThaiAsync(TrangThaiHoaDon.TinhDoanhThu);
 
             var chiTiets = new List<(string? MaMon, string TenMon, string TenLoaiMon, int SoLuong, double DoanhThuThucThu)>();
             foreach (var hd in hoaDonHoanThanh)
@@ -315,14 +316,14 @@ namespace RestaurantCRM.BusinessLogic.Services
             var startDate = new DateTime(nam, 1, 1);
             var endDate = new DateTime(nam + 1, 1, 1);
 
-            var hoaDonsTrongNam = await _thongKe.DonHoanTatTrongNamAsync(startDate, endDate);
+            var hoaDonsTrongNam = await _thongKe.DonTheoTrangThaiTrongKhoangAsync(startDate, endDate, TrangThaiHoaDon.TinhDoanhThu);
 
             // Lấy dữ liệu hao hụt kho trong năm từ sổ kho:
             // (a) Kiểm kê âm (KIEM_KE với SoLuong < 0)
             var kiemKeAmTrongNam = await _thongKe.KiemKeAmTrongNamAsync(startDate, endDate);
 
             // (b) Đơn hủy không hoàn kho (nguyên liệu đã xuất chế biến nhưng đơn bị Cancelled)
-            var maDonHuyTrongNam = await _thongKe.DonHuyTrongNamAsync(startDate, endDate);
+            var maDonHuyTrongNam = await _thongKe.DonTheoTrangThaiDatTrongKhoangAsync(startDate, endDate, TrangThaiHoaDon.DaHuy);
 
             var haoHutHuyDonTheoQuy = new double[5]; // index 1..4
             if (maDonHuyTrongNam.Count > 0)

@@ -62,9 +62,12 @@ namespace RestaurantCRM.BusinessLogic.Services
         {
             var today = DateOnly.FromDateTime(DateTime.Now);
 
-            var list = await _khuyenMai.DanhSachChuongTrinhAsync(today);
+            var list = await _khuyenMai.DanhSachChuongTrinhAsync();
 
-            return list;
+            // Trạng thái hiển thị là quy tắc nghiệp vụ (theo ngày của chương trình), tính tại đây chứ không trong truy vấn
+            return list
+                .Select(ct => ct with { TrangThai = TrangThaiTheoNgay(ct.NgayBatDau, ct.NgayKetThuc, today) })
+                .ToList();
         }
 
         public async Task<KetQua<DuLieuKetQua<ChuongTrinhKhuyenMai>>> ThemChuongTrinhAsync(ChuongTrinhCreateRequest request)
@@ -641,18 +644,12 @@ namespace RestaurantCRM.BusinessLogic.Services
 
         private static readonly string[] PhamViHopLe = { "TOAN_DON", "THEO_LOAI", "THEO_MON" };
 
-        private const string TtDangApDung = "Đang áp dụng";
-        private const string TtChuaDienRa = "Chưa diễn ra";
-        private const string TtDaKetThuc = "Đã kết thúc";
-        private static readonly string[] TrangThaiHopLe = { TtDangApDung, TtChuaDienRa, TtDaKetThuc };
+        private const string TtDaKetThuc = TrangThaiKhuyenMai.DaKetThuc;
+        private static readonly string[] TrangThaiHopLe = TrangThaiKhuyenMai.HopLe;
 
         /// <summary>Trạng thái theo khoảng ngày của chương trình (cùng quy tắc danh sách chương trình).</summary>
         private static string TrangThaiTheoNgay(DateOnly? ngayBatDau, DateOnly? ngayKetThuc, DateOnly today)
-        {
-            if (ngayKetThuc != null && today > ngayKetThuc) return TtDaKetThuc;
-            if (ngayBatDau != null && today < ngayBatDau) return TtChuaDienRa;
-            return TtDangApDung;
-        }
+            => TrangThaiKhuyenMai.TheoNgay(ngayBatDau, ngayKetThuc, today);
 
         /// <summary>
         /// Trạng thái của 1 mã khuyến mãi: đã hủy hoặc hết lượt → Đã kết thúc; còn lại theo ngày của chương trình.

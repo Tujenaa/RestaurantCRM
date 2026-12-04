@@ -8,20 +8,22 @@ namespace RestaurantCRM.DataAccess.Repositories;
 
 public sealed class ThongKeRepository(RestaurantCrmContext db) : RepositoryBase(db), IThongKeRepository
 {
-    public async Task<List<DoanhThuNgayDuLieu>> DoanhThuDonHoanTatAsync(DateTime startDate, DateTime endDate)
+    public async Task<List<DoanhThuNgayDuLieu>> DoanhThuTheoTrangThaiAsync(DateTime startDate, DateTime endDate, IReadOnlyCollection<string> trangThai)
     {
+        var ds = trangThai.ToList();
         return await Db.Set<HoaDon>()
             .Where(d => (d.NgayHoanTat ?? d.NgayDat) >= startDate && (d.NgayHoanTat ?? d.NgayDat) < endDate
-                        && (d.TrangThai == "Completed" || d.TrangThai == "Hoàn thành"))
+                        && ds.Contains(d.TrangThai!))
             .Select(d => new DoanhThuNgayDuLieu { Ngay = d.NgayHoanTat ?? d.NgayDat, TongThanhToan = d.TongThanhToan })
             .ToListAsync();
     }
 
-    public async Task<List<MonDaBanDuLieu>> DongMonDaBanAsync()
+    public async Task<List<MonDaBanDuLieu>> DongMonDaBanAsync(IReadOnlyCollection<string> trangThai)
     {
+        var ds = trangThai.ToList();
         return await Db.Set<ChiTietHoaDon>()
             .Where(c => c.MaHoaDonNavigation != null
-                        && (c.MaHoaDonNavigation.TrangThai == "Completed" || c.MaHoaDonNavigation.TrangThai == "Hoàn thành"))
+                        && ds.Contains(c.MaHoaDonNavigation.TrangThai!))
             .Select(c => new MonDaBanDuLieu { MaMon = c.MaMon, TenMon = c.MaMonNavigation != null ? c.MaMonNavigation.TenMon : "Không xác định", SoLuong = c.SoLuong })
             .ToListAsync();
     }
@@ -38,27 +40,22 @@ public sealed class ThongKeRepository(RestaurantCrmContext db) : RepositoryBase(
 
     public Task<int> DemNhanVienAsync() => Db.Set<NhanVien>().CountAsync();
 
-    public async Task<List<double?>> TongThanhToanDonHoanTatAsync(DateTime startOfDay, DateTime endOfDay)
+    public async Task<List<double?>> TongThanhToanTheoTrangThaiAsync(DateTime startOfDay, DateTime endOfDay, IReadOnlyCollection<string> trangThai)
     {
+        var ds = trangThai.ToList();
         return await Db.Set<HoaDon>()
-            .Where(d => (d.TrangThai == "Completed" || d.TrangThai == "Hoàn thành")
+            .Where(d => ds.Contains(d.TrangThai!)
                         && (d.NgayHoanTat ?? d.NgayDat) >= startOfDay
                         && (d.NgayHoanTat ?? d.NgayDat) < endOfDay)
             .Select(d => d.TongThanhToan)
             .ToListAsync();
     }
 
-    public async Task<int> DemDonChoXuLyAsync()
+    public async Task<int> DemDonTheoTrangThaiAsync(IReadOnlyCollection<string> trangThai)
     {
+        var ds = trangThai.ToList();
         return await Db.Set<HoaDon>()
-            .CountAsync(d => d.TrangThai == "Pending" || d.TrangThai == "Chờ xử lý");
-    }
-
-    public async Task<int> DemDonDangGiaoAsync()
-    {
-        return await Db.Set<HoaDon>()
-            .CountAsync(d => d.TrangThai == "Delivering" || d.TrangThai == "Đang giao"
-                          || d.TrangThai == "Preparing" || d.TrangThai == "Đang chuẩn bị");
+            .CountAsync(d => ds.Contains(d.TrangThai!));
     }
 
     public Task<int> DemKhachHangAsync() => Db.Set<KhachHang>().CountAsync();
@@ -88,13 +85,14 @@ public sealed class ThongKeRepository(RestaurantCrmContext db) : RepositoryBase(
             .ToListAsync();
     }
 
-    public async Task<List<HoaDon>> DonHoanTatKemMonAsync()
+    public async Task<List<HoaDon>> DonKemMonTheoTrangThaiAsync(IReadOnlyCollection<string> trangThai)
     {
+        var ds = trangThai.ToList();
         return await Db.Set<HoaDon>()
             .Include(h => h.ChiTietHoaDon)
                 .ThenInclude(c => c.MaMonNavigation)
                     .ThenInclude(m => m.MaLoaiMonNavigation)
-            .Where(h => h.TrangThai == "Completed" || h.TrangThai == "Hoàn thành")
+            .Where(h => ds.Contains(h.TrangThai!))
             .AsNoTracking()
             .ToListAsync();
     }
@@ -109,8 +107,9 @@ public sealed class ThongKeRepository(RestaurantCrmContext db) : RepositoryBase(
             .ToListAsync();
     }
 
-    public async Task<List<HoaDon>> DonHoanTatTrongNamAsync(DateTime startDate, DateTime endDate)
+    public async Task<List<HoaDon>> DonTheoTrangThaiTrongKhoangAsync(DateTime startDate, DateTime endDate, IReadOnlyCollection<string> trangThai)
     {
+        var ds = trangThai.ToList();
         return await Db.Set<HoaDon>()
             .Include(h => h.MaNhanVienNavigation)
                 .ThenInclude(nv => nv.MaVaiTroNavigation)
@@ -122,7 +121,7 @@ public sealed class ThongKeRepository(RestaurantCrmContext db) : RepositoryBase(
                     .ThenInclude(m => m.DinhLuong)
                         .ThenInclude(dl => dl.MaNguyenLieuNavigation)
             .Where(h => (h.NgayHoanTat ?? h.NgayDat) >= startDate && (h.NgayHoanTat ?? h.NgayDat) < endDate
-                        && (h.TrangThai == "Completed" || h.TrangThai == "Hoàn thành"))
+                        && ds.Contains(h.TrangThai!))
             .AsNoTracking()
             .ToListAsync();
     }
@@ -137,10 +136,11 @@ public sealed class ThongKeRepository(RestaurantCrmContext db) : RepositoryBase(
             .ToListAsync();
     }
 
-    public async Task<List<DonHuyDuLieu>> DonHuyTrongNamAsync(DateTime startDate, DateTime endDate)
+    public async Task<List<DonHuyDuLieu>> DonTheoTrangThaiDatTrongKhoangAsync(DateTime startDate, DateTime endDate, IReadOnlyCollection<string> trangThai)
     {
+        var ds = trangThai.ToList();
         return await Db.Set<HoaDon>()
-            .Where(h => (h.TrangThai == "Cancelled" || h.TrangThai == "Đã hủy")
+            .Where(h => ds.Contains(h.TrangThai!)
                         && h.NgayDat >= startDate && h.NgayDat < endDate)
             .Select(h => new DonHuyDuLieu { MaHoaDon = h.MaHoaDon, NgayDat = h.NgayDat })
             .AsNoTracking()

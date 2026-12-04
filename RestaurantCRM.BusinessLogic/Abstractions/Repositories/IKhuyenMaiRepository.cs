@@ -44,7 +44,8 @@ public interface IKhuyenMaiRepository
     Task<int> DemDonDungVoucherKhiLapDonAsync(string maKm);
 
     // ── Quản trị chương trình ──
-    Task<List<ChuongTrinhKhuyenMaiDto>> DanhSachChuongTrinhAsync(DateOnly today);
+    /// <summary>Danh sách chương trình (mới nhất trước) kèm số mã; trạng thái hiển thị do tầng nghiệp vụ tính.</summary>
+    Task<List<ChuongTrinhKhuyenMaiDto>> DanhSachChuongTrinhAsync();
     ValueTask<ChuongTrinhKhuyenMai?> TimChuongTrinhAsync(string id);
     /// <summary>Chương trình kèm các voucher và hóa đơn / chi tiết hóa đơn đã dùng.</summary>
     Task<ChuongTrinhKhuyenMai?> LayChuongTrinhKemVoucherAsync(string id);

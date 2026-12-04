@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using RestaurantCRM.Web.Models;
 using RestaurantCRM.Web.Services;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -11,13 +10,13 @@ namespace RestaurantCRM.Web.Controllers;
 
 public class TaiKhoanController : Controller
 {
-    private readonly IHttpClientFactory _httpClientFactory;
+    private readonly TaiKhoanService _taiKhoanService;
     private readonly GioHangService _gioHangService;
     private readonly KhaoSatService _khaoSatService;
 
-    public TaiKhoanController(IHttpClientFactory httpClientFactory, GioHangService gioHangService, KhaoSatService khaoSatService)
+    public TaiKhoanController(TaiKhoanService taiKhoanService, GioHangService gioHangService, KhaoSatService khaoSatService)
     {
-        _httpClientFactory = httpClientFactory;
+        _taiKhoanService = taiKhoanService;
         _gioHangService = gioHangService;
         _khaoSatService = khaoSatService;
     }
@@ -59,31 +58,19 @@ public class TaiKhoanController : Controller
 
         try
         {
-            var client = _httpClientFactory.CreateClient("ApiClient");
-            var response = await client.GetAsync($"/api/KhachHang/ThongTin/{Uri.EscapeDataString(maKhachHang)}");
-            if (response.IsSuccessStatusCode)
+            var thongTin = await _taiKhoanService.LayThongTinAsync(maKhachHang);
+            if (thongTin != null)
             {
-                var jsonStr = await response.Content.ReadAsStringAsync();
-                using var doc = JsonDocument.Parse(jsonStr);
-                var root = doc.RootElement;
-                if (root.TryGetProperty("hoTen", out var pName) && pName.ValueKind == JsonValueKind.String) model.HoTen = pName.GetString() ?? model.HoTen;
-                if (root.TryGetProperty("soDienThoai", out var pPhone) && pPhone.ValueKind == JsonValueKind.String) model.SoDienThoai = pPhone.GetString() ?? model.SoDienThoai;
-                if (root.TryGetProperty("email", out var pEmail))
+                if (thongTin.HoTen != null) model.HoTen = thongTin.HoTen;
+                if (thongTin.SoDienThoai != null) model.SoDienThoai = thongTin.SoDienThoai;
+                model.Email = !string.IsNullOrWhiteSpace(thongTin.Email) ? thongTin.Email : (HttpContext.Session.GetString("Email") ?? "");
+                if (!string.IsNullOrWhiteSpace(model.Email)) HttpContext.Session.SetString("Email", model.Email);
+                if (thongTin.GioiTinh != null) model.GioiTinh = thongTin.GioiTinh;
+                if (DateTime.TryParse(thongTin.NgaySinh, out var dob)) model.NgaySinh = dob;
+                if (!string.IsNullOrWhiteSpace(thongTin.DiaChi))
                 {
-                    var apiEmail = (pEmail.ValueKind == JsonValueKind.String) ? pEmail.GetString() : null;
-                    model.Email = !string.IsNullOrWhiteSpace(apiEmail) ? apiEmail : (HttpContext.Session.GetString("Email") ?? "");
-                    if (!string.IsNullOrWhiteSpace(model.Email)) HttpContext.Session.SetString("Email", model.Email);
-                }
-                if (root.TryGetProperty("gioiTinh", out var pGender) && pGender.ValueKind == JsonValueKind.String) model.GioiTinh = pGender.GetString() ?? "Không muốn tiết lộ";
-                if (root.TryGetProperty("ngaySinh", out var pDob) && pDob.ValueKind == JsonValueKind.String && DateTime.TryParse(pDob.GetString(), out var dob)) model.NgaySinh = dob;
-                if (root.TryGetProperty("diaChi", out var pAddr) && pAddr.ValueKind == JsonValueKind.String)
-                {
-                    var addr = pAddr.GetString();
-                    if (!string.IsNullOrWhiteSpace(addr))
-                    {
-                        model.DiaChi = addr;
-                        HttpContext.Session.SetString("DiaChiGiaoHang", addr);
-                    }
+                    model.DiaChi = thongTin.DiaChi;
+                    HttpContext.Session.SetString("DiaChiGiaoHang", thongTin.DiaChi);
                 }
                 if (string.IsNullOrWhiteSpace(model.DiaChi))
                 {
@@ -124,47 +111,32 @@ public class TaiKhoanController : Controller
 
         try
         {
-            var client = _httpClientFactory.CreateClient("ApiClient");
-            var payload = new { EmailOrPhone = lienHe.Trim(), MatKhau = matKhau };
-            var json = JsonSerializer.Serialize(payload);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-            var response = await client.PostAsync("/api/KhachHang/DangNhap", content);
+            var ketQua = await _taiKhoanService.DangNhapAsync(lienHe, matKhau);
 
-            if (response.IsSuccessStatusCode)
+            if (ketQua.ThanhCong)
             {
-                var responseString = await response.Content.ReadAsStringAsync();
-                using var document = JsonDocument.Parse(responseString);
-                var result = document.RootElement;
-
-                if (!result.TryGetProperty("token", out var tokenProperty) ||
-                    !result.TryGetProperty("khachHang", out var khachHang) ||
-                    !khachHang.TryGetProperty("maKhachHang", out var idProperty) ||
-                    !khachHang.TryGetProperty("hoTen", out var nameProperty))
+                if (ketQua.ThieuThongTin)
                 {
                     TempData["ThongBao"] = "API trả về thông tin đăng nhập không hợp lệ.";
                     return RedirectToAction(nameof(DangNhap), new { returnUrl });
                 }
 
-                var customerId = idProperty.GetString() ?? "";
-                HttpContext.Session.SetString("Token", tokenProperty.GetString() ?? "");
+                var customerId = ketQua.MaKhachHang;
+                HttpContext.Session.SetString("Token", ketQua.Token);
                 HttpContext.Session.SetString("MaKhachHang", customerId);
-                HttpContext.Session.SetString("HoTen", nameProperty.GetString() ?? "");
+                HttpContext.Session.SetString("HoTen", ketQua.HoTen);
 
-                if (khachHang.TryGetProperty("email", out var emailProp) && emailProp.ValueKind == JsonValueKind.String)
+                if (ketQua.Email != null)
                 {
-                    HttpContext.Session.SetString("Email", emailProp.GetString() ?? "");
+                    HttpContext.Session.SetString("Email", ketQua.Email);
                 }
-                if (khachHang.TryGetProperty("soDienThoai", out var phoneProp) && phoneProp.ValueKind == JsonValueKind.String)
+                if (ketQua.SoDienThoai != null)
                 {
-                    HttpContext.Session.SetString("SoDienThoai", phoneProp.GetString() ?? "");
+                    HttpContext.Session.SetString("SoDienThoai", ketQua.SoDienThoai);
                 }
-                if (khachHang.TryGetProperty("diaChi", out var addrProp) && addrProp.ValueKind == JsonValueKind.String)
+                if (!string.IsNullOrWhiteSpace(ketQua.DiaChi))
                 {
-                    var addr = addrProp.GetString();
-                    if (!string.IsNullOrWhiteSpace(addr))
-                    {
-                        HttpContext.Session.SetString("DiaChiGiaoHang", addr);
-                    }
+                    HttpContext.Session.SetString("DiaChiGiaoHang", ketQua.DiaChi);
                 }
 
                 // Khôi phục và hợp nhất các món trong giỏ hàng đã lưu của khách hàng
@@ -178,7 +150,7 @@ public class TaiKhoanController : Controller
                 return RedirectToAction("Index", "TrangChu");
             }
 
-            var error = await response.Content.ReadAsStringAsync();
+            var error = ketQua.Loi;
             TempData["ThongBao"] = String.IsNullOrWhiteSpace(error)
                 ? "Email/số điện thoại hoặc mật khẩu không đúng."
                 : error.Trim('"');
@@ -206,24 +178,11 @@ public class TaiKhoanController : Controller
             return RedirectToAction(nameof(DangKy));
         }
 
-        var client = _httpClientFactory.CreateClient("ApiClient");
-        DateOnly? ns = ngaySinh.HasValue ? DateOnly.FromDateTime(ngaySinh.Value) : null;
-        var payload = new
-        {
-            HoTen = hoTen.Trim(),
-            SoDienThoai = soDienThoai.Trim(),
-            Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(),
-            MatKhau = matKhau,
-            NgaySinh = ns,
-            GioiTinh = string.IsNullOrWhiteSpace(gioiTinh) ? null : gioiTinh.Trim()
-        };
-        var json = JsonSerializer.Serialize(payload);
-        var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-        HttpResponseMessage response;
+        bool ok;
+        string errorResponse;
         try
         {
-            response = await client.PostAsync("/api/KhachHang/DangKy", content);
+            (ok, errorResponse) = await _taiKhoanService.DangKyAsync(hoTen, soDienThoai, email, matKhau, ngaySinh, gioiTinh);
         }
         catch (HttpRequestException)
         {
@@ -231,7 +190,7 @@ public class TaiKhoanController : Controller
             return RedirectToAction(nameof(DangKy));
         }
 
-        if (response.IsSuccessStatusCode)
+        if (ok)
         {
             // Đăng nhập xong sẽ chuyển tới "Sở thích của tôi" (có nút "Để sau", không bắt buộc)
             TempData["ThongBao"] = "🎉 Tạo tài khoản thành công! Vui lòng đăng nhập bằng số điện thoại/email vừa đăng ký.";
@@ -239,7 +198,6 @@ public class TaiKhoanController : Controller
         }
         else
         {
-            var errorResponse = await response.Content.ReadAsStringAsync();
             TempData["ThongBao"] = "Đăng ký không thành công: " + (string.IsNullOrWhiteSpace(errorResponse) ? "Vui lòng kiểm tra lại thông tin." : errorResponse.Trim('"'));
             return RedirectToAction(nameof(DangKy));
         }
@@ -269,9 +227,6 @@ public class TaiKhoanController : Controller
 
         try
         {
-            var client = _httpClientFactory.CreateClient("ApiClient");
-            DateOnly? ngaySinh = model.NgaySinh.HasValue ? DateOnly.FromDateTime(model.NgaySinh.Value) : null;
-
             // Gửi đủ các trường; ô nào để trống là xóa giá trị đó (form đã điền sẵn giá trị cũ).
             // Địa chỉ sửa ở form riêng nên lấy từ dữ liệu hiện có của khách trên hệ thống (không lấy từ Session).
             if (cleanEmail == null && cleanSoDienThoai == null)
@@ -279,22 +234,20 @@ public class TaiKhoanController : Controller
                 TempData["ThongBao"] = "Cập nhật thất bại: Vui lòng nhập ít nhất email hoặc số điện thoại.";
                 return RedirectToAction(nameof(Index), new { tab = "profile" });
             }
-            var hienTai = await LayThongTinHienTaiAsync(client, maKhachHang);
-
-            var payload = new
+            TaiKhoanService.ThongTinKhachHang? hienTai;
+            try
             {
-                HoTen = model.HoTen?.Trim(),
-                SoDienThoai = cleanSoDienThoai,
-                Email = cleanEmail,
-                NgaySinh = ngaySinh,
-                GioiTinh = cleanGioiTinh,
-                DiaChi = hienTai?.DiaChi
-            };
+                hienTai = await _taiKhoanService.LayThongTinAsync(maKhachHang);
+            }
+            catch (HttpRequestException)
+            {
+                hienTai = null; // không lấy được thông tin hiện có: vẫn thử gửi cập nhật như trước
+            }
 
-            var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            var response = await client.PutAsync($"/api/KhachHang/ThongTin/{Uri.EscapeDataString(maKhachHang)}", content);
+            var (ok, err) = await _taiKhoanService.CapNhatThongTinAsync(maKhachHang, model.HoTen?.Trim(), cleanSoDienThoai, cleanEmail,
+                model.NgaySinh, cleanGioiTinh, hienTai?.DiaChi);
 
-            if (response.IsSuccessStatusCode)
+            if (ok)
             {
                 HttpContext.Session.SetString("HoTen", model.HoTen?.Trim() ?? "");
                 // Ô trống đã bị xóa trên hệ thống → bỏ khỏi Session
@@ -305,7 +258,6 @@ public class TaiKhoanController : Controller
             }
             else
             {
-                var err = await response.Content.ReadAsStringAsync();
                 if (TaiKhoanBiKhoaHelper.LaTaiKhoanBiKhoa(err)) return this.DangXuatVaVeDangNhap();
                 TempData["ThongBao"] = "Cập nhật thất bại: " + (string.IsNullOrWhiteSpace(err) ? "Lỗi không xác định." : err.Trim('"'));
             }
@@ -349,23 +301,14 @@ public class TaiKhoanController : Controller
 
         try
         {
-            var client = _httpClientFactory.CreateClient("ApiClient");
-            var payload = new
-            {
-                matKhauCu = matKhauCu,
-                matKhauMoi = matKhauMoi
-            };
+            var (ok, err) = await _taiKhoanService.DoiMatKhauAsync(maKhachHang, matKhauCu, matKhauMoi);
 
-            var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            var response = await client.PutAsync($"/api/KhachHang/DoiMatKhau/{Uri.EscapeDataString(maKhachHang)}", content);
-
-            if (response.IsSuccessStatusCode)
+            if (ok)
             {
                 TempData["ThongBao"] = "🎉 Đổi mật khẩu thành công!";
             }
             else
             {
-                var err = await response.Content.ReadAsStringAsync();
                 if (TaiKhoanBiKhoaHelper.LaTaiKhoanBiKhoa(err)) return this.DangXuatVaVeDangNhap();
                 TempData["ThongBao"] = "Đổi mật khẩu thất bại: " + (string.IsNullOrWhiteSpace(err) ? "Mật khẩu cũ không chính xác." : err.Trim('"'));
             }
@@ -403,19 +346,15 @@ public class TaiKhoanController : Controller
 
         try
         {
-            var client = _httpClientFactory.CreateClient("ApiClient");
-            var payload = new { DiaChi = cleanAddress };
-            var content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-            var response = await client.PutAsync($"/api/KhachHang/DiaChi/{Uri.EscapeDataString(maKhachHang)}", content);
+            var (ok, err) = await _taiKhoanService.LuuDiaChiAsync(maKhachHang, cleanAddress);
 
-            if (response.IsSuccessStatusCode)
+            if (ok)
             {
                 HttpContext.Session.SetString("DiaChiGiaoHang", cleanAddress);
                 TempData["ThongBao"] = "🎉 Cập nhật địa chỉ giao hàng thành công!";
             }
             else
             {
-                var err = await response.Content.ReadAsStringAsync();
                 if (TaiKhoanBiKhoaHelper.LaTaiKhoanBiKhoa(err)) return this.DangXuatVaVeDangNhap();
                 TempData["ThongBao"] = "Cập nhật địa chỉ thất bại: " + (string.IsNullOrWhiteSpace(err) ? "Lỗi không xác định." : err.Trim('"'));
             }
@@ -478,26 +417,4 @@ public class TaiKhoanController : Controller
         return RedirectToAction(nameof(SoThich));
     }
 
-    private sealed class ThongTinKhachHangApi
-    {
-        public string? Email { get; set; }
-        public string? SoDienThoai { get; set; }
-        public string? DiaChi { get; set; }
-    }
-
-    /// <summary>Lấy thông tin hiện có của khách từ API (null nếu không lấy được).</summary>
-    private static async Task<ThongTinKhachHangApi?> LayThongTinHienTaiAsync(HttpClient client, string maKhachHang)
-    {
-        try
-        {
-            var response = await client.GetAsync($"/api/KhachHang/ThongTin/{Uri.EscapeDataString(maKhachHang)}");
-            if (!response.IsSuccessStatusCode) return null;
-            var json = await response.Content.ReadAsStringAsync();
-            return JsonSerializer.Deserialize<ThongTinKhachHangApi>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-        }
-        catch (HttpRequestException)
-        {
-            return null;
-        }
-    }
 }

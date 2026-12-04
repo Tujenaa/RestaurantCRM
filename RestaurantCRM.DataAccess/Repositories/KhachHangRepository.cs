@@ -8,8 +8,9 @@ namespace RestaurantCRM.DataAccess.Repositories;
 
 public sealed class KhachHangRepository(RestaurantCrmContext db) : RepositoryBase(db), IKhachHangRepository
 {
-    public async Task<List<KhachHangQuanTriDto>> DanhSachQuanTriAsync(string? search, string? trangThai)
+    public async Task<List<KhachHangQuanTriDto>> DanhSachQuanTriAsync(string? search, string? trangThai, IReadOnlyCollection<string> trangThaiTinhChiTieu)
     {
+        var dsTinh = trangThaiTinhChiTieu.ToList();
         var query = Db.Set<KhachHang>().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -41,15 +42,16 @@ public sealed class KhachHangRepository(RestaurantCrmContext db) : RepositoryBas
                 DiaChi = k.DiaChi,
                 TrangThai = k.TrangThai,
                 SoDonHang = k.HoaDon.Count(),
-                TongChiTieu = k.HoaDon.Where(d => d.TrangThai == "Completed").Sum(d => d.TongThanhToan) ?? 0
+                TongChiTieu = k.HoaDon.Where(d => dsTinh.Contains(d.TrangThai!)).Sum(d => d.TongThanhToan) ?? 0
             })
             .ToListAsync();
 
         return khachHangs;
     }
 
-    public async Task<KhachHangChiTietDuLieu?> LayChiTietQuanTriAsync(string id)
+    public async Task<KhachHangChiTietDuLieu?> LayChiTietQuanTriAsync(string id, IReadOnlyCollection<string> trangThaiTinhChiTieu)
     {
+        var dsTinh = trangThaiTinhChiTieu.ToList();
         return await Db.Set<KhachHang>()
             .AsSplitQuery()
             .Where(k => k.MaKhachHang == id)
@@ -64,7 +66,7 @@ public sealed class KhachHangRepository(RestaurantCrmContext db) : RepositoryBas
                 DiaChi = k.DiaChi,
                 TrangThai = k.TrangThai,
                 SoDonHang = k.HoaDon.Count(),
-                TongChiTieu = k.HoaDon.Where(d => d.TrangThai == "Completed").Sum(d => d.TongThanhToan) ?? 0,
+                TongChiTieu = k.HoaDon.Where(d => dsTinh.Contains(d.TrangThai!)).Sum(d => d.TongThanhToan) ?? 0,
                 SoDanhGia = k.DanhGia.Count(),
                 // Không tính phiếu hồ sơ sở thích (không phải khảo sát)
                 SoKhaoSatDaTraLoi = k.PhieuTraLoi.Count(p => !(p.MaKhaoSatNavigation != null && p.MaKhaoSatNavigation.LaSoThich)),
@@ -108,12 +110,13 @@ public sealed class KhachHangRepository(RestaurantCrmContext db) : RepositoryBas
             .FirstOrDefaultAsync();
     }
 
-    public async Task<List<MonDaMuaDuLieu>> LayMonDaMuaAsync(string id)
+    public async Task<List<MonDaMuaDuLieu>> LayMonDaMuaAsync(string id, IReadOnlyCollection<string> trangThaiDon)
     {
+        var dsTrangThai = trangThaiDon.ToList();
         return await Db.Set<ChiTietHoaDon>()
             .Where(ct => ct.MaHoaDonNavigation != null
                 && ct.MaHoaDonNavigation.MaKhachHang == id
-                && ct.MaHoaDonNavigation.TrangThai == "Completed"
+                && dsTrangThai.Contains(ct.MaHoaDonNavigation.TrangThai!)
                 && ct.SoLuong > 0
                 && ct.MaMon != null)
             .Select(ct => new MonDaMuaDuLieu
@@ -130,10 +133,11 @@ public sealed class KhachHangRepository(RestaurantCrmContext db) : RepositoryBas
             .ToListAsync();
     }
 
-    public async Task<int> DemDonHoanTatAsync(string id)
+    public async Task<int> DemDonTheoTrangThaiAsync(string id, IReadOnlyCollection<string> trangThaiDon)
     {
+        var dsTrangThai = trangThaiDon.ToList();
         return await Db.Set<HoaDon>()
-            .CountAsync(d => d.MaKhachHang == id && d.TrangThai == "Completed");
+            .CountAsync(d => d.MaKhachHang == id && dsTrangThai.Contains(d.TrangThai!));
     }
 
     public async Task<List<string>> LayMaMonYeuThichAsync(string id)

@@ -1,3 +1,4 @@
+using RestaurantCRM.BusinessLogic.Common;
 using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 using RestaurantCRM.BusinessLogic.DTOs;
@@ -67,7 +68,7 @@ public sealed class HoaDonRepository(RestaurantCrmContext db) : RepositoryBase(d
 
         return await Db.Set<HoaDon>().AsNoTracking()
             .Where(h => h.MaHoaDon == maHoaDon)
-            .Select(h => h.TrangThai ?? "Pending")
+            .Select(h => h.TrangThai ?? TrangThaiHoaDon.Pending)
             .FirstAsync();
     }
 

@@ -23,6 +23,10 @@ Solution gồm 5 project, tổ chức theo 3 lớp:
   - Data         : RestaurantCRM.DataAccess (.NET 8 – EF Core, DbContext, repository theo nghiệp vụ, Unit of Work, sao lưu CSDL)
   BusinessLogic chỉ chứa quy tắc nghiệp vụ, không tham chiếu EF Core / SqlClient: mọi truy vấn, khóa dòng, giao dịch,
   SQL thô và thao tác file sao lưu nằm trong DataAccess, gọi qua interface khai báo ở BusinessLogic/Abstractions.
+  Repository chỉ truy vấn, không tự quyết quy tắc: trạng thái nào được tính (đơn tính doanh thu, đơn hủy trả suất
+  khuyến mãi, trạng thái chương trình khuyến mãi...) khai báo ở BusinessLogic/Common (TrangThaiHoaDon, TrangThaiMon,
+  TrangThaiKhuyenMai) và do service truyền xuống.
+  App và Web: Forms / Controllers không gọi HTTP trực tiếp; mọi lời gọi API đi qua lớp Services/ của từng project.
 
 Chiều tham chiếu:
   RestaurantCRM.API         -> BusinessLogic, DataAccess (DataAccess chỉ dùng trong Program.cs: AddDataAccess, EnsureSchemaPatches)

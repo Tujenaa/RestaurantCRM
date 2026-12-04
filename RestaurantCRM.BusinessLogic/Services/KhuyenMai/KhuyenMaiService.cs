@@ -38,7 +38,10 @@ namespace RestaurantCRM.BusinessLogic.Services
             // 3. Voucher theo món ăn
             var vMon = await _khuyenMai.VoucherMonCongKhaiAsync(today);
 
-            var all = vDon.Concat(vLoai).Concat(vMon).ToList();
+            // Repository chỉ trả các mã đang hiệu lực (trong hạn, còn lượt, chưa hủy): gắn nhãn trạng thái tại tầng nghiệp vụ
+            var all = vDon.Concat(vLoai).Concat(vMon)
+                .Select(v => v with { TrangThai = TrangThaiKhuyenMai.DangApDung })
+                .ToList();
             return all;
         }
 

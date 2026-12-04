@@ -555,65 +555,62 @@ namespace RestaurantCRM.AdminApp.Forms.PhanTich
         {
             try
             {
-                using (var http = ApiHttp.Create(TimeSpan.FromSeconds(15)))
+                var data = await new BaoCaoService().GetPhanTichKhachHangAsync();
+                if (data == null || IsDisposed) return;
+
+                // 1. Tab Độ tuổi: Cập nhật thẻ biểu đồ & DataGridView
+                _demographics.SetData(data);
+
+                _dgvDoTuoi.Rows.Clear();
+                if (data.DoTuoi != null)
                 {
-                    var data = await http.GetFromJsonAsync<PhanTichKhachHangDto>("api/ThongKe/PhanTichKhachHang");
-                    if (data == null || IsDisposed) return;
-
-                    // 1. Tab Độ tuổi: Cập nhật thẻ biểu đồ & DataGridView
-                    _demographics.SetData(data);
-
-                    _dgvDoTuoi.Rows.Clear();
-                    if (data.DoTuoi != null)
+                    foreach (var it in data.DoTuoi)
                     {
-                        foreach (var it in data.DoTuoi)
-                        {
-                            _dgvDoTuoi.Rows.Add(it.TenNhom, it.MoTa, it.SoLuong.ToString("N0"), $"{it.TyLe:0.0}%");
-                        }
+                        _dgvDoTuoi.Rows.Add(it.TenNhom, it.MoTa, it.SoLuong.ToString("N0"), $"{it.TyLe:0.0}%");
                     }
-
-                    _lblDoTuoiSummary.Text = $"Độ tuổi trung bình: {data.DoTuoiTrungBinh:0.0} tuổi  ·  Đã cập nhật ngày sinh: {data.KhachHangCoNgaySinh:N0} / {data.TongKhachHang:N0} khách ({((double)data.KhachHangCoNgaySinh / Math.Max(1, data.TongKhachHang) * 100):0.0}%)";
-
-                    // 2. Tab Sở thích gọi món: Cập nhật Top list & DataGridView
-                    var foodItems = new List<KeyValuePair<string, double>>();
-                    _allFoodItems = data.TopMonUaThich ?? new List<MonUaThichItemDto>();
-
-                    if (_cboLoaiFood != null)
-                    {
-                        _updatingFoodFilter = true;
-                        try
-                        {
-                            string prev = _cboLoaiFood.SelectedItem as string;
-                            var cats = _allFoodItems
-                                .Select(x => x.TenLoaiMon)
-                                .Where(c => !string.IsNullOrWhiteSpace(c))
-                                .Distinct(StringComparer.OrdinalIgnoreCase)
-                                .OrderBy(c => c)
-                                .ToList();
-                            _cboLoaiFood.Items.Clear();
-                            _cboLoaiFood.Items.Add("Tất cả loại món");
-                            foreach (var c in cats) _cboLoaiFood.Items.Add(c);
-                            int idx = !string.IsNullOrEmpty(prev) ? _cboLoaiFood.Items.IndexOf(prev) : 0;
-                            _cboLoaiFood.SelectedIndex = idx >= 0 ? idx : 0;
-                        }
-                        finally { _updatingFoodFilter = false; }
-                    }
-
-                    foreach (var m in _allFoodItems)
-                    {
-                        string label = $"{m.TenMon}  ·  {m.TyLeUaThich:0.0}%";
-                        foodItems.Add(new KeyValuePair<string, double>(label, m.SoLuongGoi));
-                    }
-
-                    RenderFoodGrid();
-
-                    if (foodItems.Count == 0)
-                        _topFood.Subtitle = "CHƯA CÓ DỮ LIỆU ĐẶT MÓN HOÀN THÀNH";
-                    else
-                        _topFood.Subtitle = "XẾP HẠNG THEO SỐ LƯỢT ĐẶT MÓN";
-
-                    _topFood.SetItems(foodItems);
                 }
+
+                _lblDoTuoiSummary.Text = $"Độ tuổi trung bình: {data.DoTuoiTrungBinh:0.0} tuổi  ·  Đã cập nhật ngày sinh: {data.KhachHangCoNgaySinh:N0} / {data.TongKhachHang:N0} khách ({((double)data.KhachHangCoNgaySinh / Math.Max(1, data.TongKhachHang) * 100):0.0}%)";
+
+                // 2. Tab Sở thích gọi món: Cập nhật Top list & DataGridView
+                var foodItems = new List<KeyValuePair<string, double>>();
+                _allFoodItems = data.TopMonUaThich ?? new List<MonUaThichItemDto>();
+
+                if (_cboLoaiFood != null)
+                {
+                    _updatingFoodFilter = true;
+                    try
+                    {
+                        string prev = _cboLoaiFood.SelectedItem as string;
+                        var cats = _allFoodItems
+                            .Select(x => x.TenLoaiMon)
+                            .Where(c => !string.IsNullOrWhiteSpace(c))
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .OrderBy(c => c)
+                            .ToList();
+                        _cboLoaiFood.Items.Clear();
+                        _cboLoaiFood.Items.Add("Tất cả loại món");
+                        foreach (var c in cats) _cboLoaiFood.Items.Add(c);
+                        int idx = !string.IsNullOrEmpty(prev) ? _cboLoaiFood.Items.IndexOf(prev) : 0;
+                        _cboLoaiFood.SelectedIndex = idx >= 0 ? idx : 0;
+                    }
+                    finally { _updatingFoodFilter = false; }
+                }
+
+                foreach (var m in _allFoodItems)
+                {
+                    string label = $"{m.TenMon}  ·  {m.TyLeUaThich:0.0}%";
+                    foodItems.Add(new KeyValuePair<string, double>(label, m.SoLuongGoi));
+                }
+
+                RenderFoodGrid();
+
+                if (foodItems.Count == 0)
+                    _topFood.Subtitle = "CHƯA CÓ DỮ LIỆU ĐẶT MÓN HOÀN THÀNH";
+                else
+                    _topFood.Subtitle = "XẾP HẠNG THEO SỐ LƯỢT ĐẶT MÓN";
+
+                _topFood.SetItems(foodItems);
             }
             catch (Exception)
             {
