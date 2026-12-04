@@ -75,13 +75,22 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             var right = DataGridViewContentAlignment.MiddleRight;
             _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "ThoiGian", HeaderText = "Thời gian", FillWeight = 14, DefaultCellStyle = { Format = "dd/MM/yyyy HH:mm" } });
             _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colLoai", DataPropertyName = "LoaiHienThi", HeaderText = "Loại", FillWeight = 13 });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Nhap", HeaderText = "Nhập", FillWeight = 8, DefaultCellStyle = { Format = "#,##0.##", Alignment = right, ForeColor = ThemeManager.Green } });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Xuat", HeaderText = "Xuất", FillWeight = 8, DefaultCellStyle = { Format = "#,##0.##", Alignment = right, ForeColor = ThemeManager.Red } });
-            _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TonSau", HeaderText = "Tồn sau", FillWeight = 9, DefaultCellStyle = { Format = "#,##0.##", Alignment = right, Font = new Font(ThemeManager.FontFamily, 9F, FontStyle.Bold) } });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Nhap", HeaderText = "Nhập", FillWeight = 8, DefaultCellStyle = { Alignment = right, ForeColor = ThemeManager.Green } });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "Xuat", HeaderText = "Xuất", FillWeight = 8, DefaultCellStyle = { Alignment = right, ForeColor = ThemeManager.Red } });
+            _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "TonSau", HeaderText = "Tồn sau", FillWeight = 9, DefaultCellStyle = { Alignment = right, Font = new Font(ThemeManager.FontFamily, 9F, FontStyle.Bold) } });
             _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "DonGia", HeaderText = "Đơn giá", FillWeight = 10, DefaultCellStyle = { Format = "#,##0", Alignment = right, NullValue = "—" } });
             _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "MaChungTu", HeaderText = "Chứng từ", FillWeight = 12, DefaultCellStyle = { NullValue = "—" } });
             _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "NhanVienHienThi", HeaderText = "Nhân viên", FillWeight = 12 });
             _grid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = "GhiChu", HeaderText = "Ghi chú", FillWeight = 24 });
+            // Nhập / Xuất / Tồn sau: số tròn hiện số nguyên, có phần lẻ thì 2 chữ số thập phân
+            _grid.CellFormatting += (s, e) =>
+            {
+                if (e.RowIndex < 0 || !(e.Value is decimal v)) return;
+                var cot = _grid.Columns[e.ColumnIndex].DataPropertyName;
+                if (cot != "Nhap" && cot != "Xuat" && cot != "TonSau") return;
+                e.Value = DonViTinhHelper.HienThi(v);
+                e.FormattingApplied = true;
+            };
         }
 
         private async Task TaiAsync()
@@ -109,7 +118,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 // Mới nhất lên đầu cho dễ xem
                 _grid.DataSource = tk.ChiTiet.OrderByDescending(d => d.ThoiGian).ThenByDescending(d => d.MaLichSu).ToList();
                 var dvt = string.IsNullOrWhiteSpace(tk.DonViTinh) ? "" : " " + tk.DonViTinh;
-                _lblTong.Text = $"{tk.ChiTiet.Count} dòng  ·  Nhập: {tk.TongNhap:#,##0.##}{dvt}  ·  Xuất: {tk.TongXuat:#,##0.##}{dvt}  ·  Tồn hiện tại: {tk.TonHienTai:#,##0.##}{dvt}";
+                _lblTong.Text = $"{tk.ChiTiet.Count} dòng  ·  Nhập: {DonViTinhHelper.HienThi(tk.TongNhap)}{dvt}  ·  Xuất: {DonViTinhHelper.HienThi(tk.TongXuat)}{dvt}  ·  Tồn hiện tại: {DonViTinhHelper.HienThi(tk.TonHienTai)}{dvt}";
             }
             finally
             {

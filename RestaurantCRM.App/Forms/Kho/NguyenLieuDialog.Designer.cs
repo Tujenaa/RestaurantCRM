@@ -164,7 +164,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             // 
             // numTonKho
             // 
-            this.numTonKho.DecimalPlaces = 0;
+            this.numTonKho.DecimalPlaces = 2;
             this.numTonKho.Font = new System.Drawing.Font("Segoe UI", 9.5F);
             this.numTonKho.Increment = new decimal(new int[] { 1, 0, 0, 0 });
             this.numTonKho.Location = new System.Drawing.Point(145, 199);

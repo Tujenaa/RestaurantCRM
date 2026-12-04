@@ -169,11 +169,13 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             // Nạp danh sách nguyên liệu
             _cboNguyenLieu.Format += (s, e) =>
             {
-                if (e.ListItem is TonKhoDto t) e.Value = $"{t.TenNguyenLieu} · sổ: {t.SoLuongTon:#,##0.##} {t.DonViTinh}";
+                if (e.ListItem is TonKhoDto t) e.Value = $"{t.TenNguyenLieu} · sổ: {DonViTinhHelper.HienThi(t.SoLuongTon)} {t.DonViTinh}";
             };
             _cboNguyenLieu.SelectedIndexChanged += (s, e) =>
             {
-                if (_cboNguyenLieu.SelectedItem is TonKhoDto t) _numThucTe.Value = Math.Min(_numThucTe.Maximum, Math.Max(0, t.SoLuongTon));
+                if (!(_cboNguyenLieu.SelectedItem is TonKhoDto t)) return;
+                DonViTinhHelper.CauHinhO(_numThucTe, t.DonViTinh);   // kg, lít...: 2 số lẻ; đơn vị đếm: số nguyên
+                _numThucTe.Value = Math.Min(_numThucTe.Maximum, Math.Max(0, t.SoLuongTon));
             };
             _cboNguyenLieu.DataSource = _tonKho;
             UiStyler.EnableAutoComplete(_cboNguyenLieu);
@@ -280,6 +282,15 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                     e.Value = val;
                     e.ParsingApplied = true;
                 }
+            };
+            // Ô Theo sổ / Thực tế: định dạng theo đơn vị (cả khi đang sửa ô)
+            _grid.CellFormatting += (s, e) =>
+            {
+                if (e.RowIndex < 0 || !(e.Value is decimal v) || !(_grid.Rows[e.RowIndex].DataBoundItem is Dong d)) return;
+                var ten = _grid.Columns[e.ColumnIndex].Name;
+                if (ten != "colTheoSo" && ten != "colThucTe") return;
+                e.Value = DonViTinhHelper.HienThi(v);
+                e.FormattingApplied = true;
             };
             _grid.EditingControlShowing += (s, e) =>
             {
@@ -391,7 +402,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             else if (col == "colTheoSo")
             {
                 using (var f = new Font(ThemeManager.FontFamily, 9.5F))
-                    TextRenderer.DrawText(e.Graphics, d.TonTheoSo.ToString("#,##0.00"), f, padRect, ThemeManager.Ink2, TF | TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+                    TextRenderer.DrawText(e.Graphics, DonViTinhHelper.HienThi(d.TonTheoSo), f, padRect, ThemeManager.Ink2, TF | TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
             }
             else if (col == "colThucTe")
             {
@@ -401,7 +412,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 if (d.TonThucTe.HasValue)
                 {
                     using (var f = new Font(ThemeManager.FontFamily, 9.5F, FontStyle.Bold))
-                        TextRenderer.DrawText(e.Graphics, d.TonThucTe.Value.ToString("#,##0.00"), f, inner, ThemeManager.Ink, TF | TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
+                        TextRenderer.DrawText(e.Graphics, DonViTinhHelper.HienThi(d.TonThucTe.Value), f, inner, ThemeManager.Ink, TF | TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
                 }
                 else
                 {
@@ -420,7 +431,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                 {
                     decimal cl = d.ChenhLech.Value;
                     Color fc = cl < 0 ? ThemeManager.Red : cl > 0 ? ThemeManager.Green : ThemeManager.Muted;
-                    string txt = cl == 0 ? "0.00" : cl.ToString("+#,##0.00;-#,##0.00");
+                    string txt = DonViTinhHelper.HienThiCoDau(cl);
                     using (var f = new Font(ThemeManager.FontFamily, 9.5F, cl == 0 ? FontStyle.Regular : FontStyle.Bold))
                         TextRenderer.DrawText(e.Graphics, txt, f, padRect, fc, TF | TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
                 }
@@ -547,9 +558,14 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                     Notify.Warn(this, $"Tồn thực tế của '{d.TenNguyenLieu}' phải >= 0 và tối đa 2 chữ số thập phân.");
                     return;
                 }
+                if (!DonViTinhHelper.ChoPhepSoLe(d.DonViTinh) && decimal.Truncate(tt) != tt)
+                {
+                    Notify.Warn(this, $"'{d.TenNguyenLieu}' tính theo {d.DonViTinh}, tồn thực tế phải là số nguyên.");
+                    return;
+                }
                 if (d.CoLech && string.IsNullOrWhiteSpace(d.LyDo) && ghiChu.Length == 0)
                 {
-                    Notify.Warn(this, $"'{d.TenNguyenLieu}' lệch {d.ChenhLech.Value:+#,##0.##;-#,##0.##} {d.DonViTinh} so với sổ. Vui lòng nhập lý do riêng hoặc ghi chú chung.");
+                    Notify.Warn(this, $"'{d.TenNguyenLieu}' lệch {DonViTinhHelper.HienThiCoDau(d.ChenhLech.Value)} {d.DonViTinh} so với sổ. Vui lòng nhập lý do riêng hoặc ghi chú chung.");
                     return;
                 }
             }
@@ -558,7 +574,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             var lech = daDem.Where(d => d.CoLech).ToList();
             var tomTat = lech.Count == 0
                 ? $"Đã đếm {daDem.Count} nguyên liệu và đều khớp sổ, sổ kho không thay đổi."
-                : string.Join("\n", lech.Take(15).Select(d => $"•  {d.TenNguyenLieu}: {d.ChenhLech.Value:+#,##0.##;-#,##0.##} {d.DonViTinh}"))
+                : string.Join("\n", lech.Take(15).Select(d => $"•  {d.TenNguyenLieu}: {DonViTinhHelper.HienThiCoDau(d.ChenhLech.Value)} {d.DonViTinh}"))
                   + (lech.Count > 15 ? $"\n... và {lech.Count - 15} dòng khác" : "");
             if (chuaDem > 0) tomTat += $"\n\n(Bỏ qua {chuaDem} dòng chưa đếm.)";
             if (!Notify.Confirm(this, "Điều chỉnh tồn kho theo kiểm kê:\n\n" + tomTat + "\n\nTiếp tục?", "Xác nhận kiểm kê")) return;

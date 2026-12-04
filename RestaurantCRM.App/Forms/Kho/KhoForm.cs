@@ -369,7 +369,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                     else if (muc == "SapHet")
                     {
                         e.Value = item.TonToiThieu > 0
-                            ? $"Sắp hết (≤ {item.TonToiThieu:#,##0.##})"
+                            ? "Sắp hết (≤ " + DonViTinhHelper.HienThi(item.TonToiThieu) + ")"
                             : "Sắp hết hàng";
                     }
                     else
@@ -379,10 +379,10 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
                     e.FormattingApplied = true;
                 }
 
-                // Định dạng số lượng tồn: gọn gàng không bị số 0 vô nghĩa ở đuôi
+                // Số lượng tồn: đơn vị đo lường 2 chữ số thập phân, đơn vị đếm số nguyên
                 if (e.ColumnIndex >= 0 && dgvKho.Columns[e.ColumnIndex].DataPropertyName == "SoLuongTon")
                 {
-                    e.Value = item.SoLuongTon.ToString("#,##0.##");
+                    e.Value = DonViTinhHelper.HienThi(item.SoLuongTon);
                     e.FormattingApplied = true;
                 }
             }

@@ -309,7 +309,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
 
                 if (e.ColumnIndex >= 0 && dgvNguyenLieu.Columns[e.ColumnIndex].DataPropertyName == "SoLuongTon")
                 {
-                    e.Value = item.SoLuongTon.ToString("#,##0.##");
+                    e.Value = DonViTinhHelper.HienThi(item.SoLuongTon);
                     e.FormattingApplied = true;
                 }
             }

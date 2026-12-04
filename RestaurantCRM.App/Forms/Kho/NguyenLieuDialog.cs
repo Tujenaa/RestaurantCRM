@@ -52,7 +52,15 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
             }
             Controls.Add(_lblTonToiThieu);
             Controls.Add(_numTonToiThieu);
+            cboDVT.TextChanged += (s, e) => CapNhatCheDoSoLuong();
             ClientSize = new Size(ClientSize.Width, ClientSize.Height + dong);
+        }
+
+        /// <summary>Số lượng theo đơn vị đang chọn: đơn vị đo lường (kg, lít...) 2 chữ số thập phân, đơn vị đếm số nguyên.</summary>
+        private void CapNhatCheDoSoLuong() {
+            string dvt = cboDVT.Text;
+            numTonKho.DecimalPlaces = DonViTinhHelper.ChoPhepSoLe(dvt) ? 2 : 0;  // chỉ hiển thị, không sửa giá trị tồn
+            DonViTinhHelper.CauHinhO(_numTonToiThieu, dvt);
         }
 
         private void NguyenLieuDialog_Load(object sender, EventArgs e) {
@@ -88,6 +96,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
                 }
             }
 
+            CapNhatCheDoSoLuong();
             txtTenNL.Focus();
         }
 

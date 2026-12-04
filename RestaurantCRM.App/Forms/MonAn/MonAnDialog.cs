@@ -634,6 +634,12 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
                     e.ParsingApplied = true;
                 }
             };
+            // Ô định lượng: số tròn hiện số nguyên (15), có phần lẻ thì 2 chữ số thập phân (0,50)
+            dgvDinhLuong.CellFormatting += (s, e) => {
+                if (e.RowIndex < 0 || !(e.Value is decimal v) || dgvDinhLuong.Columns[e.ColumnIndex].Name != "colSoLuong") return;
+                e.Value = DonViTinhHelper.HienThi(v);
+                e.FormattingApplied = true;
+            };
             dgvDinhLuong.EditingControlShowing += (s, e) => {
                 if (e.Control is TextBox tb) {
                     tb.BackColor = Color.White;
@@ -735,7 +741,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn {
                 DrawInputBox(e.Graphics, box, sel);
                 var inner = new Rectangle(box.X + 6, box.Y, Math.Max(0, box.Width - 14), box.Height);
                 using (var f = new Font(ThemeManager.FontFamily, 9.25F, FontStyle.Bold))
-                    TextRenderer.DrawText(e.Graphics, item.SoLuongCan.ToString("0.00"), f, inner, ThemeManager.Ink,
+                    TextRenderer.DrawText(e.Graphics, DonViTinhHelper.HienThi(item.SoLuongCan), f, inner, ThemeManager.Ink,
                         TF | TextFormatFlags.Right | TextFormatFlags.VerticalCenter);
             } else if (col == "colDvt") {
                 using (var f = new Font(ThemeManager.FontFamily, 9F))

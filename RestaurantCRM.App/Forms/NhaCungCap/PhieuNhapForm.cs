@@ -333,7 +333,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
             {
                 Name = string.IsNullOrWhiteSpace(c.TenNguyenLieu) ? c.MaNguyenLieu : c.TenNguyenLieu,
                 Code = c.MaNguyenLieu + "  ·  " + DetailSidePanel.Money(c.DonGiaNhap) + (string.IsNullOrWhiteSpace(c.DonViTinh) ? "" : "/" + c.DonViTinh),
-                Qty = c.SoLuong.ToString("#,##0.##") + (string.IsNullOrWhiteSpace(c.DonViTinh) ? "" : " " + c.DonViTinh),
+                Qty = DonViTinhHelper.HienThi(c.SoLuong) + (string.IsNullOrWhiteSpace(c.DonViTinh) ? "" : " " + c.DonViTinh),
                 Amount = DetailSidePanel.Money(c.ThanhTien)
             }).ToList();
             _side.SetItems("Nguyên liệu (" + chiTiet.Count + " mặt hàng)", items, "Phiếu nhập không có nguyên liệu nào.");
