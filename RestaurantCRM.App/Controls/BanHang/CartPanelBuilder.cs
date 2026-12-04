@@ -69,8 +69,11 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
         private ComboBox _cboPaymentMethod;
         private TextBox _txtGhiChu;
         private Button _btnPay;
+        private bool _pricingReady = true;
 
         // Callbacks
+        /// <summary>Người dùng bấm vào ô tổng tiền khi tính giá lỗi (thử gọi server lại).</summary>
+        public event Action RetryPricingClicked;
         public event Action<CartItem, int> QuantityChanged;
         public event Action<CartItem> ItemRemoved;
         public event Action ClearCartRequested;
@@ -373,6 +376,10 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             _lblTotalValue = MakeSummaryLabel("0 đ", 15F, true, ThemeManager.Primary, ContentAlignment.MiddleRight);
             totalCaption.Margin = new Padding(0, S(2), 0, S(2));
             _lblTotalValue.Margin = new Padding(0, S(2), 0, S(2));
+            _lblTotalValue.Click += (s, e) =>
+            {
+                if (_lblTotalValue.Cursor == Cursors.Hand) RetryPricingClicked?.Invoke();
+            };
             t.Controls.Add(totalCaption, 0, 4);
             t.Controls.Add(_lblTotalValue, 1, 4);
 
@@ -600,7 +607,8 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
         public void SetPayButtonEnabled(bool enabled)
         {
-            if (_btnPay != null) _btnPay.Enabled = enabled;
+            // Chỉ cho bấm khi giá trên giỏ đã khớp kết quả server
+            if (_btnPay != null) _btnPay.Enabled = enabled && _pricingReady;
         }
 
         public void ResetQuickVoucherText()
@@ -612,7 +620,10 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             }
         }
 
-        public void Render(CartService cartService, OrderCalculationService calcService, VoucherDto appliedVoucher, IEnumerable<VoucherDto> allVouchers)
+        /// <summary>
+        /// Vẽ lại giỏ hàng. Mọi số tiền (giá từng phần, tiền hàng, giảm voucher, tổng) lấy từ kết quả server trong <paramref name="pricing"/>.
+        /// </summary>
+        public void Render(CartService cartService, OrderCalculationService calcService, VoucherDto appliedVoucher, IEnumerable<VoucherDto> allVouchers, CartPricing pricing)
         {
             int distinctCount = cartService.DistinctCount;
             int totalQty = cartService.TotalQuantity;
@@ -632,14 +643,34 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             RenderCartLines(cartService);
 
-            decimal subTotal = cartService.SubTotal;
-            var (bestVoucher, bestDisc) = calcService.FindBestVoucher(subTotal, allVouchers, cartService.Items);
-            var (_, voucherDiscount, finalTotal) = calcService.CalculateTotals(cartService.Items, appliedVoucher);
+            pricing = pricing ?? CartPricing.Empty;
+            bool ready = distinctCount == 0 || pricing.Status == CartPricingStatus.Ready;
+            _pricingReady = ready;
+            if (_btnPay != null) _btnPay.Enabled = ready;
+            _lblTotalValue.Cursor = pricing.Status == CartPricingStatus.Error ? Cursors.Hand : Cursors.Default;
 
-            UpdatePromoBox(subTotal, appliedVoucher, bestVoucher, bestDisc, calcService, cartService.Items);
+            if (!ready)
+            {
+                // Chưa có / không lấy được giá server: không hiển thị số tự tính để tránh báo sai giá cho khách
+                _lblSubTotalValue.Text = "…";
+                _lblDiscountCaption.Visible = false;
+                _lblDiscountValue.Visible = false;
+                bool isError = pricing.Status == CartPricingStatus.Error;
+                _lblTotalValue.Text = isError ? "Lỗi tính giá – bấm để thử lại" : "Đang tính…";
+                _lblTotalValue.ForeColor = isError ? ThemeManager.Red : ThemeManager.Muted;
+                return;
+            }
+            _lblTotalValue.ForeColor = ThemeManager.Primary;
+
+            decimal subTotal = distinctCount == 0 ? 0m : pricing.SubTotal;
+            decimal voucherDiscount = distinctCount == 0 ? 0m : pricing.VoucherDiscount;
+            decimal finalTotal = distinctCount == 0 ? 0m : pricing.FinalTotal;
+            var (bestVoucher, bestDisc) = calcService.FindBestVoucher(subTotal, allVouchers, cartService.Items);
+
+            UpdatePromoBox(subTotal, appliedVoucher, voucherDiscount, bestVoucher, bestDisc);
 
             decimal dishDiscounts = cartService.Items.Sum(x => x.LineDiscount);
-            decimal originalSubTotal = cartService.Items.Sum(x => (x.BasePrice > 0 ? x.BasePrice : x.Price) * x.Quantity);
+            decimal originalSubTotal = subTotal + dishDiscounts;
 
             if (dishDiscounts > 0)
             {
@@ -784,25 +815,12 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             var fPrice = new Font("Segoe UI", 8.5F);
             var fTotal = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-            string totalText = $"{item.LineTotal:N0} đ";
+            string totalText = item.PricePending ? "…" : $"{item.LineTotal:N0} đ";
             int totalW = TextRenderer.MeasureText(totalText, fTotal).Width + S(4);
             int lineH = TextRenderer.MeasureText("Ag", fTotal).Height + S(2);
             int lineY = card.Height - pad - lineH + S(2);
 
-            string unitPriceText;
-            if (item.EffectiveDiscountedQty > 0 && item.RegularQty > 0)
-            {
-                unitPriceText = $"{item.Price:N0} đ × {item.EffectiveDiscountedQty} + {item.BasePrice:N0} đ × {item.RegularQty} (gốc)";
-            }
-            else if (item.EffectiveDiscountedQty > 0)
-            {
-                decimal chietKhau = item.BasePrice - item.Price;
-                unitPriceText = $"{item.Price:N0} đ (gốc {item.BasePrice:N0} đ, CK -{chietKhau:N0} đ) × {item.Quantity}";
-            }
-            else
-            {
-                unitPriceText = $"{(item.BasePrice > 0 ? item.BasePrice : item.Price):N0} đ × {item.Quantity}";
-            }
+            string unitPriceText = BuildUnitPriceText(item);
             var lblPrice = new Label
             {
                 Text = unitPriceText,
@@ -987,7 +1005,27 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             return host;
         }
 
-        private void UpdatePromoBox(decimal subTotal, VoucherDto appliedVoucher, VoucherDto best, decimal bestDisc, OrderCalculationService calcService, IEnumerable<CartItem> cartItems)
+        /// <summary>Dòng đơn giá theo phân đoạn server, VD "80.000 đ × 2 + 90.000 đ × 3 + 100.000 đ × 1 (gốc)".</summary>
+        private static string BuildUnitPriceText(CartItem item)
+        {
+            if (item.PricePending)
+                return $"{item.BasePrice:N0} đ × {item.Quantity} · đang tính giá…";
+
+            var segs = item.Segments;
+            if (segs.Count == 1)
+            {
+                var s = segs[0];
+                return s.UnitDiscount > 0
+                    ? $"{s.UnitPrice:N0} đ (gốc {item.BasePrice:N0} đ, CK -{s.UnitDiscount:N0} đ) × {s.Quantity}"
+                    : $"{s.UnitPrice:N0} đ × {s.Quantity}";
+            }
+
+            return string.Join(" + ", segs.Select(s => s.UnitDiscount > 0
+                ? $"{s.UnitPrice:N0} đ × {s.Quantity}"
+                : $"{s.UnitPrice:N0} đ × {s.Quantity} (gốc)"));
+        }
+
+        private void UpdatePromoBox(decimal subTotal, VoucherDto appliedVoucher, decimal appliedDiscount, VoucherDto best, decimal bestDisc)
         {
             if (subTotal <= 0)
             {
@@ -1004,10 +1042,9 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             if (appliedVoucher != null)
             {
-                var (_, disc, _) = calcService.EvaluateVoucher(appliedVoucher, subTotal, cartItems);
                 _lblPromoTitle.Text = $"Mã [{appliedVoucher.MaVoucher}]";
                 _lblPromoTitle.ForeColor = Color.FromArgb(22, 163, 74);
-                _lblPromoSub.Text = $"Giảm -{disc:N0} đ";
+                _lblPromoSub.Text = $"Giảm -{appliedDiscount:N0} đ";
                 SetVoucherApplied(true);
                 _btnPromoAction.Text = "Bỏ mã";
                 _btnPromoAction.BackColor = Color.FromArgb(254, 242, 242);

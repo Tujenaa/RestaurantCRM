@@ -438,6 +438,23 @@ namespace RestaurantCRM.BusinessLogic.Services
             return (lines, null);
         }
 
+        /// <summary>Mã ưu đãi hiển thị (MaVoucher) của 1 dòng món đã phân bổ; null nếu dòng nguyên giá.</summary>
+        private static string? TenMaKhuyenMaiTang1(ChiTietHoaDon line, Tier1PromoContext ctx)
+        {
+            if ((line.TienGiamMon ?? 0) <= 0) return null;
+            if (!string.IsNullOrEmpty(line.MaKmsp))
+            {
+                var p = ctx.DishPromos.FirstOrDefault(x => string.Equals(x.MaKmsp, line.MaKmsp, StringComparison.OrdinalIgnoreCase));
+                return string.IsNullOrWhiteSpace(p?.MaVoucher) ? line.MaKmsp : p!.MaVoucher;
+            }
+            if (!string.IsNullOrEmpty(line.MaKmLoai))
+            {
+                var p = ctx.CategoryPromos.FirstOrDefault(x => string.Equals(x.MaKMLoai, line.MaKmLoai, StringComparison.OrdinalIgnoreCase));
+                return string.IsNullOrWhiteSpace(p?.MaVoucher) ? line.MaKmLoai : p!.MaVoucher;
+            }
+            return null;
+        }
+
         // POST: api/HoaDon/TinhTienGioHang - Tính tạm tính, phân bổ quỹ suất giảm món & voucher toàn đơn (kèm chốt chặn giá vốn BOM)
         public async Task<CartPreviewResult> TinhTienGioHangAsync(CartPreviewRequest request, string? maKhachHang = null)
         {
@@ -471,10 +488,19 @@ namespace RestaurantCRM.BusinessLogic.Services
                 double tienGiamTong = 0;
                 double thanhTienTong = 0;
                 double donGiaSauGiamMin = monAn.DonGia.Value;
+                var phanDoan = new List<CartPreviewSegmentResult>();
 
                 foreach (var line in allocatedLines)
                 {
                     previewLines.Add((line, monAn));
+                    int slDoan = line.SoLuong ?? 0;
+                    phanDoan.Add(new CartPreviewSegmentResult
+                    {
+                        SoLuong = slDoan,
+                        DonGiaSauGiam = line.DonGiaSauGiam ?? monAn.DonGia.Value,
+                        TienGiamDonVi = slDoan > 0 ? (line.TienGiamMon ?? 0) / slDoan : 0,
+                        MaKhuyenMai = TenMaKhuyenMaiTang1(line, promoCtx)
+                    });
                     tongTienHang += line.ThanhTien ?? 0;
                     thanhTienTong += line.ThanhTien ?? 0;
                     tienGiamTong += line.TienGiamMon ?? 0;
@@ -494,7 +520,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                     DonGiaGoc = monAn.DonGia.Value,
                     DonGiaSauGiam = soLuongDuocGiam > 0 ? donGiaSauGiamMin : monAn.DonGia.Value,
                     TienGiamMon = tienGiamTong,
-                    ThanhTien = thanhTienTong
+                    ThanhTien = thanhTienTong,
+                    PhanDoan = phanDoan
                 });
             }
 

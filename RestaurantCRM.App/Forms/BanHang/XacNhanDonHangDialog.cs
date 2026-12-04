@@ -170,33 +170,28 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             var displayList = new List<object>();
             foreach (var x in items)
             {
-                int discQty = x.EffectiveDiscountedQty;
-                int regQty = x.RegularQty;
+                // Mỗi phân đoạn giá do server phân bổ là 1 dòng (VD: 2 phần KM A, 3 phần KM B, 1 phần nguyên giá)
+                var segs = x.PricePending
+                    ? new List<CartPriceSegment> { new CartPriceSegment { Quantity = x.Quantity, UnitPrice = x.BasePrice } }
+                    : x.Segments;
+                bool nhieuDoan = segs.Count > 1;
 
-                if (discQty > 0)
+                foreach (var s in segs)
                 {
+                    string ten = x.Name;
+                    if (nhieuDoan)
+                        ten += s.UnitDiscount > 0
+                            ? (string.IsNullOrEmpty(s.PromoCode) ? " (ưu đãi)" : $" (ưu đãi {s.PromoCode})")
+                            : " (nguyên giá)";
+
                     displayList.Add(new
                     {
-                        Name = regQty > 0 ? $"{x.Name} (ưu đãi)" : x.Name,
+                        Name = ten,
                         BasePriceText = $"{x.BasePrice:N0} đ",
-                        DiscountText = $"-{(x.BasePrice - x.Price):N0} đ",
-                        PriceText = $"{x.Price:N0} đ",
-                        Quantity = discQty,
-                        SubTotalText = $"{x.Price * discQty:N0} đ"
-                    });
-                }
-
-                if (regQty > 0)
-                {
-                    decimal regPrice = x.BasePrice > 0 ? x.BasePrice : x.Price;
-                    displayList.Add(new
-                    {
-                        Name = discQty > 0 ? $"{x.Name} (nguyên giá)" : x.Name,
-                        BasePriceText = $"{regPrice:N0} đ",
-                        DiscountText = "—",
-                        PriceText = $"{regPrice:N0} đ",
-                        Quantity = regQty,
-                        SubTotalText = $"{regPrice * regQty:N0} đ"
+                        DiscountText = s.UnitDiscount > 0 ? $"-{s.UnitDiscount:N0} đ" : "—",
+                        PriceText = $"{s.UnitPrice:N0} đ",
+                        Quantity = s.Quantity,
+                        SubTotalText = $"{s.Total:N0} đ"
                     });
                 }
             }
@@ -242,7 +237,7 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             };
 
             decimal dishDiscounts = items.Sum(x => x.LineDiscount);
-            decimal originalTotal = items.Sum(x => (x.BasePrice > 0 ? x.BasePrice : x.Price) * x.Quantity);
+            decimal originalTotal = items.Sum(x => x.BasePrice * x.Quantity);
 
             int totalQty = items.Sum(x => x.Quantity);
             if (dishDiscounts > 0)

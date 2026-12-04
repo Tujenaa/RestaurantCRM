@@ -86,9 +86,6 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
         /// </summary>
         public (bool success, string message, bool isWarning) AddItem(
             MonAnDto mon,
-            decimal effPrice,
-            string promoText,
-            string appliedVoucherCode = null,
             IEnumerable<MonAnDto> allMonAn = null)
         {
             if (mon == null) return (false, "Món ăn không hợp lệ.", true);
@@ -117,37 +114,74 @@ namespace RestaurantCRM.AdminApp.Services.BanHang
                     MaMon = mon.MaMonAn,
                     Name = mon.TenMonAn,
                     BasePrice = mon.Gia,
-                    Price = effPrice,
                     Quantity = 1,
                     MaxStock = mon.SoLuongTon,
-                    PromoInfo = promoText,
                     MaLoaiMon = mon.MaLoaiMon,
-                    GiaVon = mon.GiaVonUocTinh,
-                    AppliedVoucherCode = appliedVoucherCode,
-                    DiscountedQuantity = effPrice < mon.Gia ? 1 : 0
+                    GiaVon = mon.GiaVonUocTinh
                 });
                 return (true, null, false);
             }
 
             item.Quantity++;
             item.MaxStock = mon.SoLuongTon;
-            item.Price = effPrice;
-            item.PromoInfo = promoText;
-            item.AppliedVoucherCode = appliedVoucherCode;
             return (true, null, false);
         }
 
         /// <summary>
-        /// Đồng bộ lại đơn giá khuyến mãi và mã ưu đãi tốt nhất (Tầng 1) cho các món đang có trong giỏ hàng
-        /// khi danh sách voucher / khuyến mãi trên hệ thống vừa thay đổi (ví dụ mã cũ hết hạn/bị ẩn, mã mới đôn lên).
+        /// Gán giá từng phần theo kết quả server (api/HoaDon/TinhTienGioHang) cho các món trong giỏ.
+        /// Chỉ nhận kết quả khớp đúng số lượng hiện tại; món không khớp giữ trạng thái "đang tính".
         /// </summary>
-        public bool SyncPromotions(
-            IEnumerable<MonAnDto> allMonAn,
-            IEnumerable<VoucherDto> vouchers,
-            OrderCalculationService calcService)
+        public void ApplyServerPreview(CartPreviewResponseDto preview)
         {
-            if (calcService == null || !_cart.Any()) return false;
-            return calcService.AllocateCartPromotions(_cart, allMonAn, vouchers);
+            var byMon = new Dictionary<string, CartPreviewItemDto>(StringComparer.OrdinalIgnoreCase);
+            if (preview?.ChiTiet != null)
+            {
+                foreach (var ct in preview.ChiTiet)
+                {
+                    if (!string.IsNullOrEmpty(ct?.MaMon) && !byMon.ContainsKey(ct.MaMon))
+                        byMon[ct.MaMon] = ct;
+                }
+            }
+
+            foreach (var item in _cart)
+            {
+                item.Segments = new List<CartPriceSegment>();
+                if (!byMon.TryGetValue(item.MaMon ?? "", out var sv) || sv.SoLuong != item.Quantity) continue;
+
+                item.BasePrice = (decimal)sv.DonGiaGoc;
+                if (sv.PhanDoan != null && sv.PhanDoan.Count > 0)
+                {
+                    foreach (var pd in sv.PhanDoan)
+                    {
+                        if (pd.SoLuong <= 0) continue;
+                        item.Segments.Add(new CartPriceSegment
+                        {
+                            Quantity = pd.SoLuong,
+                            UnitPrice = (decimal)pd.DonGiaSauGiam,
+                            UnitDiscount = (decimal)pd.TienGiamDonVi,
+                            PromoCode = pd.MaKhuyenMai
+                        });
+                    }
+                }
+                else
+                {
+                    // Server cũ chưa trả phân đoạn: dựng từ số liệu tổng (giảm / nguyên giá)
+                    int giam = Math.Max(0, Math.Min(sv.SoLuongDuocGiam, sv.SoLuong));
+                    if (giam > 0)
+                        item.Segments.Add(new CartPriceSegment
+                        {
+                            Quantity = giam,
+                            UnitPrice = (decimal)sv.DonGiaSauGiam,
+                            UnitDiscount = (decimal)(sv.DonGiaGoc - sv.DonGiaSauGiam)
+                        });
+                    if (sv.SoLuong - giam > 0)
+                        item.Segments.Add(new CartPriceSegment
+                        {
+                            Quantity = sv.SoLuong - giam,
+                            UnitPrice = (decimal)sv.DonGiaGoc
+                        });
+                }
+            }
         }
 
         /// <summary>

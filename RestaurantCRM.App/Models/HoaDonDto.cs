@@ -240,8 +240,29 @@ namespace RestaurantCRM.AdminApp.Models {
         [JsonPropertyName("donGiaSauGiam")]
         public double DonGiaSauGiam { get; set; }
 
+        [JsonPropertyName("tienGiamMon")]
+        public double TienGiamMon { get; set; }
+
         [JsonPropertyName("thanhTien")]
         public double ThanhTien { get; set; }
+
+        /// <summary>Các phân đoạn giá do server phân bổ quỹ suất (nguồn giá duy nhất hiển thị trên POS).</summary>
+        [JsonPropertyName("phanDoan")]
+        public List<CartPreviewSegmentDto> PhanDoan { get; set; } = new List<CartPreviewSegmentDto>();
+    }
+
+    public class CartPreviewSegmentDto {
+        [JsonPropertyName("soLuong")]
+        public int SoLuong { get; set; }
+
+        [JsonPropertyName("donGiaSauGiam")]
+        public double DonGiaSauGiam { get; set; }
+
+        [JsonPropertyName("tienGiamDonVi")]
+        public double TienGiamDonVi { get; set; }
+
+        [JsonPropertyName("maKhuyenMai")]
+        public string MaKhuyenMai { get; set; }
     }
 
     public class CreateOrderItemDto {

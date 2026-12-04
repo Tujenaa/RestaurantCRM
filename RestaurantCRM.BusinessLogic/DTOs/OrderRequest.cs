@@ -72,5 +72,21 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public double DonGiaSauGiam { get; set; }
         public double TienGiamMon { get; set; }
         public double ThanhTien { get; set; }
+
+        /// <summary>
+        /// Các phân đoạn giá của dòng món, đúng như server phân bổ quỹ suất (hết suất KM này thì chuyển KM khác, rồi nguyên giá).
+        /// Client hiển thị theo danh sách này, không tự tính lại.
+        /// </summary>
+        public List<CartPreviewSegmentResult> PhanDoan { get; set; } = new List<CartPreviewSegmentResult>();
+    }
+
+    public class CartPreviewSegmentResult
+    {
+        public int SoLuong { get; set; }
+        public double DonGiaSauGiam { get; set; }
+        public double TienGiamDonVi { get; set; }
+
+        /// <summary>Mã ưu đãi (MaVoucher) áp cho phân đoạn này; null = nguyên giá.</summary>
+        public string? MaKhuyenMai { get; set; }
     }
 }
