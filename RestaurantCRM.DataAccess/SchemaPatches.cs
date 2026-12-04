@@ -6,8 +6,9 @@ namespace RestaurantCRM.DataAccess;
 public static class SchemaPatches
 {
     /// <summary>
-    /// Bổ sung cột DANH_GIA.daXuLy cho CSDL cũ (chạy 1 lần, an toàn khi cột đã có).
-    /// Phản hồi đã có câu trả lời được coi là đã xử lý.
+    /// Vá lược đồ cho CSDL tạo từ script cũ (chạy mỗi lần khởi động, an toàn khi đã vá):
+    /// bổ sung cột DANH_GIA.daXuLy (phản hồi đã có câu trả lời được coi là đã xử lý),
+    /// đổi tên cột soLuongToiThieu → soLuongToiDa ở 3 bảng KM, gỡ ràng buộc nhập kho chỉ nhận số nguyên.
     /// (Chuyển nguyên văn từ Program.cs; gọi tại cùng vị trí, ngay sau app.Build().)
     /// </summary>
     public static void EnsureSchemaPatches(this IServiceProvider services, ILogger logger)
@@ -30,7 +31,17 @@ IF COL_LENGTH('KM_THEO_LOAI', 'soLuongToiThieu') IS NOT NULL AND COL_LENGTH('KM_
     EXEC sp_rename 'KM_THEO_LOAI.soLuongToiThieu', 'soLuongToiDa', 'COLUMN';
 
 IF COL_LENGTH('KM_THEO_SP', 'soLuongToiThieu') IS NOT NULL AND COL_LENGTH('KM_THEO_SP', 'soLuongToiDa') IS NULL
-    EXEC sp_rename 'KM_THEO_SP.soLuongToiThieu', 'soLuongToiDa', 'COLUMN';");
+    EXEC sp_rename 'KM_THEO_SP.soLuongToiThieu', 'soLuongToiDa', 'COLUMN';
+
+-- Cho phép nhập kho số lượng lẻ (kg, lít...) trên CSDL tạo từ script cũ: gỡ ràng buộc bắt số nguyên
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_LICH_SU_KHO_nhapNguyen')
+    ALTER TABLE LICH_SU_KHO DROP CONSTRAINT CK_LICH_SU_KHO_nhapNguyen;
+
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_CHI_TIET_PHIEU_NHAP_soLuong' AND definition LIKE '%round%')
+BEGIN
+    ALTER TABLE CHI_TIET_PHIEU_NHAP DROP CONSTRAINT CK_CHI_TIET_PHIEU_NHAP_soLuong;
+    ALTER TABLE CHI_TIET_PHIEU_NHAP ADD CONSTRAINT CK_CHI_TIET_PHIEU_NHAP_soLuong CHECK (soLuong > 0);
+END");
         }
         catch (Exception ex)
         {

@@ -81,7 +81,7 @@ public partial class RestaurantCrmContext : DbContext
     {
         if (!optionsBuilder.IsConfigured)
         {
-            optionsBuilder.UseSqlServer("Name=ConnectionStrings:DefaultConnection");
+            optionsBuilder.UseSqlServer("Name=ConnectionStrings:DefaultConnection", sql => sql.UseCompatibilityLevel(120));
         }
     }
     protected override void OnModelCreating(ModelBuilder modelBuilder)

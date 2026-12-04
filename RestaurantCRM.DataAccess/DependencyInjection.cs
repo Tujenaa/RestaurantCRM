@@ -15,8 +15,11 @@ public static class DependencyInjection
     /// </summary>
     public static IServiceCollection AddDataAccess(this IServiceCollection services, IConfiguration configuration)
     {
+        // Mức tương thích 120 (SQL Server 2014): EF không dùng OPENJSON cho danh sách.Contains(...) mà sinh IN (...),
+        // nên chạy được cả trên CSDL / bản SQL Server cũ (OPENJSON cần mức tương thích 130+).
         services.AddDbContext<RestaurantCrmContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+            options.UseSqlServer(configuration.GetConnectionString("DefaultConnection"),
+                sql => sql.UseCompatibilityLevel(120)));
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<ISaoLuuCsdl, SqlServerSaoLuuCsdl>();
         services.AddSingleton<ITepExcel, RestaurantCRM.DataAccess.TepTin.ClosedXmlTepExcel>();
