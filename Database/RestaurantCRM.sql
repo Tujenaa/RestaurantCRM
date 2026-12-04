@@ -208,7 +208,7 @@ CREATE TABLE KM_THEO_DON_HANG (
     phanTramGiam FLOAT NULL,
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
-    soLuongToiThieu INT NULL DEFAULT 1,
+    soLuongToiDa INT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_DON_HANG_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
@@ -225,7 +225,7 @@ CREATE TABLE KM_THEO_LOAI (
     phanTramGiam FLOAT NULL,
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
-    soLuongToiThieu INT NULL DEFAULT 1,
+    soLuongToiDa INT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_LOAI_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
@@ -241,7 +241,7 @@ CREATE TABLE KM_THEO_SP (
     phanTramGiam FLOAT NULL,
     tienGiam FLOAT NULL,
     giamToiDa FLOAT NULL,
-    soLuongToiThieu INT NULL DEFAULT 1,
+    soLuongToiDa INT NULL DEFAULT 1,
     CONSTRAINT CK_KM_THEO_SP_giamHopLe CHECK (
         (phanTramGiam IS NOT NULL AND tienGiam IS NULL AND phanTramGiam > 0 AND phanTramGiam <= 100) OR
         (tienGiam IS NOT NULL AND phanTramGiam IS NULL AND tienGiam > 0)
