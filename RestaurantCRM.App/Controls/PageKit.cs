@@ -220,7 +220,6 @@ namespace RestaurantCRM.AdminApp.Controls
             if (hasFooter)
             {
                 footer = new Panel { Dock = DockStyle.Bottom, Height = 46, BackColor = Color.White };
-                footer.Paint += (s, e) => { using (var pen = new Pen(ThemeManager.Line)) e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0); };
                 var fl = new FlowLayoutPanel { Dock = DockStyle.Left, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, WrapContents = false, BackColor = Color.White, Padding = new Padding(0, 6, 0, 0) };
                 if (spec.SecondaryActions != null)
                     foreach (var b in spec.SecondaryActions) { ButtonSkin.SetKind(b, ButtonSkin.Kind.Secondary); FitButton(b); b.Margin = new Padding(0, 0, 8, 0); fl.Controls.Add(b); }
