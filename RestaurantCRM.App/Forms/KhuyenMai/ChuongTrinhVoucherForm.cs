@@ -49,10 +49,14 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
         private TextBox _txtSearchMon;
         private ComboBox _cboStatusMon;
 
-        public ChuongTrinhVoucherForm(KhuyenMaiService service, ChuongTrinhDto chuongTrinh)
+        // Mã voucher (MaKmvoucher) cần chọn sẵn sau lần tải đầu (mở từ tab "Tất cả mã khuyến mãi")
+        private string _focusMaKmvoucher;
+
+        public ChuongTrinhVoucherForm(KhuyenMaiService service, ChuongTrinhDto chuongTrinh, string focusMaKmvoucher = null)
         {
             _service = service ?? new KhuyenMaiService();
             _chuongTrinh = chuongTrinh ?? throw new ArgumentNullException(nameof(chuongTrinh));
+            _focusMaKmvoucher = focusMaKmvoucher;
 
             Text = $"Voucher chương trình [{_chuongTrinh.MaChuongTrinh}] {_chuongTrinh.TenChuongTrinh}";
             Size = new Size(1220, 740);
@@ -385,11 +389,34 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             };
         }
 
-        private static string FormatLuotDung(VoucherDto v)
+        private static string FormatLuotDung(VoucherDto v) => KhuyenMaiUi.FormatLuotDung(v);
+
+        /// <summary>Chọn tab theo phạm vi của mã cần focus rồi chọn & cuộn tới dòng của mã đó (chỉ 1 lần).</summary>
+        private void FocusVoucherOnce()
         {
-            return (v.SoLuongToiDa.HasValue && v.SoLuongToiDa.Value > 0)
-                ? $"{v.SoLuongDaDung ?? 0} / {v.SoLuongToiDa.Value} lượt"
-                : "Không giới hạn";
+            if (string.IsNullOrEmpty(_focusMaKmvoucher)) return;
+            string ma = _focusMaKmvoucher;
+            _focusMaKmvoucher = null;
+
+            var v = _voucherList.FirstOrDefault(x => string.Equals(x.MaKmvoucher, ma, StringComparison.OrdinalIgnoreCase));
+            if (v == null) return;
+
+            SelectTabByScope(v.PhamViApDung);
+            var grid = v.PhamViApDung == "THEO_LOAI" ? _dgvVoucherLoai : v.PhamViApDung == "THEO_MON" ? _dgvVoucherMon : _dgvVoucherDon;
+            foreach (DataGridViewRow row in grid.Rows)
+            {
+                if (!(row.Tag is VoucherDto rv) || !string.Equals(rv.MaKmvoucher, ma, StringComparison.OrdinalIgnoreCase)) continue;
+                grid.ClearSelection();
+                row.Selected = true;
+                try
+                {
+                    grid.CurrentCell = row.Cells[0];
+                    grid.FirstDisplayedScrollingRowIndex = row.Index;
+                }
+                catch (InvalidOperationException) { /* lưới chưa hiển thị: vẫn giữ dòng được chọn */ }
+                grid.Focus();
+                break;
+            }
         }
 
         private VoucherDto GetSelectedVoucher(DataGridView targetGrid)
@@ -429,6 +456,8 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
                 _lblStatVoucherDon.Text = _voucherList.Count(x => x.PhamViApDung == "TOAN_DON" && x.TrangThai == "Đang áp dụng") + " / " + countDon;
                 _lblStatVoucherLoai.Text = _voucherList.Count(x => x.PhamViApDung == "THEO_LOAI" && x.TrangThai == "Đang áp dụng") + " / " + countLoai;
                 _lblStatVoucherMon.Text = _voucherList.Count(x => x.PhamViApDung == "THEO_MON" && x.TrangThai == "Đang áp dụng") + " / " + countMon;
+
+                FocusVoucherOnce();
             }
             catch (Exception ex)
             {
