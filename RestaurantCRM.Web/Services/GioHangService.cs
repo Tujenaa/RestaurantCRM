@@ -291,6 +291,19 @@ public class GioHangService
                     }
                 }
 
+                if (!string.IsNullOrWhiteSpace(model.MaVoucher) && !preview.VoucherHopLe)
+                {
+                    // Mã đã áp trước đó nay không còn hợp lệ: gỡ khỏi giỏ và báo lý do cho khách, không âm thầm bỏ giảm giá
+                    var lyDo = string.IsNullOrWhiteSpace(preview.ThongBaoVoucher)
+                        ? "Mã đã hết hiệu lực hoặc không phù hợp với đơn hàng hiện tại"
+                        : preview.ThongBaoVoucher.Trim().TrimEnd('.');
+                    model.ThongBaoVoucherBiGo =
+                        $"Mã ưu đãi {model.MaVoucher} không còn áp dụng được. Lý do: {lyDo}. Hệ thống đã gỡ mã khỏi đơn hàng, bạn có thể chọn mã khác.";
+                    session.Remove(VoucherKey);
+                    session.Remove(VoucherInfoKey);
+                    model.MaVoucher = null;
+                }
+
                 model.GiamGia = (!string.IsNullOrWhiteSpace(model.MaVoucher) && preview.VoucherHopLe)
                     ? (decimal)preview.TienGiamVoucher
                     : 0m;

@@ -15,6 +15,14 @@
     <span class="step">3. Hoàn tất</span>
 </div>
 
+@if (!string.IsNullOrWhiteSpace(Model.GioHang.ThongBaoVoucherBiGo))
+{
+    <div class="alert alert-warning" role="alert" style="background:#fff7ed; border:1.5px solid #fdba74; color:#9a3412; padding:16px 20px; border-radius:14px; margin-bottom:24px;">
+        <h4 style="margin:0 0 6px; font-size:15px; font-weight:800;">Mã ưu đãi đã bị gỡ khỏi đơn hàng</h4>
+        <p style="margin:0; font-size:13.5px; line-height:1.5;">@Model.GioHang.ThongBaoVoucherBiGo</p>
+    </div>
+}
+
 @if (!ViewData.ModelState.IsValid || ViewBag.ErrorMessage != null)
 {
     <div class="alert alert-danger" style="background:#ffebee; border:1px solid #ef9a9a; color:#c62828; padding:16px 20px; border-radius:14px; margin-bottom:24px;">

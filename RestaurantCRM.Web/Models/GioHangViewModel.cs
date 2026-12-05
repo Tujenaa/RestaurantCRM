@@ -77,6 +77,9 @@ public class GioHangViewModel
     public string? MaVoucher { get; set; }
     public decimal GiamGia { get; set; }
 
+    // Mã đã áp trước đó nhưng lần tải này server báo không còn hợp lệ → đã tự gỡ; chỉ để hiển thị cảnh báo
+    public string? ThongBaoVoucherBiGo { get; set; }
+
     // Tổng tiền theo giá gốc của các món được chọn
     public decimal TongTienGoc => ItemsDaChon.Sum(x => (x.DonGiaGoc > 0 ? x.DonGiaGoc : x.DonGia) * x.SoLuong);
 
