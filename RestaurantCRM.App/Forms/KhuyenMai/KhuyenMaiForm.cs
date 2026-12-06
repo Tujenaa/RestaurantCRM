@@ -45,7 +45,10 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
         private ComboBox _cboVcPhamVi;
         private ComboBox _cboVcTrangThai;
         private Label _lblVcCount;
+        private bool _voucherDirty;
         private const int LsScopeMaKm = 3; // vị trí "Mã khuyến mãi" trong _lsScopes
+        private static readonly Font FontLsBold = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        private static readonly Font FontLsStrike = new Font("Segoe UI", 9.5F, FontStyle.Italic | FontStyle.Strikeout);
 
         // Lịch sử sử dụng khuyến mãi
         private LichSuKhuyenMaiDto _lichSu;
@@ -93,11 +96,12 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
             Font = new Font("Segoe UI", 9.5F, FontStyle.Regular);
 
             InitFormLayout();
-            LoadAllDataAsync();
+            Load += (s, e) => LoadAllDataAsync();
         }
 
         private void InitFormLayout()
         {
+            SuspendLayout();
             Padding = new Padding(14, 6, 14, 10);
 
             // ── 1. Header (Tiêu đề + Thao tác nhanh) ─────────────────────
@@ -214,7 +218,13 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
             _tabMain.SelectedIndexChanged += (s, e) =>
             {
                 bool lichSu = _tabMain.SelectedTab == _tabLichSu;
-                _lblSub.Text = lichSu ? SubLichSu : _tabMain.SelectedTab == _tabVoucher ? SubVoucher : SubChuongTrinh;
+                bool voucher = _tabMain.SelectedTab == _tabVoucher;
+                _lblSub.Text = lichSu ? SubLichSu : voucher ? SubVoucher : SubChuongTrinh;
+                if (voucher && _voucherDirty)
+                {
+                    _voucherDirty = false;
+                    RenderVoucherGrid();
+                }
                 if (lichSu && !_lichSuLoaded) LoadLichSuAsync();
             };
 
@@ -317,6 +327,7 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
             Controls.Add(kpis);
             Controls.Add(header);
             card.BringToFront();
+            ResumeLayout(true);
         }
 
         // ================= DATA LOADING & RENDER =================
@@ -339,7 +350,15 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                 RenderChuongTrinhGrid(selectMaCT);
                 PopulateLsChuongTrinh();
                 PopulateVcChuongTrinh();
-                RenderVoucherGrid();
+                if (_tabMain.SelectedTab == _tabVoucher)
+                {
+                    _voucherDirty = false;
+                    RenderVoucherGrid();
+                }
+                else
+                {
+                    _voucherDirty = true;
+                }
 
                 _lblStatTongCT.Text = _chuongTrinhList.Count.ToString("N0");
                 _lblStatDangApDung.Text = _chuongTrinhList.Count(x => x.TrangThai == "Đang áp dụng").ToString("N0");
@@ -379,31 +398,34 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                 return true;
             }).ToList();
 
-            _dgvChuongTrinh.Rows.Clear();
             int restoreIdx = -1;
-            foreach (var ct in filtered)
+            UiStyler.WithRedrawSuspended(_dgvChuongTrinh, () =>
             {
-                int idx = _dgvChuongTrinh.Rows.Add(
-                    ct.MaChuongTrinh,
-                    ct.TenChuongTrinh,
-                    string.IsNullOrEmpty(ct.NgayBatDau) ? "-" : ct.NgayBatDau,
-                    string.IsNullOrEmpty(ct.NgayKetThuc) ? "Vô thời hạn" : ct.NgayKetThuc,
-                    ct.TrangThai,
-                    ct.SoLuongVoucher
-                );
-                _dgvChuongTrinh.Rows[idx].Tag = ct;
-                if (!string.IsNullOrEmpty(selectMaCT) && string.Equals(ct.MaChuongTrinh, selectMaCT, StringComparison.OrdinalIgnoreCase))
+                _dgvChuongTrinh.Rows.Clear();
+                foreach (var ct in filtered)
                 {
-                    restoreIdx = idx;
+                    int idx = _dgvChuongTrinh.Rows.Add(
+                        ct.MaChuongTrinh,
+                        ct.TenChuongTrinh,
+                        string.IsNullOrEmpty(ct.NgayBatDau) ? "-" : ct.NgayBatDau,
+                        string.IsNullOrEmpty(ct.NgayKetThuc) ? "Vô thời hạn" : ct.NgayKetThuc,
+                        ct.TrangThai,
+                        ct.SoLuongVoucher
+                    );
+                    _dgvChuongTrinh.Rows[idx].Tag = ct;
+                    if (!string.IsNullOrEmpty(selectMaCT) && string.Equals(ct.MaChuongTrinh, selectMaCT, StringComparison.OrdinalIgnoreCase))
+                    {
+                        restoreIdx = idx;
+                    }
                 }
-            }
 
-            if (restoreIdx >= 0 && restoreIdx < _dgvChuongTrinh.Rows.Count)
-            {
-                _dgvChuongTrinh.ClearSelection();
-                _dgvChuongTrinh.Rows[restoreIdx].Selected = true;
-                _dgvChuongTrinh.CurrentCell = _dgvChuongTrinh.Rows[restoreIdx].Cells[0];
-            }
+                if (restoreIdx >= 0 && restoreIdx < _dgvChuongTrinh.Rows.Count)
+                {
+                    _dgvChuongTrinh.ClearSelection();
+                    _dgvChuongTrinh.Rows[restoreIdx].Selected = true;
+                    _dgvChuongTrinh.CurrentCell = _dgvChuongTrinh.Rows[restoreIdx].Cells[0];
+                }
+            });
 
             if (_lblCount != null)
             {
@@ -623,35 +645,36 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                 && _vcScopes.Matches(keyword, v)
             ).ToList();
 
-            _dgvVoucher.SuspendLayout();
-            _dgvVoucher.Rows.Clear();
             int restoreIdx = -1;
-            foreach (var v in filtered)
+            UiStyler.WithRedrawSuspended(_dgvVoucher, () =>
             {
-                int idx = _dgvVoucher.Rows.Add(
-                    v.MaVoucher,
-                    string.IsNullOrEmpty(v.MaChuongTrinh) ? "-" : $"[{v.MaChuongTrinh}] {v.TenChuongTrinh}",
-                    TenPhamVi(v.PhamViApDung),
-                    ApDungCho(v),
-                    v.HinhThuc,
-                    v.PhamViApDung == "THEO_MON" ? (object)"—" : (v.GiaTriDonToiThieu ?? 0),
-                    v.GiamToiDa ?? 0,
-                    KhuyenMaiUi.FormatLuotDung(v),
-                    string.IsNullOrEmpty(v.NgayBatDau) ? "-" : v.NgayBatDau,
-                    string.IsNullOrEmpty(v.NgayKetThuc) ? "Vô thời hạn" : v.NgayKetThuc,
-                    v.TrangThai
-                );
-                _dgvVoucher.Rows[idx].Tag = v;
-                if (selectedMa != null && v.MaKmvoucher == selectedMa) restoreIdx = idx;
-            }
-            _dgvVoucher.ResumeLayout();
+                _dgvVoucher.Rows.Clear();
+                foreach (var v in filtered)
+                {
+                    int idx = _dgvVoucher.Rows.Add(
+                        v.MaVoucher,
+                        string.IsNullOrEmpty(v.MaChuongTrinh) ? "-" : $"[{v.MaChuongTrinh}] {v.TenChuongTrinh}",
+                        TenPhamVi(v.PhamViApDung),
+                        ApDungCho(v),
+                        v.HinhThuc,
+                        v.PhamViApDung == "THEO_MON" ? (object)"—" : (v.GiaTriDonToiThieu ?? 0),
+                        v.GiamToiDa ?? 0,
+                        KhuyenMaiUi.FormatLuotDung(v),
+                        string.IsNullOrEmpty(v.NgayBatDau) ? "-" : v.NgayBatDau,
+                        string.IsNullOrEmpty(v.NgayKetThuc) ? "Vô thời hạn" : v.NgayKetThuc,
+                        v.TrangThai
+                    );
+                    _dgvVoucher.Rows[idx].Tag = v;
+                    if (selectedMa != null && v.MaKmvoucher == selectedMa) restoreIdx = idx;
+                }
 
-            if (restoreIdx >= 0)
-            {
-                _dgvVoucher.ClearSelection();
-                _dgvVoucher.Rows[restoreIdx].Selected = true;
-                _dgvVoucher.CurrentCell = _dgvVoucher.Rows[restoreIdx].Cells[0];
-            }
+                if (restoreIdx >= 0)
+                {
+                    _dgvVoucher.ClearSelection();
+                    _dgvVoucher.Rows[restoreIdx].Selected = true;
+                    _dgvVoucher.CurrentCell = _dgvVoucher.Rows[restoreIdx].Cells[0];
+                }
+            });
 
             _lblVcCount.Text = filtered.Count == _voucherList.Count
                 ? $"Hiển thị {filtered.Count:N0} mã"
@@ -997,28 +1020,29 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
 
             var filtered = all.Where(x => _lsScopes.Matches(keyword, x)).ToList();
 
-            _dgvLichSu.SuspendLayout();
-            _dgvLichSu.Rows.Clear();
-            foreach (var x in filtered)
+            UiStyler.WithRedrawSuspended(_dgvLichSu, () =>
             {
-                string mon = string.IsNullOrEmpty(x.TenMon) ? "—" : (x.SoLuong.HasValue ? $"{x.TenMon} (x{x.SoLuong})" : x.TenMon);
-                int idx = _dgvLichSu.Rows.Add(
-                    x.MaHoaDon,
-                    x.ThoiGian.HasValue ? x.ThoiGian.Value.ToString("dd/MM/yyyy HH:mm") : "-",
-                    string.IsNullOrEmpty(x.TenKhachHang) ? "Khách vãng lai" : x.TenKhachHang,
-                    string.IsNullOrEmpty(x.TenNhanVien) ? "—" : x.TenNhanVien,
-                    string.IsNullOrEmpty(x.MaChuongTrinh) ? "-" : $"[{x.MaChuongTrinh}] {x.TenChuongTrinh}",
-                    HienThiVoucher(x),
-                    x.TrangThaiMa ?? "-",
-                    TenPhamVi(x.PhamViApDung),
-                    mon,
-                    x.TienGiam.ToString("N0") + " đ",
-                    x.TongThanhToan.HasValue ? x.TongThanhToan.Value.ToString("N0") + " đ" : "-",
-                    ThemeManager.CleanStatus(x.TrangThaiDon)
-                );
-                _dgvLichSu.Rows[idx].Tag = x;
-            }
-            _dgvLichSu.ResumeLayout();
+                _dgvLichSu.Rows.Clear();
+                foreach (var x in filtered)
+                {
+                    string mon = string.IsNullOrEmpty(x.TenMon) ? "—" : (x.SoLuong.HasValue ? $"{x.TenMon} (x{x.SoLuong})" : x.TenMon);
+                    int idx = _dgvLichSu.Rows.Add(
+                        x.MaHoaDon,
+                        x.ThoiGian.HasValue ? x.ThoiGian.Value.ToString("dd/MM/yyyy HH:mm") : "-",
+                        string.IsNullOrEmpty(x.TenKhachHang) ? "Khách vãng lai" : x.TenKhachHang,
+                        string.IsNullOrEmpty(x.TenNhanVien) ? "—" : x.TenNhanVien,
+                        string.IsNullOrEmpty(x.MaChuongTrinh) ? "-" : $"[{x.MaChuongTrinh}] {x.TenChuongTrinh}",
+                        HienThiVoucher(x),
+                        x.TrangThaiMa ?? "-",
+                        TenPhamVi(x.PhamViApDung),
+                        mon,
+                        x.TienGiam.ToString("N0") + " đ",
+                        x.TongThanhToan.HasValue ? x.TongThanhToan.Value.ToString("N0") + " đ" : "-",
+                        ThemeManager.CleanStatus(x.TrangThaiDon)
+                    );
+                    _dgvLichSu.Rows[idx].Tag = x;
+                }
+            });
 
             // Tóm tắt theo đúng các dòng đang hiển thị; dòng nào được tính do server đánh dấu (TinhVaoTong).
             var hopLe = filtered.Where(x => x.TinhVaoTong).ToList();
@@ -1048,12 +1072,12 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                 e.CellStyle.BackColor = Color.FromArgb(248, 250, 252);
                 e.CellStyle.SelectionForeColor = Color.FromArgb(148, 163, 184);
                 if (col == "TrangThaiDon" || col == "TienGiam")
-                    e.CellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Italic | FontStyle.Strikeout);
+                    e.CellStyle.Font = FontLsStrike;
             }
             else if (col == "TienGiam")
             {
                 e.CellStyle.ForeColor = ThemeManager.Green;
-                e.CellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+                e.CellStyle.Font = FontLsBold;
             }
             else if (col == "TrangThaiMa")
             {

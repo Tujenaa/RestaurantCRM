@@ -84,6 +84,7 @@ namespace RestaurantCRM.App.Controls
             {
                 // Bọc vào một panel cùng kiểu Dock: thanh pill ở trên, tab ở dưới
                 var host = new Panel { Dock = tc.Dock, BackColor = SkinUtil.Backdrop(tc), Bounds = tc.Bounds };
+                UiStyler.EnableDoubleBuffered(host);
                 parent.Controls.Remove(tc);
                 parent.Controls.Add(host);
                 parent.Controls.SetChildIndex(host, idx);
@@ -107,6 +108,7 @@ namespace RestaurantCRM.App.Controls
             tc.SizeMode = TabSizeMode.Fixed;
             foreach (TabPage p in tc.TabPages)
             {
+                UiStyler.EnableDoubleBuffered(p);
                 p.UseVisualStyleBackColor = false;
                 if (p.BackColor == SystemColors.Control || p.BackColor == Color.Transparent) p.BackColor = SkinUtil.Backdrop(tc);
             }
@@ -137,7 +139,21 @@ namespace RestaurantCRM.App.Controls
             protected override void OnMouseClick(MouseEventArgs e)
             {
                 for (int i = 0; i < _rects.Count; i++)
-                    if (_rects[i].Contains(e.Location) && i < _tc.TabPages.Count) { _tc.SelectedIndex = i; Invalidate(); }
+                {
+                    if (_rects[i].Contains(e.Location) && i < _tc.TabPages.Count)
+                    {
+                        if (_tc.SelectedIndex != i)
+                        {
+                            Control host = _tc.Parent ?? (Control)_tc;
+                            UiStyler.WithRedrawSuspended(host, () =>
+                            {
+                                _tc.SelectedIndex = i;
+                                Invalidate();
+                            });
+                        }
+                        break;
+                    }
+                }
                 base.OnMouseClick(e);
             }
             protected override void OnPaint(PaintEventArgs e)

@@ -49,9 +49,68 @@ namespace RestaurantCRM.App.Helpers
         /// <summary>Bật DoubleBuffered (thuộc tính protected) cho control, ví dụ DataGridView, để cuộn không nháy.</summary>
         public static void EnableDoubleBuffered(Control control)
         {
-            typeof(Control).InvokeMember("DoubleBuffered",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.SetProperty,
-                null, control, new object[] { true });
+            if (control == null) return;
+            try
+            {
+                typeof(Control).InvokeMember("DoubleBuffered",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.SetProperty,
+                    null, control, new object[] { true });
+            }
+            catch { }
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        private static extern bool RedrawWindow(IntPtr hWnd, IntPtr lprcUpdate, IntPtr hrgnUpdate, uint flags);
+
+        private const int WM_SETREDRAW = 0x000B;
+        private const uint RDW_INVALIDATE = 0x0001;
+        private const uint RDW_ERASE = 0x0004;
+        private const uint RDW_ALLCHILDREN = 0x0080;
+        private const uint RDW_UPDATENOW = 0x0100;
+        private const uint RDW_FRAME = 0x0400;
+
+        /// <summary>
+        /// Tạm khóa vẽ (WM_SETREDRAW) + SuspendLayout trên control trong suốt thao tác đổi tab/nạp bảng,
+        /// sau đó vẽ lại 1 lần duy nhất để không bị nháy màn hình.
+        /// </summary>
+        public static void WithRedrawSuspended(Control control, Action action)
+        {
+            if (action == null) return;
+            if (control == null || control.IsDisposed || control.Disposing)
+            {
+                action();
+                return;
+            }
+
+            bool locked = control.IsHandleCreated;
+            if (locked)
+            {
+                try { SendMessage(control.Handle, WM_SETREDRAW, IntPtr.Zero, IntPtr.Zero); }
+                catch { locked = false; }
+            }
+
+            control.SuspendLayout();
+            try
+            {
+                action();
+            }
+            finally
+            {
+                control.ResumeLayout(true);
+                if (locked && !control.IsDisposed && !control.Disposing && control.IsHandleCreated)
+                {
+                    try
+                    {
+                        SendMessage(control.Handle, WM_SETREDRAW, (IntPtr)1, IntPtr.Zero);
+                        RedrawWindow(control.Handle, IntPtr.Zero, IntPtr.Zero,
+                            RDW_ERASE | RDW_FRAME | RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+                    }
+                    catch { control.Invalidate(true); }
+                }
+            }
         }
 
         public const string NoStyleTag = "nostyle";
@@ -193,13 +252,18 @@ namespace RestaurantCRM.App.Helpers
             if (c is TabControl)
             {
                 var tc = (TabControl)c;
-                Action skin = () => { try { Controls.TabSkin.Attach(tc); } catch { } };
-                if (tc.IsHandleCreated) tc.BeginInvoke(skin);
-                else tc.HandleCreated += (s, e) => tc.BeginInvoke(skin);
+                Action skin = () =>
+                {
+                    if (tc.IsDisposed || tc.Disposing || tc.Parent == null) return;
+                    WithRedrawSuspended(tc.Parent, () => { try { Controls.TabSkin.Attach(tc); } catch { } });
+                };
+                if (tc.Parent != null) skin();
+                else tc.HandleCreated += (s, e) => skin();
                 return;
             }
             if (c is Panel || c is FlowLayoutPanel || c is TableLayoutPanel)
             {
+                EnableDoubleBuffered(c);
                 if (c.BackColor != Color.Transparent) c.BackColor = Remap(c.BackColor);
                 if (c is Panel) Controls.BorderSkin.Attach(c);   // viền đen FixedSingle -> viền mảnh bo góc
                 return;
@@ -207,6 +271,7 @@ namespace RestaurantCRM.App.Helpers
             if (c is PictureBox) { Controls.BorderSkin.Attach(c); return; }
             if (c is TabPage)
             {
+                EnableDoubleBuffered(c);
                 if (c.BackColor == SystemColors.Control || ((TabPage)c).UseVisualStyleBackColor)
                 {
                     ((TabPage)c).UseVisualStyleBackColor = false;
@@ -218,6 +283,7 @@ namespace RestaurantCRM.App.Helpers
 
         private static void StyleForm(Form f)
         {
+            EnableDoubleBuffered(f);
             bool dialog = f.TopLevel && (f.FormBorderStyle == FormBorderStyle.FixedDialog || f.FormBorderStyle == FormBorderStyle.FixedToolWindow);
             if (dialog && (f.BackColor == SystemColors.Control || IsVeryLight(f.BackColor))) f.BackColor = Color.White;
             else if (f.BackColor == SystemColors.Control) f.BackColor = ThemeManager.Bg;
@@ -225,10 +291,10 @@ namespace RestaurantCRM.App.Helpers
 
             // Ô nhập bo tròn cho mọi form (trừ màn đăng nhập & khung chính tự vẽ riêng)
             if (f is Forms.Auth.LoginForm || f is Forms.Dashboard.DashboardForm) return;
-            Action fields = () => {
+            Action fields = () => WithRedrawSuspended(f, () => {
                 try { Controls.FieldSkin.ApplyAll(f); } catch { }
                 if (dialog) { try { StyleDialogTitles(f, f); } catch { } }
-            };
+            });
             if (f.IsHandleCreated) fields();
             else f.Load += (s, e) => fields();
         }

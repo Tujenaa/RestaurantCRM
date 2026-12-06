@@ -62,8 +62,10 @@ namespace RestaurantCRM.App.Forms.Dashboard
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = ThemeManager.Bg;
             Font = new Font("Segoe UI", 9.5F);
+            DoubleBuffered = true;
 
             _main = new Panel { Dock = DockStyle.Fill, BackColor = ThemeManager.Bg };
+            UiStyler.EnableDoubleBuffered(_main);
             Controls.Add(_main);
 
             _body = new Panel
@@ -73,11 +75,13 @@ namespace RestaurantCRM.App.Forms.Dashboard
                 BackColor = ThemeManager.Bg,
                 Padding = new Padding(0)
             };
+            UiStyler.EnableDoubleBuffered(_body);
             _main.Controls.Add(_body);
             _body.Resize += (s, e) => _relayout?.Invoke();
 
             // Vùng chứa màn hình chức năng (mở ngay trong cửa sổ chính, không popup)
             _host = new Panel { Dock = DockStyle.Fill, BackColor = ThemeManager.Bg, Padding = new Padding(8, 0, 8, 8), Visible = false };
+            UiStyler.EnableDoubleBuffered(_host);
             _main.Controls.Add(_host);
 
             _header = new UcHeader { Dock = DockStyle.Top };
@@ -115,16 +119,19 @@ namespace RestaurantCRM.App.Forms.Dashboard
         {
             if (role == _role || !_roles.Contains(role)) return;
 
-            CloseModule();
-            _role = role;
-            _accent = ThemeManager.AccentFor(_role);
-            Text = ThemeManager.DisplayWorkspaceName(_role) + " Workspace | Lẩu Phố";
+            UiStyler.WithRedrawSuspended(this, () =>
+            {
+                CloseModule();
+                _role = role;
+                _accent = ThemeManager.AccentFor(_role);
+                Text = ThemeManager.DisplayWorkspaceName(_role) + " Workspace | Lẩu Phố";
 
-            _header.SetTitle("Dashboard", _role);
-            _header.SetUserInfo(_displayName, _role);
+                _header.SetTitle("Dashboard", _role);
+                _header.SetUserInfo(_displayName, _role);
 
-            _sidebar?.UpdateRole(_role);
-            ShowDashboard();
+                _sidebar?.UpdateRole(_role);
+                ShowDashboard();
+            });
         }
 
         private void OnMenuSelected(string item)
@@ -154,30 +161,35 @@ namespace RestaurantCRM.App.Forms.Dashboard
         // ─────────────── Mở màn hình chức năng trong cửa sổ chính ───────────────
         private void ShowModule(string item, Form form)
         {
-            CloseModule();
-            _current = form;
-            form.TopLevel = false;
-            form.FormBorderStyle = FormBorderStyle.None;
-            form.StartPosition = FormStartPosition.Manual;
-            form.MinimumSize = Size.Empty;
-            form.MaximumSize = Size.Empty;
-            form.Dock = DockStyle.Fill;
-            form.FormClosed += (s, e) =>
+            UiStyler.WithRedrawSuspended(_main, () =>
             {
-                if (_current != form) return;
-                _current = null;
-                if (!IsDisposed && !Disposing) ShowDashboard();
-            };
+                CloseModule();
+                _current = form;
+                form.TopLevel = false;
+                form.FormBorderStyle = FormBorderStyle.None;
+                form.StartPosition = FormStartPosition.Manual;
+                form.MinimumSize = Size.Empty;
+                form.MaximumSize = Size.Empty;
+                form.Dock = DockStyle.Fill;
+                form.FormClosed += (s, e) =>
+                {
+                    if (_current != form) return;
+                    _current = null;
+                    if (!IsDisposed && !Disposing) ShowDashboard();
+                };
 
-            _host.SuspendLayout();
-            _host.Controls.Add(form);
-            _host.ResumeLayout(true);
-            _body.Visible = false;
-            _host.Visible = true;
-            _host.BringToFront();
-            _header.SetTitle(TitleFor(item), _role);
-            _sidebar.SetActive(item);
-            form.Show();
+                _host.SuspendLayout();
+                _host.Controls.Add(form);
+                // Áp style (TabSkin, FieldSkin, DoubleBuffered) TRƯỚC khi vẽ khung hình đầu tiên
+                UiStyler.Apply(form);
+                _host.ResumeLayout(true);
+                _body.Visible = false;
+                _host.Visible = true;
+                _host.BringToFront();
+                _header.SetTitle(TitleFor(item), _role);
+                _sidebar.SetActive(item);
+                form.Show();
+            });
         }
 
         private void CloseModule()
@@ -191,13 +203,16 @@ namespace RestaurantCRM.App.Forms.Dashboard
 
         private void ShowDashboard()
         {
-            CloseModule();
-            _host.Visible = false;
-            _body.Visible = true;
-            _body.BringToFront();
-            _header.SetTitle("Dashboard", _role);
-            _sidebar.SetActive("Dashboard");
-            RenderDashboard();
+            UiStyler.WithRedrawSuspended(_main, () =>
+            {
+                CloseModule();
+                _host.Visible = false;
+                _body.Visible = true;
+                _body.BringToFront();
+                _header.SetTitle("Dashboard", _role);
+                _sidebar.SetActive("Dashboard");
+                RenderDashboard();
+            });
         }
 
         private static string TitleFor(string item)
