@@ -11,6 +11,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RestaurantCRM.Web", "Restau
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Database", "Database", "{B1E43997-6950-4813-8E5C-0B58E97E2519}"
 	ProjectSection(SolutionItems) = preProject
+		Database\Migrations\20261203_DongBoTrangThaiMonTheoKho.sql = Database\Migrations\20261203_DongBoTrangThaiMonTheoKho.sql
 		Database\RestaurantCRM.sql = Database\RestaurantCRM.sql
 		Database\SampleData.sql = Database\SampleData.sql
 	EndProjectSection
