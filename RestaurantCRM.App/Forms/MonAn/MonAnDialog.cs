@@ -125,6 +125,7 @@ namespace RestaurantCRM.App.Forms.MonAn {
             // 2. Footer dưới cùng
             var footer = new Panel {
                 Dock = DockStyle.Bottom,
+                Width = w, // đặt đúng bề rộng trước khi thêm nút neo phải, tránh nút bị đẩy ra ngoài
                 Height = 62,
                 BackColor = Color.White,
                 Tag = UiStyler.NoStyleTag
