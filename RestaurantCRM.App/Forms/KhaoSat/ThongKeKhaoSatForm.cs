@@ -7,13 +7,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Models.KhaoSat;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Models.KhaoSat;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.KhaoSat
+namespace RestaurantCRM.App.Forms.KhaoSat
 {
     /// <summary>
     /// Thống kê kết quả khảo sát: số phiếu trả lời, tỉ lệ phản hồi; với từng câu trắc nghiệm là số lượt chọn

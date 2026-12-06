@@ -1,4 +1,4 @@
-namespace RestaurantCRM.AdminApp.Forms.HoaDon {
+namespace RestaurantCRM.App.Forms.HoaDon {
     partial class HoaDonForm {
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Label lblTieuDe;

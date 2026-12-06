@@ -6,11 +6,11 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services.BanHang;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services.BanHang;
 
-namespace RestaurantCRM.AdminApp.Controls.BanHang
+namespace RestaurantCRM.App.Controls.BanHang
 {
     /// <summary>
     /// Chuyên trách dựng giao diện và cập nhật hiển thị cho cột Thực đơn bên trái:

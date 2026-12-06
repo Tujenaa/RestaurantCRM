@@ -8,7 +8,7 @@ using System.Text;
 using System.Windows.Forms;
 using RestaurantCRM.Shared;
 
-namespace RestaurantCRM.AdminApp.Helpers
+namespace RestaurantCRM.App.Helpers
 {
     /// <summary>
     /// Tự động áp phong cách hiện đại cho mọi Form / Control trong ứng dụng:

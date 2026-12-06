@@ -1,8 +1,8 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace RestaurantCRM.AdminApp.Models.KhachHang
+namespace RestaurantCRM.App.Models.KhachHang
 {
     /// <summary>Kết quả GET api/AdminKhachHang/TraCuuSdt (tự điền tên khách ở form tạo đơn).</summary>
     public class KhachHangTraCuuDto

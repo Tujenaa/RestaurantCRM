@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Services {
+namespace RestaurantCRM.App.Services {
     public class KhoService {
         private readonly HttpClient _httpClient;
         public KhoService(HttpClient httpClient) {

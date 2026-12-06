@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Models.PhanHoi;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Models.PhanHoi;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Controls.PhanHoi
+namespace RestaurantCRM.App.Controls.PhanHoi
 {
     /// <summary>
     /// Khối "Đánh giá từng món" trong khung chi tiết phản hồi: tên món, số sao, nhận xét.

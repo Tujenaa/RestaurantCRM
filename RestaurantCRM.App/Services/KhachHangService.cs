@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.Models.KhachHang;
+using RestaurantCRM.App.Models.KhachHang;
 
-namespace RestaurantCRM.AdminApp.Services
+namespace RestaurantCRM.App.Services
 {
     /// <summary>Gọi API quản lý khách hàng (AdminKhachHangController).</summary>
     public class KhachHangService : ApiService
@@ -39,9 +39,9 @@ namespace RestaurantCRM.AdminApp.Services
         }
 
         /// <summary>Sở thích khách tự khai báo, nhóm theo câu hỏi (câu dị ứng đứng đầu).</summary>
-        public Task<RestaurantCRM.AdminApp.Models.KhaoSat.SoThichCuaKhachDto> GetSoThichAsync(string maKhachHang)
+        public Task<RestaurantCRM.App.Models.KhaoSat.SoThichCuaKhachDto> GetSoThichAsync(string maKhachHang)
         {
-            return GetAsync<RestaurantCRM.AdminApp.Models.KhaoSat.SoThichCuaKhachDto>(Base + "/" + Uri.EscapeDataString(maKhachHang) + "/SoThich");
+            return GetAsync<RestaurantCRM.App.Models.KhaoSat.SoThichCuaKhachDto>(Base + "/" + Uri.EscapeDataString(maKhachHang) + "/SoThich");
         }
 
         public Task<ApiResult> CreateAsync(KhachHangRequest req)

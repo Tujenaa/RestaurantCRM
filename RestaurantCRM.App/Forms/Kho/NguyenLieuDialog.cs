@@ -2,11 +2,11 @@ using RestaurantCRM.Shared;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.Kho {
+namespace RestaurantCRM.App.Forms.Kho {
     public partial class NguyenLieuDialog : Form {
         private readonly NguyenLieuService _service;
         private readonly NguyenLieuDto _editingItem;

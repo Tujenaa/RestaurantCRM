@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Controls
+namespace RestaurantCRM.App.Controls
 {
     /// <summary>
     /// Thẻ xếp hạng (ví dụ: Món bán chạy): số thứ tự, tên, thanh tỉ lệ mảnh và giá trị.

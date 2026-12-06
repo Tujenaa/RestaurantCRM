@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services.BanHang;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services.BanHang;
 
-namespace RestaurantCRM.AdminApp.Controls.BanHang
+namespace RestaurantCRM.App.Controls.BanHang
 {
     /// <summary>
     /// Chuyên trách dựng giao diện và cập nhật hiển thị cho cột Giỏ hàng bên phải:

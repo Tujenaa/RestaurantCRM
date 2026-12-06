@@ -5,9 +5,9 @@ using System.Drawing.Printing;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Helpers
+namespace RestaurantCRM.App.Helpers
 {
     /// <summary>
     /// In một bảng dữ liệu ra máy in (xem trước → In): khổ A4, tự xoay ngang khi nhiều cột,

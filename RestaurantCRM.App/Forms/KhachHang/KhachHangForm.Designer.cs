@@ -1,4 +1,4 @@
-﻿namespace RestaurantCRM.AdminApp.Forms.KhachHang
+﻿﻿namespace RestaurantCRM.App.Forms.KhachHang
 {
     partial class KhachHangForm
     {

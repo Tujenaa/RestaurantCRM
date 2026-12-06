@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-namespace RestaurantCRM.AdminApp.Models {
+namespace RestaurantCRM.App.Models {
 
     // ── Kiểm kê ─────────────────────────────────────────────────────────
     public class KiemKeRequestDto {

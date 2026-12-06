@@ -1,6 +1,6 @@
 using System;
 
-namespace RestaurantCRM.AdminApp.Services.KhuyenMai
+namespace RestaurantCRM.App.Services.KhuyenMai
 {
     public enum MarginHealth
     {

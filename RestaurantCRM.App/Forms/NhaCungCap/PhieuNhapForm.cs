@@ -4,12 +4,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
+namespace RestaurantCRM.App.Forms.NhaCungCap
 {
     public partial class PhieuNhapForm : Form
     {

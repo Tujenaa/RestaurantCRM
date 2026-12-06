@@ -1,4 +1,4 @@
-namespace RestaurantCRM.AdminApp.Forms.MonAn {
+namespace RestaurantCRM.App.Forms.MonAn {
     partial class MonAnDialog {
         private System.ComponentModel.IContainer components = null;
 

@@ -1,13 +1,13 @@
-﻿using System;
+﻿﻿using System;
 using System.Drawing;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Models.KhachHang;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Models.KhachHang;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.KhachHang
+namespace RestaurantCRM.App.Forms.KhachHang
 {
     /// <summary>Hộp thoại thêm / sửa khách hàng, kiểm tra dữ liệu trước khi gửi API.</summary>
     public class KhachHangDialog : CrmDialog

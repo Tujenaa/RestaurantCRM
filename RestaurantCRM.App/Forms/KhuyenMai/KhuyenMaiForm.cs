@@ -4,12 +4,12 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
+namespace RestaurantCRM.App.Forms.KhuyenMai
 {
     public class KhuyenMaiForm : Form
     {
@@ -1081,7 +1081,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             var x = _dgvLichSu.SelectedRows[0].Tag as LuotDungKhuyenMaiDto;
             if (x == null || string.IsNullOrEmpty(x.MaHoaDon)) return;
 
-            using (var dialog = new RestaurantCRM.AdminApp.Forms.HoaDon.HoaDonDialog(x.MaHoaDon))
+            using (var dialog = new RestaurantCRM.App.Forms.HoaDon.HoaDonDialog(x.MaHoaDon))
             {
                 dialog.ShowDialog(this);
             }

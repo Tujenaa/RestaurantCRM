@@ -4,9 +4,9 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Helpers
+namespace RestaurantCRM.App.Helpers
 {
     /// <summary>
     /// Chuyển dữ liệu đang hiển thị trên lưới thành <see cref="BangDuLieuDto"/> để xuất / in.

@@ -1,8 +1,8 @@
 using System.Drawing;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Controls
+namespace RestaurantCRM.App.Controls
 {
     public partial class UcDataGridView : DataGridView
     {

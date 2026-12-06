@@ -2,10 +2,10 @@ using System;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Models.PhanHoi;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Models.PhanHoi;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Controls.PhanHoi
+namespace RestaurantCRM.App.Controls.PhanHoi
 {
     /// <summary>Thẻ xem nhanh đánh giá khi rê chuột lên một dòng trong danh sách.</summary>
     public class ReviewHoverCard : Form

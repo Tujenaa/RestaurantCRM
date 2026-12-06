@@ -4,13 +4,13 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Controls.BaoCao;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Controls.BaoCao;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.BaoCao
+namespace RestaurantCRM.App.Forms.BaoCao
 {
     /// <summary>
     /// Trang "Báo cáo doanh thu":

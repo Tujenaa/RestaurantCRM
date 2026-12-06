@@ -4,10 +4,10 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.Config;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Config;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Services {
+namespace RestaurantCRM.App.Services {
     public class KhuyenMaiService {
         private readonly HttpClient _httpClient;
 

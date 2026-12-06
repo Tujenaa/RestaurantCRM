@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.Models.PhanHoi;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Models.PhanHoi;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Services
+namespace RestaurantCRM.App.Services
 {
     /// <summary>Gọi API quản lý phản hồi khách hàng (AdminDanhGiaController).</summary>
     public class PhanHoiService : ApiService

@@ -1,4 +1,4 @@
-namespace RestaurantCRM.AdminApp.Forms.MonAn {
+namespace RestaurantCRM.App.Forms.MonAn {
     partial class LoaiMonForm {
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Label lblTieuDe;

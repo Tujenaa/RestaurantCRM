@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 
-namespace RestaurantCRM.AdminApp.Controls.BaoCao
+namespace RestaurantCRM.App.Controls.BaoCao
 {
     /// <summary>
     /// Thẻ KPI tối giản cho trang Báo cáo doanh thu: nhãn nhỏ viết hoa, số lớn, dòng mô tả.

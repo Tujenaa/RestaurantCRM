@@ -1,4 +1,4 @@
-namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
+namespace RestaurantCRM.App.Forms.NhaCungCap {
     partial class PhieuNhapDialog {
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Label lblTieuDe;

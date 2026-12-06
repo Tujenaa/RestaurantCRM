@@ -3,26 +3,26 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Forms.BanHang;
-using RestaurantCRM.AdminApp.Forms.BaoCao;
-using RestaurantCRM.AdminApp.Forms.HoaDon;
-using RestaurantCRM.AdminApp.Forms.KhachHang;
-using RestaurantCRM.AdminApp.Forms.Kho;
-using RestaurantCRM.AdminApp.Forms.KhuyenMai;
-using RestaurantCRM.AdminApp.Forms.KhaoSat;
-using RestaurantCRM.AdminApp.Forms.PhanHoi;
-using RestaurantCRM.AdminApp.Forms.MonAn;
-using RestaurantCRM.AdminApp.Forms.NhaCungCap;
-using RestaurantCRM.AdminApp.Forms.PhanTich;
-using RestaurantCRM.AdminApp.Forms.TaiKhoan;
-using RestaurantCRM.AdminApp.Forms.VaiTro;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Config;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Forms.BanHang;
+using RestaurantCRM.App.Forms.BaoCao;
+using RestaurantCRM.App.Forms.HoaDon;
+using RestaurantCRM.App.Forms.KhachHang;
+using RestaurantCRM.App.Forms.Kho;
+using RestaurantCRM.App.Forms.KhuyenMai;
+using RestaurantCRM.App.Forms.KhaoSat;
+using RestaurantCRM.App.Forms.PhanHoi;
+using RestaurantCRM.App.Forms.MonAn;
+using RestaurantCRM.App.Forms.NhaCungCap;
+using RestaurantCRM.App.Forms.PhanTich;
+using RestaurantCRM.App.Forms.TaiKhoan;
+using RestaurantCRM.App.Forms.VaiTro;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Config;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.Dashboard
+namespace RestaurantCRM.App.Forms.Dashboard
 {
     public class DashboardForm : Form
     {
@@ -226,7 +226,7 @@ namespace RestaurantCRM.AdminApp.Forms.Dashboard
                 case "Khuyến mãi": return new KhuyenMaiForm();
                 case "Tài khoản": return new TaiKhoanForm();
                 case "Vai trò & phân quyền": return new VaiTroForm();
-                case "Sao lưu dữ liệu": return new RestaurantCRM.AdminApp.Forms.Backup.BackupRestoreForm();
+                case "Sao lưu dữ liệu": return new RestaurantCRM.App.Forms.Backup.BackupRestoreForm();
                 case "Tạo đơn hàng": return new TaoDonHangForm();
                 case "Đơn hàng": case "Hóa đơn": return new HoaDonForm();
                 case "Khách hàng": return new KhachHangForm();

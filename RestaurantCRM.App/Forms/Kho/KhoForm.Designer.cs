@@ -1,4 +1,4 @@
-namespace RestaurantCRM.AdminApp.Forms.Kho {
+namespace RestaurantCRM.App.Forms.Kho {
     partial class KhoForm {
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Label lblTieuDe;

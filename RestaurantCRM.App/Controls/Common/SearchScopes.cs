@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Controls
+namespace RestaurantCRM.App.Controls
 {
     /// <summary>Danh sách lựa chọn "Tìm theo" của ô tìm kiếm (PageKit dùng để vẽ nút + menu).</summary>
     public interface ISearchScopes

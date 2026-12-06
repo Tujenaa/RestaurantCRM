@@ -1,9 +1,9 @@
-﻿using System;
+﻿﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Controls
+namespace RestaurantCRM.App.Controls
 {
     /// <summary>
     /// Hộp thoại chuẩn của ứng dụng: tiêu đề + mô tả ở trên, vùng nội dung ở giữa, hàng nút ở dưới.

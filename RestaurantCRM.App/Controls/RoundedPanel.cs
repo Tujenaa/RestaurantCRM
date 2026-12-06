@@ -2,9 +2,9 @@ using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Controls
+namespace RestaurantCRM.App.Controls
 {
     /// <summary>Panel bo góc, khử răng cưa, nền màu đơn và viền mảnh.</summary>
     public class RoundedPanel : Panel

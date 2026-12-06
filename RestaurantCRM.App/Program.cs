@@ -1,8 +1,8 @@
 using System;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp {
+namespace RestaurantCRM.App {
     static class Program {
         [STAThread]
         static void Main() {

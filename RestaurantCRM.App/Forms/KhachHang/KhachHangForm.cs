@@ -5,12 +5,12 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Models.KhachHang;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Models.KhachHang;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.KhachHang
+namespace RestaurantCRM.App.Forms.KhachHang
 {
     /// <summary>
     /// Quản lý khách hàng: danh sách, tìm theo mã / tên / số điện thoại / email, lọc trạng thái & giới tính,

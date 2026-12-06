@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace RestaurantCRM.AdminApp.Helpers {
+namespace RestaurantCRM.App.Helpers {
     public static class UserSession {
         /// <summary>JWT nhận lúc đăng nhập; ApiHttp gắn vào mọi request gọi API.</summary>
         public static string Token { get; set; }

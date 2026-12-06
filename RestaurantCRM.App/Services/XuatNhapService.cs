@@ -5,9 +5,9 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Services
+namespace RestaurantCRM.App.Services
 {
     /// <summary>
     /// Gọi API xuất / nhập file. App chỉ gửi dữ liệu và nhận file — việc tạo file Excel/PDF,

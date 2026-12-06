@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.Auth
+namespace RestaurantCRM.App.Forms.Auth
 {
     /// <summary>
     /// Màn đăng nhập cùng phong cách với ứng dụng: nền xám nhạt, bên trái giới thiệu + hình minh họa

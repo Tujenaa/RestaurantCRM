@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-namespace RestaurantCRM.AdminApp.Models {
+namespace RestaurantCRM.App.Models {
     public class MonAnDto {
         [JsonPropertyName("maMon")]
         public string MaMonAn { get; set; }

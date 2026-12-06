@@ -1,8 +1,8 @@
 using System;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
+namespace RestaurantCRM.App.Forms.NhaCungCap {
     public partial class NhaCungCapDialog : Form {
         public NhaCungCapDto NhaCungCap { get; private set; }
         private readonly bool _isEdit;

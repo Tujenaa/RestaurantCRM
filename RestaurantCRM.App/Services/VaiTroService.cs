@@ -4,10 +4,10 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
-using RestaurantCRM.AdminApp.Config;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Config;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Services
+namespace RestaurantCRM.App.Services
 {
     public class VaiTroService
     {

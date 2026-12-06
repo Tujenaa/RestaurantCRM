@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Services.BanHang
+namespace RestaurantCRM.App.Services.BanHang
 {
     /// <summary>
     /// Phép tính phụ trợ hiển thị trên POS. KHÔNG dùng để tính tiền giỏ hàng:

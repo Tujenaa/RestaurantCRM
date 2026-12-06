@@ -1,9 +1,9 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Controls
+namespace RestaurantCRM.App.Controls
 {
     // ───────────────────────────────────────────────────────────────────────
     //  THẺ KPI GỌN (lấy dữ liệu từ một Label nguồn: "Tiêu đề: giá trị")

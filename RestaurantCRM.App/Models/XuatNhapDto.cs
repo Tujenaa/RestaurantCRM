@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace RestaurantCRM.AdminApp.Models
+namespace RestaurantCRM.App.Models
 {
     /// <summary>Kiểu cột khi xuất file (khớp enum KieuCot ở API: 0 = chữ, 1 = số, 2 = ngày).</summary>
     public enum KieuCot

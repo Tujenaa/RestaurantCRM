@@ -1,4 +1,4 @@
-﻿namespace RestaurantCRM.AdminApp.Forms.PhanHoi
+﻿﻿namespace RestaurantCRM.App.Forms.PhanHoi
 {
     partial class PhanHoiForm
     {

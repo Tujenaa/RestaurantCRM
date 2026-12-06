@@ -4,15 +4,15 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls.BanHang;
-using RestaurantCRM.AdminApp.Forms.HoaDon;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Models.KhachHang;
-using RestaurantCRM.AdminApp.Services;
-using RestaurantCRM.AdminApp.Services.BanHang;
+using RestaurantCRM.App.Controls.BanHang;
+using RestaurantCRM.App.Forms.HoaDon;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Models.KhachHang;
+using RestaurantCRM.App.Services;
+using RestaurantCRM.App.Services.BanHang;
 
-namespace RestaurantCRM.AdminApp.Forms.BanHang
+namespace RestaurantCRM.App.Forms.BanHang
 {
     public class TaoDonHangForm : Form
     {
@@ -401,7 +401,7 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             _menuBuilder.UpdateProductsInPlace(_allMonAn, _cartService, _calcService, _allVouchers);
         }
 
-        private void OnCartQuantityChanged(RestaurantCRM.AdminApp.Models.CartItem item, int newQty)
+        private void OnCartQuantityChanged(RestaurantCRM.App.Models.CartItem item, int newQty)
         {
             if (newQty <= 0)
             {
@@ -427,7 +427,7 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
             _menuBuilder.UpdateProductsInPlace(_allMonAn, _cartService, _calcService, _allVouchers);
         }
 
-        private void OnCartItemRemoved(RestaurantCRM.AdminApp.Models.CartItem item)
+        private void OnCartItemRemoved(RestaurantCRM.App.Models.CartItem item)
         {
             var confirm = MessageBox.Show(this,
                 $"Xác nhận xóa món '{item.Name}' khỏi giỏ hàng?",

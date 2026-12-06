@@ -1,6 +1,6 @@
 using System;
 
-namespace RestaurantCRM.AdminApp.Models
+namespace RestaurantCRM.App.Models
 {
     public class BackupItemModel
     {

@@ -1,10 +1,10 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.Models.KhaoSat;
-using RestaurantCRM.AdminApp.Forms.KhaoSat;
+using RestaurantCRM.App.Models.KhaoSat;
+using RestaurantCRM.App.Forms.KhaoSat;
 
-namespace RestaurantCRM.AdminApp.Services
+namespace RestaurantCRM.App.Services
 {
     /// <summary>Gọi API quản trị khảo sát (AdminKhaoSatController): khảo sát, câu hỏi, tùy chọn, mở/đóng, thống kê.</summary>
     public class KhaoSatService : ApiService

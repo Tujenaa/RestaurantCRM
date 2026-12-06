@@ -7,12 +7,12 @@ using System.Drawing.Drawing2D;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.Kho
+namespace RestaurantCRM.App.Forms.Kho
 {
     /// <summary>
     /// Phiếu kiểm kê: nhập số lượng đếm được thực tế, hệ thống ghi chênh lệch so với sổ kho (KIEM_KE).

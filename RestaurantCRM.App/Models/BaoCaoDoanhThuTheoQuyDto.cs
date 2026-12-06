@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-namespace RestaurantCRM.AdminApp.Models
+namespace RestaurantCRM.App.Models
 {
     public class BaoCaoDoanhThuTheoQuyDto
     {

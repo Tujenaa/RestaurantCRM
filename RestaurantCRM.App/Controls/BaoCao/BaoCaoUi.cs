@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
-namespace RestaurantCRM.AdminApp.Controls.BaoCao
+namespace RestaurantCRM.App.Controls.BaoCao
 {
     // ═══════════════════════════════════════════════════════════════════════
     //  BỘ CONTROL TỰ VẼ CHO TRANG "BÁO CÁO DOANH THU"

@@ -1,4 +1,4 @@
-﻿namespace RestaurantCRM.AdminApp.Forms.KhaoSat
+﻿﻿namespace RestaurantCRM.App.Forms.KhaoSat
 {
     partial class KhaoSatForm
     {

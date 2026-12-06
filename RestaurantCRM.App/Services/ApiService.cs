@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -6,10 +6,10 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.Config;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Config;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Services
+namespace RestaurantCRM.App.Services
 {
     /// <summary>
     /// Nơi DUY NHẤT tạo HttpClient gọi API. Mọi request tự gắn JWT của nhân viên đang đăng nhập

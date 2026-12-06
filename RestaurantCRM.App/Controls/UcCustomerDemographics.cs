@@ -3,10 +3,10 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Controls
+namespace RestaurantCRM.App.Controls
 {
     /// <summary>
     /// Thẻ trực quan hóa cơ cấu độ tuổi & giới tính khách hàng.

@@ -3,10 +3,10 @@ using System;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Forms
+namespace RestaurantCRM.App.Forms
 {
     public sealed class ModuleField
     {

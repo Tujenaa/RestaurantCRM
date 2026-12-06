@@ -5,13 +5,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Models.KhachHang;
-using RestaurantCRM.AdminApp.Models.KhaoSat;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Models.KhachHang;
+using RestaurantCRM.App.Models.KhaoSat;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.KhaoSat
+namespace RestaurantCRM.App.Forms.KhaoSat
 {
     /// <summary>
     /// Chọn đối tượng khảo sát:

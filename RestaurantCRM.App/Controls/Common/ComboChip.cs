@@ -1,9 +1,9 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Controls
+namespace RestaurantCRM.App.Controls
 {
     // ───────────────────────────────────────────────────────────────────────
     //  CHIP LỌC (thay giao diện ComboBox, ComboBox gốc vẫn giữ dữ liệu & sự kiện)

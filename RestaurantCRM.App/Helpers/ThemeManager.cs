@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 
-namespace RestaurantCRM.AdminApp.Helpers
+namespace RestaurantCRM.App.Helpers
 {
     /// <summary>
     /// Bảng màu & font dùng chung cho toàn bộ ứng dụng (phong cách SaaS hiện đại - Indigo/Violet).

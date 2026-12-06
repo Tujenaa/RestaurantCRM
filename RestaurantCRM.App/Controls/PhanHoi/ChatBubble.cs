@@ -1,10 +1,10 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Forms.PhanHoi
+namespace RestaurantCRM.App.Forms.PhanHoi
 {
     /// <summary>Bong bóng hội thoại: khách hàng bên trái (xám), nhân viên bên phải (xanh nhạt) kèm nút xóa.</summary>
     public class ChatBubble : Control

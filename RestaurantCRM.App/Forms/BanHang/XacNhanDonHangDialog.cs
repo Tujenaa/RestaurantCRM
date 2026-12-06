@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
 
-namespace RestaurantCRM.AdminApp.Forms.BanHang
+namespace RestaurantCRM.App.Forms.BanHang
 {
     // ==============================================================
     // DIALOG XÁC NHẬN CHI TIẾT ĐƠN HÀNG TRƯỚC KHI TẠO HÓA ĐƠN

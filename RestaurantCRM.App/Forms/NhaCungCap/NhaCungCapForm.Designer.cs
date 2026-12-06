@@ -1,4 +1,4 @@
-namespace RestaurantCRM.AdminApp.Forms.NhaCungCap {
+namespace RestaurantCRM.App.Forms.NhaCungCap {
     partial class NhaCungCapForm {
         private System.ComponentModel.IContainer components = null;
         private System.Windows.Forms.Label lblTieuDe;

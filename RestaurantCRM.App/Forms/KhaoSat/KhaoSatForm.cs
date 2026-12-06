@@ -4,12 +4,12 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Models.KhaoSat;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Services;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Models.KhaoSat;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Services;
 
-namespace RestaurantCRM.AdminApp.Forms.KhaoSat
+namespace RestaurantCRM.App.Forms.KhaoSat
 {
     /// <summary>
     /// Quản trị khảo sát: danh sách, tìm kiếm, lọc trạng thái; tạo / sửa khảo sát và câu hỏi;

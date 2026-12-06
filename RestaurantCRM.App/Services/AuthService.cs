@@ -4,9 +4,9 @@ using System.Net.Http;
 using System.Text;
 using System.Web.Script.Serialization;
 using System.Threading.Tasks;
-using RestaurantCRM.AdminApp.Config;
+using RestaurantCRM.App.Config;
 
-namespace RestaurantCRM.AdminApp.Services {
+namespace RestaurantCRM.App.Services {
     public class AuthService {
         private readonly HttpClient _httpClient;
         public string LastError { get; private set; }

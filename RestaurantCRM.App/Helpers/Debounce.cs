@@ -2,7 +2,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
-namespace RestaurantCRM.AdminApp.Helpers
+namespace RestaurantCRM.App.Helpers
 {
     /// <summary>
     /// Trì hoãn một thao tác (lọc lại danh sách) cho tới khi người dùng ngừng gõ một khoảng ngắn,

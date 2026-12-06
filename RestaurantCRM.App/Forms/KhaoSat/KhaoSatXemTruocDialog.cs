@@ -1,13 +1,13 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Models.KhaoSat;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Models.KhaoSat;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Forms.KhaoSat
+namespace RestaurantCRM.App.Forms.KhaoSat
 {
     /// <summary>
     /// Xem trước khảo sát như khách hàng sẽ thấy: tiêu đề, từng câu hỏi với lựa chọn (trắc nghiệm) hoặc ô nhập (tự luận).

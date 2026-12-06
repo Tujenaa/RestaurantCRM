@@ -1,6 +1,6 @@
 using RestaurantCRM.Shared;
 
-namespace RestaurantCRM.AdminApp.Helpers {
+namespace RestaurantCRM.App.Helpers {
     public static class PermissionHelper {
         public static bool CanOpen(string role, string module) {
             switch (module) {

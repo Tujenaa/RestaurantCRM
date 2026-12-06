@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace RestaurantCRM.AdminApp.Models
+namespace RestaurantCRM.App.Models
 {
     /// <summary>
     /// Một phân đoạn giá của dòng món, đúng như server (api/HoaDon/TinhTienGioHang) phân bổ quỹ suất ưu đãi.

@@ -2,7 +2,7 @@ using System;
 using System.Windows.Forms;
 using RestaurantCRM.Shared;
 
-namespace RestaurantCRM.AdminApp.Helpers
+namespace RestaurantCRM.App.Helpers
 {
     /// <summary>Hỗ trợ cấu hình ô nhập số lượng WinForms theo đơn vị tính (dùng quy tắc chung từ <see cref="DonViTinhHelper"/>).</summary>
     public static class DonViTinhUiHelper

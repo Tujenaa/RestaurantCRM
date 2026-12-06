@@ -1,12 +1,12 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Helpers;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Helpers;
 
-namespace RestaurantCRM.AdminApp.Forms.KhaoSat
+namespace RestaurantCRM.App.Forms.KhaoSat
 {
     /// <summary>Sửa nội dung một tùy chọn trả lời (không trống, tối đa 255 ký tự, không trùng tùy chọn khác).</summary>
     public class TuyChonCauHoiDialog : CrmDialog

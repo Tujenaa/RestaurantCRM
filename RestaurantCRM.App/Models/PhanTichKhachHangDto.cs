@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace RestaurantCRM.AdminApp.Models
+namespace RestaurantCRM.App.Models
 {
     public class NhomDoTuoiItemDto
     {

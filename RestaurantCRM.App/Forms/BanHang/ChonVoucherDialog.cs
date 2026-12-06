@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Controls;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services.BanHang;
+using RestaurantCRM.App.Controls;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services.BanHang;
 
-namespace RestaurantCRM.AdminApp.Forms.BanHang
+namespace RestaurantCRM.App.Forms.BanHang
 {
     // ==============================================================
     // DIALOG CHỌN HOẶC NHẬP MÃ VOUCHER THỦ CÔNG & ĐỔI VOUCHER MÓN

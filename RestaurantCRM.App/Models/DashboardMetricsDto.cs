@@ -1,4 +1,4 @@
-namespace RestaurantCRM.AdminApp.Models {
+namespace RestaurantCRM.App.Models {
     public class DashboardMetricsDto {
         // Phân hệ Hệ thống
         public int SoMonAn { get; set; }

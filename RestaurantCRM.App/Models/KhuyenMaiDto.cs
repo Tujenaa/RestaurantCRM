@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RestaurantCRM.AdminApp.Models {
+namespace RestaurantCRM.App.Models {
     public class ChuongTrinhDto {
         [JsonPropertyName("maChuongTrinh")]
         public string MaChuongTrinh { get; set; }

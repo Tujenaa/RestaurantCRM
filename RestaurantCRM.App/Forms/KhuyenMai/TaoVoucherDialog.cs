@@ -4,12 +4,12 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using RestaurantCRM.AdminApp.Helpers;
-using RestaurantCRM.AdminApp.Models;
-using RestaurantCRM.AdminApp.Services;
-using RestaurantCRM.AdminApp.Services.KhuyenMai;
+using RestaurantCRM.App.Helpers;
+using RestaurantCRM.App.Models;
+using RestaurantCRM.App.Services;
+using RestaurantCRM.App.Services.KhuyenMai;
 
-namespace RestaurantCRM.AdminApp.Forms.KhuyenMai {
+namespace RestaurantCRM.App.Forms.KhuyenMai {
     public class TaoVoucherDialog : Form {
         private readonly KhuyenMaiService _service;
         private List<ChuongTrinhDto> _chuongTrinhList = new List<ChuongTrinhDto>();
