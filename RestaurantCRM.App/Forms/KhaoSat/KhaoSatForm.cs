@@ -85,7 +85,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhaoSat
                 FooterInfo = _lblFooter
             });
 
-            _txtSearch.TextChanged += (s, e) => ApplyFilter();
+            _txtSearch.TextChanged += (s, e) => Debounce.Run(_txtSearch, () => ApplyFilter());
             _cboTrangThai.SelectedIndexChanged += (s, e) => ApplyFilter();
             _cboDoiTuong.SelectedIndexChanged += (s, e) => ApplyFilter();
             _grid.SelectionChanged += (s, e) => UpdateSelectionUi();

@@ -13,6 +13,19 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public T Data { get; init; } = default!;
     }
 
+    /// <summary>Một trang kết quả của danh sách tìm kiếm / lọc ở server.</summary>
+    public sealed record KetQuaTrang<T>
+    {
+        public List<T> Items { get; init; } = new();
+        /// <summary>Tổng số dòng khớp bộ lọc (mọi trang).</summary>
+        public int TongSo { get; init; }
+        public int Trang { get; init; }
+        public int KichThuoc { get; init; }
+        public int SoTrang => KichThuoc <= 0 ? 0 : (TongSo + KichThuoc - 1) / KichThuoc;
+        /// <summary>Đếm theo trạng thái trên toàn bộ dữ liệu khớp từ khóa (để KPI không phụ thuộc trang đang xem); null nếu không áp dụng.</summary>
+        public Dictionary<string, int>? DemTheoTrangThai { get; init; }
+    }
+
     /// <summary>Thay anonymous <c>new { message, softDeleted }</c>.</summary>
     public sealed record XoaMemKetQua
     {

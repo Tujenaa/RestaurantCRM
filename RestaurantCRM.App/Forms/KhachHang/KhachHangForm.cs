@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -107,7 +108,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhachHang
                 FooterInfo = _lblFooter
             });
 
-            _txtSearch.TextChanged += (s, e) => ApplyFilter();
+            _txtSearch.TextChanged += (s, e) => Debounce.Run(_txtSearch, () => ApplyFilter());
             _cboTrangThai.SelectedIndexChanged += (s, e) => ApplyFilter();
             _cboGioiTinh.SelectedIndexChanged += (s, e) => ApplyFilter();
             _cboPhanKhuc.SelectedIndexChanged += (s, e) => ApplyFilter();
@@ -231,7 +232,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhachHang
                 }
 
                 return _scopes.Matches(q, k);
-            }).OrderByDescending(k => k.MaKhachHang).ToList();
+            }).OrderByDescending(k => LocDuLieu.SoTrongMa(k.MaKhachHang)).ThenByDescending(k => k.MaKhachHang).ToList();
 
             _grid.SuspendLayout();
             _grid.Rows.Clear();
@@ -256,8 +257,6 @@ namespace RestaurantCRM.AdminApp.Forms.KhachHang
                 : "Hiển thị " + list.Count + " / " + _all.Count + " khách hàng";
             UpdateSelectionUi();
         }
-
-        private static bool Contains(string s, string q) { return s != null && s.ToLowerInvariant().Contains(q); }
 
         private KhachHangDto SelectedDto()
         {

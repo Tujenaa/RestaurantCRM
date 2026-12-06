@@ -18,8 +18,8 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// <summary>HoaDonController.CancelOrder. <paramref name="maKhachHang"/> = User.MaNguoiDung().</summary>
         Task<KetQua<string>> HuyDonAsync(string id, string? maKhachHang);
 
-        /// <summary>HoaDonController.GetLichSuHoaDon</summary>
-        Task<KetQua<List<DonHangLichSuDto>>> LichSuAsync(string maKhachHang, bool laNhanVien, string? maNguoiDung);
+        /// <summary>HoaDonController.GetLichSuTrang – lịch sử đơn kèm chi tiết, đã lọc + phân trang.</summary>
+        Task<KetQua<KetQuaTrang<DonHangChiTietDto>>> LichSuTrangAsync(string maKhachHang, bool laNhanVien, string? maNguoiDung, TruyVanLichSuDon tv);
 
         /// <summary>HoaDonController.GetChiTietHoaDon</summary>
         Task<KetQua<DonHangChiTietDto>> ChiTietAsync(string id, bool laNhanVien, string? maNguoiDung);

@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Services;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
@@ -37,7 +38,7 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// <summary>Câu dị ứng / lưu ý: nội dung chứa "dị ứng" (không phân biệt hoa thường và dấu).</summary>
         public static bool LaCauDiUng(string? noiDungCauHoi) =>
             !string.IsNullOrWhiteSpace(noiDungCauHoi) &&
-            CodeGenerator.RemoveVietnameseAccents(noiDungCauHoi).ToLowerInvariant().Contains("di ung");
+            TimKiemTiengViet.BoDau(noiDungCauHoi).Contains("di ung");
 
         /// <summary>Món không còn kinh doanh (vẫn giữ trong danh sách yêu thích, hiện nhãn "(ngừng bán)").</summary>
         public static bool NgungBan(string? trangThaiMon) =>

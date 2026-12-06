@@ -1,0 +1,54 @@
+@model PhanTrangViewModel
+@*
+    Thanh phân trang dùng chung (Thực đơn, Đơn hàng của tôi). Giữ nguyên mọi bộ lọc đang chọn qua RouteValues;
+    tham số trang luôn là "page".
+*@
+@{
+    Dictionary<string, string> Route(int page)
+    {
+        var d = Model.RouteValues
+            .Where(kv => !string.IsNullOrEmpty(kv.Value))
+            .ToDictionary(kv => kv.Key, kv => kv.Value!);
+        d["page"] = page.ToString();
+        return d;
+    }
+}
+@if (!(Model.AnKhiMotTrang && Model.TotalPages <= 1))
+{
+    <nav class="menu-pagination" aria-label="@Model.AriaLabel">
+        @if (Model.CurrentPage > 1)
+        {
+            <a class="page-btn page-btn--prev" asp-controller="@Model.Controller" asp-action="@Model.Action"
+               asp-all-route-data="Route(Model.CurrentPage - 1)" aria-label="Trang trước">&laquo; Trang trước</a>
+        }
+        else
+        {
+            <span class="page-btn page-btn--disabled" aria-disabled="true">&laquo; Trang trước</span>
+        }
+
+        <div class="page-numbers">
+            @for (int p = 1; p <= Model.TotalPages; p++)
+            {
+                if (p == Model.CurrentPage)
+                {
+                    <span class="page-number page-number--active" aria-current="page">@p</span>
+                }
+                else
+                {
+                    <a class="page-number" asp-controller="@Model.Controller" asp-action="@Model.Action"
+                       asp-all-route-data="Route(p)">@p</a>
+                }
+            }
+        </div>
+
+        @if (Model.CurrentPage < Model.TotalPages)
+        {
+            <a class="page-btn page-btn--next" asp-controller="@Model.Controller" asp-action="@Model.Action"
+               asp-all-route-data="Route(Model.CurrentPage + 1)" aria-label="Trang sau">Trang sau &raquo;</a>
+        }
+        else
+        {
+            <span class="page-btn page-btn--disabled" aria-disabled="true">Trang sau &raquo;</span>
+        }
+    </nav>
+}

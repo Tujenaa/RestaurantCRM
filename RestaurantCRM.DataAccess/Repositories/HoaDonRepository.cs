@@ -1,5 +1,6 @@
 using RestaurantCRM.BusinessLogic.Common;
 using Microsoft.EntityFrameworkCore;
+using RestaurantCRM.Shared;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
@@ -32,20 +33,32 @@ public sealed class HoaDonRepository(RestaurantCrmContext db) : RepositoryBase(d
             .FirstOrDefaultAsync(d => d.MaHoaDon == id && d.MaKhachHang == maKhachHang);
     }
 
-    public async Task<List<DonHangLichSuDto>> LichSuDonCuaKhachAsync(string maKhachHang)
+    public async Task<List<HoaDon>> LichSuChiTietCuaKhachAsync(string maKhachHang, IReadOnlyCollection<string>? trangThai,
+        IReadOnlyCollection<string>? trangThaiLoaiTru, DateTime? tuNgay)
     {
-        return await Db.Set<HoaDon>()
-            .Where(d => d.MaKhachHang == maKhachHang)
+        var query = Db.Set<HoaDon>().Where(d => d.MaKhachHang == maKhachHang);
+        if (trangThai != null)
+        {
+            var ds = trangThai.ToList();
+            query = query.Where(d => ds.Contains(d.TrangThai!));
+        }
+        if (trangThaiLoaiTru != null)
+        {
+            var loaiTru = trangThaiLoaiTru.ToList();
+            query = query.Where(d => !loaiTru.Contains(d.TrangThai!));
+        }
+        if (tuNgay.HasValue)
+        {
+            var tu = tuNgay.Value;
+            query = query.Where(d => d.NgayDat >= tu);
+        }
+        return await query
+            .Include(d => d.ChiTietHoaDon)
+                .ThenInclude(c => c.MaMonNavigation)
+            .Include(d => d.ThanhToan)
             .OrderByDescending(d => d.NgayDat)
+            .AsSplitQuery()
             .AsNoTracking()
-            .Select(d => new DonHangLichSuDto
-            {
-                MaHoaDon = d.MaHoaDon,
-                NgayDat = d.NgayDat,
-                TrangThai = d.TrangThai,
-                TongThanhToan = d.TongThanhToan,
-                SoMon = d.ChiTietHoaDon.Sum(c => c.SoLuong)
-            })
             .ToListAsync();
     }
 

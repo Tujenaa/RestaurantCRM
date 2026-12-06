@@ -15,6 +15,10 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public bool ConHang { get; init; }
         public string? TrangThai { get; init; }
         public double DonGiaSauGiam { get; init; }
+        /// <summary>Điểm sao trung bình (1 chữ số thập phân) – chỉ có ở GET api/MonAn/Trang; null ở endpoint khác.</summary>
+        public double? DiemTrungBinh { get; init; }
+        /// <summary>Số lượt chấm sao – chỉ có ở GET api/MonAn/Trang.</summary>
+        public int? SoDanhGia { get; init; }
     }
 
     /// <summary>AdminMonAn GET list / {id}.</summary>

@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using RestaurantCRM.BusinessLogic.Common;
 using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
@@ -78,6 +79,21 @@ public sealed class MonAnRepository(RestaurantCrmContext db) : RepositoryBase(db
                      && (k.MaChuongTrinhNavigation.NgayKetThuc == null || k.MaChuongTrinhNavigation.NgayKetThuc >= today))
             .AsNoTracking()
             .ToListAsync();
+    }
+
+    public async Task<Dictionary<string, (double DiemTrungBinh, int SoDanhGia)>> TomTatDiemAsync(IReadOnlyCollection<string> maMons)
+    {
+        var ds = maMons.Where(m => !string.IsNullOrEmpty(m)).Distinct().ToList();
+        if (ds.Count == 0) return new Dictionary<string, (double, int)>();
+
+        // Cùng điều kiện với danh sách đánh giá công khai của món (DanhGiaRepository.TheoMonAsync): đánh giá đang hiển thị, 1–5 sao
+        var rows = await Db.Set<ChiTietDanhGia>()
+            .Where(ct => ds.Contains(ct.MaMon) && ct.MaDanhGiaNavigation.TrangThai && ct.SoSao >= 1 && ct.SoSao <= 5)
+            .GroupBy(ct => ct.MaMon)
+            .Select(g => new { MaMon = g.Key, Diem = g.Average(ct => (double)ct.SoSao!.Value), SoLuot = g.Count() })
+            .ToListAsync();
+
+        return rows.ToDictionary(r => r.MaMon, r => (Math.Round(r.Diem, 1), r.SoLuot));
     }
 
     // ── Quản trị ──

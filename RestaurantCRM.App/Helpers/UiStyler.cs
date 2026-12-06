@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
+using RestaurantCRM.Shared;
 
 namespace RestaurantCRM.AdminApp.Helpers
 {
@@ -501,144 +502,10 @@ namespace RestaurantCRM.AdminApp.Helpers
         }
 
         // ================= VIETNAMESE ACCENT-INSENSITIVE SEARCH =================
+        // Quy tắc nằm ở RestaurantCRM.Shared/TimKiemTiengViet.cs (dùng chung với API và Web).
 
-        /// <summary>
-        /// Chuẩn hóa chuỗi tiếng Việt về chữ thường không dấu để tìm kiếm chính xác và linh hoạt.
-        /// </summary>
-        public static string RemoveDiacritics(string text)
-        {
-            if (string.IsNullOrWhiteSpace(text)) return string.Empty;
-            string normalized = text.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
-            var sb = new StringBuilder(normalized.Length);
-            for (int i = 0; i < normalized.Length; i++)
-            {
-                char c = normalized[i];
-                if (c == 'đ' || c == 'Đ')
-                {
-                    sb.Append('d');
-                    continue;
-                }
-                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-                {
-                    sb.Append(c);
-                }
-            }
-            return sb.ToString().Normalize(NormalizationForm.FormC);
-        }
-
-        /// <summary>
-        /// Tìm kiếm tiếng Việt. Câu tìm được tách thành các từ; MỌI từ phải khớp ở ít nhất một trường:
-        ///  • Từ có chữ số (mã, SĐT, số tiền, ngày): khớp ở bất kỳ vị trí ("012" ra "HD012").
-        ///    Từ chỉ gồm số thì so thêm với phần chữ số của trường ("350000" ra "350.000 đ", "0901234" ra "0901 234 567").
-        ///  • Từ chỉ có chữ: khớp ở ĐẦU một chữ ("an" ra "An", "Anh"; không ra "Thanh"; "gmail" ra "a@gmail.com").
-        ///  • Gõ không dấu → so không dấu ("bo" ra Bò, Bơ); gõ có dấu → so đúng dấu ("bò" chỉ ra Bò). Xét riêng từng từ.
-        ///  • Không phân biệt hoa/thường; chuẩn hóa Unicode (NFC) cả hai phía.
-        /// </summary>
-        public static bool MatchesSearch(string query, params string[] fields)
-        {
-            if (string.IsNullOrWhiteSpace(query)) return true;
-            if (fields == null || fields.Length == 0) return false;
-
-            var tokens = PrepareTokens(query);
-            if (tokens.Count == 0) return true;
-
-            // Chuẩn hóa mỗi trường tối đa 1 lần cho mỗi kiểu so (lười: chỉ khi cần)
-            var accented = new string[fields.Length];
-            var plain = new string[fields.Length];
-            var digits = new string[fields.Length];
-
-            foreach (var t in tokens)
-            {
-                bool found = false;
-                for (int i = 0; i < fields.Length && !found; i++)
-                {
-                    if (string.IsNullOrEmpty(fields[i])) continue;
-                    string hay;
-                    if (t.Accented) hay = accented[i] ?? (accented[i] = Fold(fields[i], true));
-                    else hay = plain[i] ?? (plain[i] = Fold(fields[i], false));
-
-                    if (t.AnyPosition)
-                    {
-                        if (hay.IndexOf(t.Key, StringComparison.Ordinal) >= 0) found = true;
-                        else if (t.Digits != null)
-                        {
-                            string d = digits[i] ?? (digits[i] = DigitsOnly(fields[i]));
-                            found = d.Length > 0 && d.IndexOf(t.Digits, StringComparison.Ordinal) >= 0;
-                        }
-                    }
-                    else found = StartsWordAt(hay, t.Key);
-                }
-                if (!found) return false;
-            }
-            return true;
-        }
-
-        private sealed class SearchToken
-        {
-            public string Key;          // từ khóa đã chuẩn hóa (giữ hoặc bỏ dấu tùy Accented)
-            public bool Accented;       // người dùng gõ có dấu -> so đúng dấu
-            public bool AnyPosition;    // có chữ số / bắt đầu bằng ký hiệu -> khớp ở bất kỳ vị trí
-            public string Digits;       // từ chỉ gồm số (bỏ . , - / khoảng trắng) -> phần chữ số để so
-        }
-
-        private static List<SearchToken> PrepareTokens(string query)
-        {
-            var list = new List<SearchToken>();
-            foreach (var raw in query.Trim().Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                bool accented = HasDiacritics(raw);
-                string key = Fold(raw, accented);
-                if (key.Length == 0) continue;
-
-                bool hasDigit = false, onlyNumeric = true;
-                foreach (char c in key)
-                {
-                    if (char.IsDigit(c)) hasDigit = true;
-                    else if (c != '.' && c != ',' && c != '-' && c != '/') onlyNumeric = false;
-                }
-                list.Add(new SearchToken
-                {
-                    Key = key,
-                    Accented = accented,
-                    AnyPosition = hasDigit || !char.IsLetterOrDigit(key[0]),
-                    Digits = hasDigit && onlyNumeric ? DigitsOnly(key) : null
-                });
-            }
-            return list;
-        }
-
-        /// <summary>Có dấu tiếng Việt (kể cả "đ") hay không.</summary>
-        private static bool HasDiacritics(string s)
-        {
-            string lower = s.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormC);
-            return lower != RemoveDiacritics(s);
-        }
-
-        /// <summary>Chữ thường + NFC; bỏ dấu nếu keepAccents = false.</summary>
-        private static string Fold(string s, bool keepAccents)
-        {
-            if (string.IsNullOrEmpty(s)) return string.Empty;
-            return keepAccents ? s.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormC) : RemoveDiacritics(s);
-        }
-
-        private static string DigitsOnly(string s)
-        {
-            var sb = new StringBuilder(s.Length);
-            foreach (char c in s) if (c >= '0' && c <= '9') sb.Append(c);
-            return sb.ToString();
-        }
-
-        /// <summary>Từ khóa xuất hiện ở đầu một chữ (đầu chuỗi hoặc sau ký tự không phải chữ/số).</summary>
-        private static bool StartsWordAt(string hay, string key)
-        {
-            int idx = hay.IndexOf(key, StringComparison.Ordinal);
-            while (idx >= 0)
-            {
-                if (idx == 0 || !char.IsLetterOrDigit(hay[idx - 1])) return true;
-                idx = hay.IndexOf(key, idx + 1, StringComparison.Ordinal);
-            }
-            return false;
-        }
+        /// <summary>Tìm kiếm tiếng Việt – xem quy tắc ở <see cref="TimKiemTiengViet"/>.</summary>
+        public static bool MatchesSearch(string query, params string[] fields) => TimKiemTiengViet.Khop(query, fields);
 
         /// <summary>
         /// Bật gợi ý tự động (AutoComplete) khi gõ tìm trực tiếp trong ComboBox nhiều phần tử.

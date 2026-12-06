@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -151,45 +152,45 @@ namespace RestaurantCRM.AdminApp.Controls
             if (_role == "Hệ thống" || _role == "Admin")
             {
                 AddSectionHeader(menuPanel, "Quản trị hệ thống", ref y);
-                if (UserSession.HasPermission("ADMIN_ACCOUNT"))
+                if (UserSession.HasPermission(MaQuyen.AdminAccount))
                     AddMenuItem(menuPanel, "Tài khoản", "Tài khoản", ThemeManager.Glyph.Contact, ref y);
-                if (UserSession.HasPermission("ADMIN_ROLE"))
+                if (UserSession.HasPermission(MaQuyen.AdminRole))
                     AddMenuItem(menuPanel, "Vai trò & phân quyền", "Vai trò & phân quyền", ThemeManager.Glyph.Shield, ref y);
-                if (UserSession.HasPermission("ADMIN_BACKUP"))
+                if (UserSession.HasPermission(MaQuyen.AdminBackup))
                     AddMenuItem(menuPanel, "Sao lưu dữ liệu", "Sao lưu dữ liệu", ThemeManager.Glyph.Save, ref y);
             }
             else if (_role == "Vận Hành" || _role == "Bán hàng")
             {
-                bool hasSaleGroup = UserSession.HasAnyPermission("ORDER_CREATE", "ORDER_VIEW", "MENU_VIEW", "PROMO_VIEW");
+                bool hasSaleGroup = UserSession.HasAnyPermission(MaQuyen.OrderCreate, MaQuyen.OrderView, MaQuyen.MenuView, MaQuyen.PromoView);
                 if (hasSaleGroup)
                 {
                     AddSectionHeader(menuPanel, "Vận hành bán hàng", ref y);
-                    if (UserSession.HasPermission("ORDER_CREATE"))
+                    if (UserSession.HasPermission(MaQuyen.OrderCreate))
                         AddMenuItem(menuPanel, "Tạo đơn hàng", "Tạo đơn hàng", ThemeManager.Glyph.Cart, ref y);
-                    if (UserSession.HasPermission("ORDER_VIEW"))
+                    if (UserSession.HasPermission(MaQuyen.OrderView))
                         AddMenuItem(menuPanel, "Đơn hàng", "Đơn hàng", ThemeManager.Glyph.List, ref y);
-                    if (UserSession.HasPermission("MENU_VIEW"))
+                    if (UserSession.HasPermission(MaQuyen.MenuView))
                         AddMenuItem(menuPanel, "Thực đơn", "Thực đơn", ThemeManager.Glyph.Book, ref y);
-                    if (UserSession.HasPermission("PROMO_VIEW"))
+                    if (UserSession.HasPermission(MaQuyen.PromoView))
                         AddMenuItem(menuPanel, "Khuyến mãi", "Khuyến mãi", ThemeManager.Glyph.Tag, ref y);
                 }
 
-                bool hasKhoGroup = UserSession.HasAnyPermission("INVENTORY_VIEW", "IMPORT_VIEW", "INGREDIENT_VIEW");
+                bool hasKhoGroup = UserSession.HasAnyPermission(MaQuyen.InventoryView, MaQuyen.ImportView, MaQuyen.IngredientView);
                 if (hasKhoGroup)
                 {
                     if (hasSaleGroup) y += 10;
                     AddSectionHeader(menuPanel, "Kho & nhập hàng", ref y);
-                    if (UserSession.HasPermission("INVENTORY_VIEW"))
+                    if (UserSession.HasPermission(MaQuyen.InventoryView))
                         AddMenuItem(menuPanel, "Kho hàng", "Kiểm tra kho", ThemeManager.Glyph.Package, ref y);
-                    if (UserSession.HasPermission("IMPORT_VIEW"))
+                    if (UserSession.HasPermission(MaQuyen.ImportView))
                         AddMenuItem(menuPanel, "Phiếu nhập hàng", "Phiếu nhập", ThemeManager.Glyph.Download, ref y);
-                    if (UserSession.HasPermission("INGREDIENT_VIEW"))
+                    if (UserSession.HasPermission(MaQuyen.IngredientView))
                         AddMenuItem(menuPanel, "Nguyên vật liệu", "Nguyên vật liệu", ThemeManager.Glyph.Folder, ref y);
-                    if (UserSession.HasPermission("INGREDIENT_VIEW"))
+                    if (UserSession.HasPermission(MaQuyen.IngredientView))
                         AddMenuItem(menuPanel, "Nhà cung cấp", "Nhà cung cấp", ThemeManager.Glyph.Contact, ref y);
                 }
 
-                if (UserSession.HasPermission("REPORT_VIEW"))
+                if (UserSession.HasPermission(MaQuyen.ReportView))
                 {
                     if (hasSaleGroup || hasKhoGroup) y += 10;
                     AddSectionHeader(menuPanel, "Báo cáo", ref y);
@@ -199,13 +200,13 @@ namespace RestaurantCRM.AdminApp.Controls
             else
             {
                 AddSectionHeader(menuPanel, "Chăm sóc khách hàng", ref y);
-                if (UserSession.HasPermission("CRM_CUSTOMER"))
+                if (UserSession.HasPermission(MaQuyen.CrmCustomer))
                     AddMenuItem(menuPanel, "Khách hàng", "Khách hàng", ThemeManager.Glyph.People, ref y);
-                if (UserSession.HasPermission("CRM_REVIEW"))
+                if (UserSession.HasPermission(MaQuyen.CrmReview))
                     AddMenuItem(menuPanel, "Đánh giá", "Đánh giá dịch vụ", ThemeManager.Glyph.Star, ref y);
-                if (UserSession.HasPermission("CRM_SURVEY"))
+                if (UserSession.HasPermission(MaQuyen.CrmSurvey))
                     AddMenuItem(menuPanel, "Khảo sát", "Khảo sát ý kiến", ThemeManager.Glyph.Document, ref y);
-                if (UserSession.HasPermission("CRM_ANALYTICS"))
+                if (UserSession.HasPermission(MaQuyen.CrmAnalytics))
                     AddMenuItem(menuPanel, "Phân tích khách hàng", "Phân tích khách", ThemeManager.Glyph.Diagnostic, ref y);
             }
         }

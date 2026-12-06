@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -345,7 +346,7 @@ namespace RestaurantCRM.AdminApp.Forms.NhaCungCap
 
         private void txtTimKiem_TextChanged(object sender, EventArgs e)
         {
-            FilterData();
+            Debounce.Run(txtTimKiem, () => FilterData());
         }
 
         private async void btnLamMoi_Click(object sender, EventArgs e)

@@ -94,3 +94,17 @@ public class ThemGioHangViewModel
     [Range(1, 999)]
     public int SoLuong { get; set; } = 1;
 }
+
+/// <summary>Dữ liệu cho partial _PhanTrang (thanh phân trang dùng chung).</summary>
+public class PhanTrangViewModel
+{
+    public int CurrentPage { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    public string Controller { get; set; } = "";
+    public string Action { get; set; } = "Index";
+    /// <summary>Bộ lọc đang chọn cần giữ khi chuyển trang (giá trị rỗng bị bỏ qua).</summary>
+    public Dictionary<string, string?> RouteValues { get; set; } = new();
+    public string AriaLabel { get; set; } = "Điều hướng phân trang";
+    /// <summary>Không hiện thanh khi chỉ có một trang.</summary>
+    public bool AnKhiMotTrang { get; set; }
+}

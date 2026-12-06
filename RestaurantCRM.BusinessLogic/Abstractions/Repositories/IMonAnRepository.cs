@@ -15,6 +15,8 @@ public interface IMonAnRepository
     Task<MonAn?> LayChiTietBanAsync(string id);
     /// <summary>KM theo loại món còn hiệu lực ngày <paramref name="today"/> (kèm chương trình, chi tiết hóa đơn).</summary>
     Task<List<KmTheoLoai>> LayKmLoaiDangChayAsync(DateOnly today);
+    /// <summary>Điểm sao trung bình + số lượt chấm của các món (đánh giá đang hiển thị, 1–5 sao) – một truy vấn cho cả trang.</summary>
+    Task<Dictionary<string, (double DiemTrungBinh, int SoDanhGia)>> TomTatDiemAsync(IReadOnlyCollection<string> maMons);
 
     // ── Quản trị ──
     /// <summary>Mọi món (mã giảm dần) kèm loại, định lượng + nguyên liệu (không theo dõi).</summary>

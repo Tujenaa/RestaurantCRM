@@ -4,35 +4,6 @@ namespace RestaurantCRM.BusinessLogic.Helpers
 {
     public static class CodeGenerator
     {
-        public static string RemoveVietnameseAccents(string text)
-        {
-            if (string.IsNullOrEmpty(text)) return string.Empty;
-            string[] vietnameseSigns = new string[]
-            {
-                "aAeEoOuUiIdDyY",
-                "áàạảãâấầậẩẫăắằặẳẵ",
-                "ÁÀẠẢÃÂẤẦẬẨẪĂẮẰẶẲẴ",
-                "éèẹẻẽêếềệểễ",
-                "ÉÈẸẺẼÊẾỀỆỂỄ",
-                "óòọỏõôốồộổỗơớờợởỡ",
-                "ÓÒỌỎÕÔỐỒỘỔỖƠỚỜỢỞỠ",
-                "úùụủũưứừựửữ",
-                "ÚÙỤỦŨƯỨỪỰỬỮ",
-                "íìịỉĩ",
-                "ÍÌỊỈĨ",
-                "đ",
-                "Đ",
-                "ýỳỵỷỹ",
-                "ÝỲỴỶỸ"
-            };
-            for (int i = 1; i < vietnameseSigns.Length; i++)
-            {
-                for (int j = 0; j < vietnameseSigns[i].Length; j++)
-                    text = text.Replace(vietnameseSigns[i][j], vietnameseSigns[0][i - 1]);
-            }
-            return text;
-        }
-
         public static async Task<string> GenerateMaLoaiMonAsync(IMaChungTuRepository repo)
         {
             const string prefix = "LM";

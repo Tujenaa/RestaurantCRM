@@ -6,4 +6,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <!-- Hằng số và quy tắc dùng chung với API (BusinessLogic) và app WinForms -->
+  <ItemGroup>
+    <ProjectReference Include="..\RestaurantCRM.Shared\RestaurantCRM.Shared.csproj" />
+  </ItemGroup>
+
 </Project>

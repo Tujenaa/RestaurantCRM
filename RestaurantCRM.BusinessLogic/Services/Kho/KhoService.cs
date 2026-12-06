@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using Microsoft.Extensions.Logging;
 using RestaurantCRM.BusinessLogic.Abstractions;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;

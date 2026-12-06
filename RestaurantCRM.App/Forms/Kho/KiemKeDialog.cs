@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -174,7 +175,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
             _cboNguyenLieu.SelectedIndexChanged += (s, e) =>
             {
                 if (!(_cboNguyenLieu.SelectedItem is TonKhoDto t)) return;
-                DonViTinhHelper.CauHinhO(_numThucTe, t.DonViTinh);   // kg, lít...: 2 số lẻ; đơn vị đếm: số nguyên
+                DonViTinhUiHelper.CauHinhO(_numThucTe, t.DonViTinh);   // kg, lít...: 2 số lẻ; đơn vị đếm: số nguyên
                 _numThucTe.Value = Math.Min(_numThucTe.Maximum, Math.Max(0, t.SoLuongTon));
             };
             _cboNguyenLieu.DataSource = _tonKho;

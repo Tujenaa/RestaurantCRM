@@ -1,3 +1,4 @@
+using RestaurantCRM.DataAccess.Helpers;
 using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 using RestaurantCRM.BusinessLogic.DTOs;
@@ -13,15 +14,8 @@ public sealed class KhachHangRepository(RestaurantCrmContext db) : RepositoryBas
         var dsTinh = trangThaiTinhChiTieu.ToList();
         var query = Db.Set<KhachHang>().AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var s = search.Trim();
-            query = query.Where(k =>
-                (k.MaKhachHang != null && k.MaKhachHang.Contains(s)) ||
-                (k.HoTen != null && k.HoTen.Contains(s)) ||
-                (k.SoDienThoai != null && k.SoDienThoai.Contains(s)) ||
-                (k.Email != null && k.Email.Contains(s)));
-        }
+        // Tìm kiếm theo quy tắc chung (không dấu, khớp đầu chữ) – xem TimKiemQueryable
+        query = query.ApDungTimKiem(search, k => k.MaKhachHang, k => k.HoTen, k => k.SoDienThoai, k => k.Email);
 
         if (!string.IsNullOrWhiteSpace(trangThai))
         {

@@ -264,7 +264,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="Forms\ModuleFormBase.cs" />
-    <Compile Include="Helpers\DonViTinhHelper.cs" />
+    <Compile Include="Helpers\DonViTinhUiHelper.cs" />
     <Compile Include="Helpers\HoaDonPrinter.cs" />
     <Compile Include="Helpers\GridTable.cs" />
     <Compile Include="Helpers\GridPrinter.cs" />
@@ -276,6 +276,7 @@
     </Compile>
     <Compile Include="Helpers\PermissionHelper.cs" />
     <Compile Include="Helpers\ThemeManager.cs" />
+    <Compile Include="Helpers\Debounce.cs" />
     <Compile Include="Helpers\UiStyler.cs" />
     <Compile Include="Helpers\UserSession.cs" />
     <Compile Include="Program.cs" />
@@ -401,6 +402,12 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RestaurantCRM.Shared\RestaurantCRM.Shared.csproj">
+      <Project>{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}</Project>
+      <Name>RestaurantCRM.Shared</Name>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets" Condition="Exists('..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets')" />

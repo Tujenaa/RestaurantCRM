@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
 using RestaurantCRM.Web.Models;
 
 namespace RestaurantCRM.Web.Services;
@@ -51,36 +52,13 @@ public class MonAnService
         try
         {
             var client = _httpClientFactory.CreateClient("ApiClient");
-            string endpoint = "/api/MonAn";
-
-            if (!string.IsNullOrWhiteSpace(maLoai) && maLoai != "all" && maLoai != "Tất cả")
-            {
-                string targetLoai = maLoai;
-                // Nếu maLoai là tên loại, tìm mã loại tương ứng trong categoryMap
-                var matched = categoryMap.FirstOrDefault(kvp => string.Equals(kvp.Value, maLoai, StringComparison.OrdinalIgnoreCase));
-                if (!string.IsNullOrEmpty(matched.Key))
-                {
-                    targetLoai = matched.Key;
-                }
-
-                if (string.IsNullOrWhiteSpace(search))
-                {
-                    endpoint = $"/api/MonAn/TheoLoai/{Uri.EscapeDataString(targetLoai)}";
-                }
-                else
-                {
-                    endpoint = $"/api/MonAn?maLoai={Uri.EscapeDataString(targetLoai)}&search={Uri.EscapeDataString(search)}";
-                }
-            }
-            else if (!string.IsNullOrWhiteSpace(search))
-            {
-                endpoint = $"/api/MonAn?search={Uri.EscapeDataString(search)}";
-            }
-            
-            if (!string.IsNullOrWhiteSpace(sort))
-            {
-                endpoint += endpoint.Contains("?") ? $"&sort={sort}" : $"?sort={sort}";
-            }
+            // Dựng query string có escape (QueryHelpers), một endpoint duy nhất cho mọi tổ hợp tham số
+            var thamSo = new Dictionary<string, string?>();
+            string? targetLoai = ResolveMaLoai(maLoai, categoryMap);
+            if (targetLoai != null) thamSo["maLoai"] = targetLoai;
+            if (!string.IsNullOrWhiteSpace(search)) thamSo["search"] = search;
+            if (!string.IsNullOrWhiteSpace(sort)) thamSo["sort"] = sort;
+            string endpoint = QueryHelpers.AddQueryString("/api/MonAn", thamSo);
 
             var response = await client.GetAsync(endpoint);
             if (response.IsSuccessStatusCode)
@@ -115,6 +93,61 @@ public class MonAnService
         }
 
         return new List<MonAnViewModel>();
+    }
+
+    /// <summary>Một trang thực đơn đã lọc ở server.</summary>
+    public sealed record TrangMonAn(List<MonAnViewModel> Items, int TongSo, int Trang, int SoTrang);
+
+    /// <summary>
+    /// GET api/MonAn/Trang: server tìm (quy tắc chung không dấu), lọc giá / khuyến mãi, sắp xếp, phân trang
+    /// và trả kèm điểm đánh giá – một lời gọi API cho cả trang (không còn gọi điểm từng món).
+    /// </summary>
+    public async Task<TrangMonAn> GetTrangAsync(string? maLoai, string? tuKhoa, string? sapXep, string? mucGia,
+        bool khuyenMai, int trang, int kichThuoc)
+    {
+        var categoryMap = await EnsureCategoriesLoadedAsync();
+        var thamSo = new Dictionary<string, string?>
+        {
+            ["trang"] = Math.Max(1, trang).ToString(),
+            ["kichThuoc"] = kichThuoc.ToString()
+        };
+        string? targetLoai = ResolveMaLoai(maLoai, categoryMap);
+        if (targetLoai != null) thamSo["maLoai"] = targetLoai;
+        if (!string.IsNullOrWhiteSpace(tuKhoa)) thamSo["tuKhoa"] = tuKhoa.Trim();
+        if (!string.IsNullOrWhiteSpace(sapXep)) thamSo["sapXep"] = sapXep;
+        if (!string.IsNullOrWhiteSpace(mucGia) && mucGia != "all") thamSo["mucGia"] = mucGia;
+        if (khuyenMai) thamSo["khuyenMai"] = "true";
+
+        try
+        {
+            var client = _httpClientFactory.CreateClient("ApiClient");
+            var response = await client.GetAsync(QueryHelpers.AddQueryString("/api/MonAn/Trang", thamSo));
+            if (response.IsSuccessStatusCode)
+            {
+                var kq = await response.Content.ReadFromJsonAsync<ApiTrangDto<ApiMonAnDto>>();
+                if (kq != null)
+                {
+                    var items = kq.Items.Select(dto => MapToViewModel(dto, categoryMap)).ToList();
+                    foreach (var vm in items) _cachedDishes[vm.MaMon] = vm;
+                    int soTrang = kq.KichThuoc <= 0 ? 1 : Math.Max(1, (kq.TongSo + kq.KichThuoc - 1) / kq.KichThuoc);
+                    return new TrangMonAn(items, kq.TongSo, Math.Max(1, kq.Trang), soTrang);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Không thể kết nối đến API MonAn/Trang.");
+        }
+
+        return new TrangMonAn(new List<MonAnViewModel>(), 0, 1, 1);
+    }
+
+    /// <summary>"all" / rỗng → null; tên loại → mã loại (nếu tìm thấy); còn lại giữ nguyên.</summary>
+    private static string? ResolveMaLoai(string? maLoai, Dictionary<string, string> categoryMap)
+    {
+        if (string.IsNullOrWhiteSpace(maLoai) || maLoai == "all" || maLoai == "Tất cả") return null;
+        var matched = categoryMap.FirstOrDefault(kvp => string.Equals(kvp.Value, maLoai, StringComparison.OrdinalIgnoreCase));
+        return !string.IsNullOrEmpty(matched.Key) ? matched.Key : maLoai;
     }
 
     public async Task<MonAnViewModel?> GetByIdAsync(string id)
@@ -209,8 +242,8 @@ public class MonAnService
             DonGiaSauGiam = (decimal)(dto.DonGiaSauGiam ?? dto.DonGia ?? 0),
             SoLuong = dto.SoLuong ?? 0,
             TrangThai = dto.TrangThai ?? "InStock",
-            DiemDanhGiaTrungBinh = 0,
-            SoLuongDanhGia = 0
+            DiemDanhGiaTrungBinh = dto.DiemTrungBinh ?? 0,
+            SoLuongDanhGia = dto.SoDanhGia ?? 0
         };
     }
 
@@ -242,6 +275,18 @@ internal class ApiMonAnDto
     public double? DonGiaSauGiam { get; set; }
     public int? SoLuong { get; set; }
     public string? TrangThai { get; set; }
+    /// <summary>Chỉ có ở api/MonAn/Trang.</summary>
+    public double? DiemTrungBinh { get; set; }
+    public int? SoDanhGia { get; set; }
+}
+
+/// <summary>Khớp KetQuaTrang&lt;T&gt; của API.</summary>
+internal class ApiTrangDto<T>
+{
+    public List<T> Items { get; set; } = new();
+    public int TongSo { get; set; }
+    public int Trang { get; set; }
+    public int KichThuoc { get; set; }
 }
 
 internal class ApiLoaiMonDto

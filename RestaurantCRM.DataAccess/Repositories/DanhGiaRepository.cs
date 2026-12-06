@@ -1,3 +1,4 @@
+using RestaurantCRM.DataAccess.Helpers;
 using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 using RestaurantCRM.BusinessLogic.DTOs;
@@ -173,15 +174,9 @@ public sealed class DanhGiaRepository(RestaurantCrmContext db) : RepositoryBase(
             query = query.Where(d => d.SoSao == soSao);
         }
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var s = search.Trim();
-            query = query.Where(d =>
-                d.MaDanhGia.Contains(s) ||
-                (d.NoiDung != null && d.NoiDung.Contains(s)) ||
-                (d.MaKhachHangNavigation != null && d.MaKhachHangNavigation.HoTen != null && d.MaKhachHangNavigation.HoTen.Contains(s)) ||
-                (d.MaMonNavigation != null && d.MaMonNavigation.TenMon != null && d.MaMonNavigation.TenMon.Contains(s)));
-        }
+        query = query.ApDungTimKiem(search,
+            d => d.MaDanhGia, d => d.NoiDung,
+            d => d.MaKhachHangNavigation!.HoTen, d => d.MaMonNavigation!.TenMon);
 
         return await query
             .OrderByDescending(d => d.NgayDanhGia)

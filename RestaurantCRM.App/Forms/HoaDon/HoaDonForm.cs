@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -276,33 +277,11 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
             _lblDaHuy.Text = $"Đã hủy: {daHuy:N0}";
         }
 
-        private bool IsPending(string st)
-        {
-            if (string.IsNullOrEmpty(st)) return false;
-            var s = st.ToLower();
-            return s.Contains("pending") || s.Contains("chờ") || s.Contains("preparing") || s.Contains("chuẩn bị") || s.Contains("processing");
-        }
-
-        private bool IsDelivering(string st)
-        {
-            if (string.IsNullOrEmpty(st)) return false;
-            var s = st.ToLower();
-            return s.Contains("delivering") || s.Contains("shipping") || s.Contains("đang giao");
-        }
-
-        private bool IsCompleted(string st)
-        {
-            if (string.IsNullOrEmpty(st)) return false;
-            var s = st.ToLower();
-            return s.Contains("completed") || s.Contains("hoàn thành");
-        }
-
-        private bool IsCancelled(string st)
-        {
-            if (string.IsNullOrEmpty(st)) return false;
-            var s = st.ToLower();
-            return s.Contains("cancelled") || s.Contains("hủy");
-        }
+        // Trạng thái so theo mã chuẩn (TrangThaiHoaDon.LaTrangThai) – KPI và bộ lọc dùng chung một định nghĩa
+        private static bool IsPending(string st) => TrangThaiHoaDon.LaTrangThai(st, TrangThaiHoaDon.Pending);
+        private static bool IsDelivering(string st) => TrangThaiHoaDon.LaTrangThai(st, TrangThaiHoaDon.Delivering);
+        private static bool IsCompleted(string st) => TrangThaiHoaDon.LaTrangThai(st, TrangThaiHoaDon.Completed);
+        private static bool IsCancelled(string st) => TrangThaiHoaDon.LaTrangThai(st, TrangThaiHoaDon.Cancelled);
 
         private void FilterData() { FilterData(null); }
 
@@ -337,10 +316,8 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
                 // Lọc theo phương thức thanh toán
                 if (payIndex > 0)
                 {
-                    string pt = UiStyler.RemoveDiacritics(item.PhuongThucThanhToan ?? "");
-                    if (payIndex == 1 && !pt.Contains("tien mat") && !pt.Contains("cash") && !pt.Contains("cod")) return false;
-                    if (payIndex == 2 && !pt.Contains("chuyen khoan") && !pt.Contains("bank") && !pt.Contains("qr")) return false;
-                    if (payIndex == 3 && !pt.Contains("the") && !pt.Contains("vi") && !pt.Contains("momo") && !pt.Contains("zalo") && !pt.Contains("vnpay") && !pt.Contains("card")) return false;
+                    // Chỉ số combo khớp nhóm: 1 Tiền mặt, 2 Chuyển khoản, 3 Thẻ / Ví điện tử
+                    if (LocDuLieu.NhomPhuongThuc(item.PhuongThucThanhToan) != payIndex) return false;
                 }
 
                 // Lọc theo mức tiền
@@ -355,11 +332,11 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
                 switch (filterIndex)
                 {
                     case 1: // Chờ xử lý (Pending)
-                        return !string.IsNullOrEmpty(item.TrangThai) && (item.TrangThai.ToLower().Contains("pending") || item.TrangThai.ToLower().Contains("chờ"));
+                        return IsPending(item.TrangThai);
                     case 2: // Đã xác nhận (Confirmed)
-                        return !string.IsNullOrEmpty(item.TrangThai) && (item.TrangThai.ToLower().Contains("confirmed") || item.TrangThai.ToLower().Contains("xác nhận"));
+                        return TrangThaiHoaDon.LaTrangThai(item.TrangThai, TrangThaiHoaDon.Confirmed);
                     case 3: // Đang chuẩn bị (Preparing)
-                        return !string.IsNullOrEmpty(item.TrangThai) && (item.TrangThai.ToLower().Contains("preparing") || item.TrangThai.ToLower().Contains("chuẩn bị"));
+                        return TrangThaiHoaDon.LaTrangThai(item.TrangThai, TrangThaiHoaDon.Preparing);
                     case 4: // Đang giao (Delivering)
                         return IsDelivering(item.TrangThai);
                     case 5: // Hoàn thành (Completed)
@@ -419,7 +396,7 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
 
         private void txtTimKiem_TextChanged(object sender, EventArgs e)
         {
-            FilterData();
+            Debounce.Run(txtTimKiem, () => FilterData());
         }
 
         private void cboTrangThai_SelectedIndexChanged(object sender, EventArgs e)
@@ -591,13 +568,7 @@ namespace RestaurantCRM.AdminApp.Forms.HoaDon
         }
 
         // ── Sắp xếp mã đơn theo số ───────────────────────────────────
-        private static long CodeNumber(string code)
-        {
-            if (string.IsNullOrEmpty(code)) return 0;
-            var digits = new string(code.Where(char.IsDigit).ToArray());
-            long n;
-            return long.TryParse(digits, out n) ? n : long.MaxValue;
-        }
+        private static long CodeNumber(string code) => LocDuLieu.SoTrongMa(code);
 
         // Tải sẵn chi tiết tất cả đơn ở chế độ nền: khung bên phải hiện ngay và tìm kiếm khớp được theo tên món.
         private int _prefetchVersion;

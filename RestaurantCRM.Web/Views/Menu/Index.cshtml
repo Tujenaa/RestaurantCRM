@@ -154,66 +154,21 @@
                     Hiển thị món <strong>@startItem - @endItem</strong> trên tổng số <strong>@Model.TotalDishes</strong> món (Trang @Model.CurrentPage/@Model.TotalPages)
                 </div>
 
-                <nav class="menu-pagination" aria-label="Điều hướng phân trang thực đơn">
-                    @if (Model.HasPreviousPage)
+                <partial name="_PhanTrang" model="@(new PhanTrangViewModel
+                {
+                    CurrentPage = Model.CurrentPage,
+                    TotalPages = Model.TotalPages,
+                    Controller = "Menu",
+                    AriaLabel = "Điều hướng phân trang thực đơn",
+                    RouteValues = new()
                     {
-                        <a class="page-btn page-btn--prev"
-                           asp-controller="Menu" asp-action="Index"
-                           asp-route-loai="@Model.LoaiDangChon"
-                           asp-route-q="@Model.TuKhoa"
-                           asp-route-mucGia="@Model.MucGiaDangChon"
-                           asp-route-khuyenMai="@(Model.ChiKhuyenMai ? "true" : null)"
-                           asp-route-sort="@Model.SortDangChon"
-                           asp-route-page="@(Model.CurrentPage - 1)"
-                           aria-label="Trang trước">
-                            &laquo; Trang trước
-                        </a>
+                        ["loai"] = Model.LoaiDangChon,
+                        ["q"] = Model.TuKhoa,
+                        ["mucGia"] = Model.MucGiaDangChon,
+                        ["khuyenMai"] = Model.ChiKhuyenMai ? "true" : null,
+                        ["sort"] = Model.SortDangChon
                     }
-                    else
-                    {
-                        <span class="page-btn page-btn--disabled" aria-disabled="true">&laquo; Trang trước</span>
-                    }
-
-                    <div class="page-numbers">
-                        @for (int p = 1; p <= Model.TotalPages; p++)
-                        {
-                            if (p == Model.CurrentPage)
-                            {
-                                <span class="page-number page-number--active" aria-current="page">@p</span>
-                            }
-                            else
-                            {
-                                <a class="page-number"
-                                   asp-controller="Menu" asp-action="Index"
-                                   asp-route-loai="@Model.LoaiDangChon"
-                                   asp-route-q="@Model.TuKhoa"
-                                   asp-route-mucGia="@Model.MucGiaDangChon"
-                                   asp-route-khuyenMai="@(Model.ChiKhuyenMai ? "true" : null)"
-                                   asp-route-sort="@Model.SortDangChon"
-                                   asp-route-page="@p">@p</a>
-                            }
-                        }
-                    </div>
-
-                    @if (Model.HasNextPage)
-                    {
-                        <a class="page-btn page-btn--next"
-                           asp-controller="Menu" asp-action="Index"
-                           asp-route-loai="@Model.LoaiDangChon"
-                           asp-route-q="@Model.TuKhoa"
-                           asp-route-mucGia="@Model.MucGiaDangChon"
-                           asp-route-khuyenMai="@(Model.ChiKhuyenMai ? "true" : null)"
-                           asp-route-sort="@Model.SortDangChon"
-                           asp-route-page="@(Model.CurrentPage + 1)"
-                           aria-label="Trang sau">
-                            Trang sau &raquo;
-                        </a>
-                    }
-                    else
-                    {
-                        <span class="page-btn page-btn--disabled" aria-disabled="true">Trang sau &raquo;</span>
-                    }
-                </nav>
+                })" />
             </div>
         }
     </section>

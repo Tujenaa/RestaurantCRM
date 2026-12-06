@@ -39,13 +39,10 @@ namespace RestaurantCRM.AdminApp.Helpers
 
         // ===== Tên cũ (tương thích ngược) =====
         public static readonly Color Blue = Primary;
-        public static readonly Color Purple = Violet;
 
         // ===== Font =====
         public const string FontFamily = "Segoe UI";
         public const string EmojiFont = "Segoe UI Emoji";
-        public static Font Body(float size = 9.5F, FontStyle style = FontStyle.Regular) { return new Font(FontFamily, size, style); }
-        public static Font Semibold(float size = 9.5F) { return new Font("Segoe UI Semibold", size, FontStyle.Regular); }
 
         /// <summary>Màu nhấn theo phân hệ — thống nhất một màu chủ đạo cho mọi phân hệ.</summary>
         public static Color AccentFor(string role)

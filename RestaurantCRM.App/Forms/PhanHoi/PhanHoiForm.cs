@@ -155,7 +155,7 @@ namespace RestaurantCRM.AdminApp.Forms.PhanHoi
                 _grid.Columns[hep].FillWeight = 12;
             }
 
-            _txtSearch.TextChanged += (s, e) => ApplyFilter();
+            _txtSearch.TextChanged += (s, e) => Debounce.Run(_txtSearch, () => ApplyFilter());
             _scopes.Changed += (s, e) => ApplyFilter();
             _cboTrangThai.SelectedIndexChanged += (s, e) => ApplyFilter();
             _cboSoSao.SelectedIndexChanged += (s, e) => ApplyFilter();

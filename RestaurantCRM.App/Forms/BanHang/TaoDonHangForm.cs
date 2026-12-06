@@ -398,7 +398,7 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
 
         private void OnFilterChanged()
         {
-            _menuBuilder.RenderProducts(_allMonAn, _cartService, _calcService, _allVouchers);
+            _menuBuilder.UpdateProductsInPlace(_allMonAn, _cartService, _calcService, _allVouchers);
         }
 
         private void OnCartQuantityChanged(RestaurantCRM.AdminApp.Models.CartItem item, int newQty)
@@ -564,7 +564,6 @@ namespace RestaurantCRM.AdminApp.Forms.BanHang
         private async Task RefreshStockContinuouslyAsync()
         {
             if (_isRefreshing || IsDisposed) return;
-            if (_menuBuilder.IsSearchFocused) return;
 
             _isRefreshing = true;
             try

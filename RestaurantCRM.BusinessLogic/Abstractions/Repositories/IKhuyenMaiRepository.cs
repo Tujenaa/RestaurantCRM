@@ -108,7 +108,8 @@ public interface IHoaDonRepository
     Task<Dictionary<string, decimal>> LayTonTheoMaAsync(List<string> dsMaNl);
     /// <summary>Đơn của khách kèm thanh toán (đang theo dõi).</summary>
     Task<HoaDon?> LayDonCuaKhachKemThanhToanAsync(string id, string? maKhachHang);
-    Task<List<DonHangLichSuDto>> LichSuDonCuaKhachAsync(string maKhachHang);
+    /// <summary>Đơn của khách (mới nhất trước) kèm chi tiết + món và thanh toán, không theo dõi; lọc theo nhóm trạng thái và ngày đặt nếu có.</summary>
+    Task<List<HoaDon>> LichSuChiTietCuaKhachAsync(string maKhachHang, IReadOnlyCollection<string>? trangThai, IReadOnlyCollection<string>? trangThaiLoaiTru, DateTime? tuNgay);
     /// <summary>Đơn kèm chi tiết + món và thanh toán (không theo dõi).</summary>
     Task<HoaDon?> LayChiTietKhongTheoDoiAsync(string id);
     /// <summary>Khóa ghi dòng hóa đơn đến hết giao dịch và trả về trạng thái mới nhất (null nếu không có đơn).</summary>

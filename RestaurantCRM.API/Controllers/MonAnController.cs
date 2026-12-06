@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 
 using RestaurantCRM.API.Helpers;
+using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Services;
 
 namespace RestaurantCRM.API.Controllers
@@ -23,11 +24,12 @@ namespace RestaurantCRM.API.Controllers
             return Ok(await _monAnService.DanhSachAsync(search, maLoai, sort));
         }
 
-        // GET: api/MonAn/TheoLoai/{maLoai} - Lấy danh sách món ăn theo loại
-        [HttpGet("TheoLoai/{maLoai}")]
-        public async Task<ActionResult<IEnumerable<object>>> GetMonAnsByLoai(string maLoai)
+        // GET: api/MonAn/Trang?tuKhoa=&maLoai=&mucGia=&khuyenMai=&sapXep=&trang=&kichThuoc=
+        // Thực đơn đã tìm (quy tắc chung không dấu), lọc, sắp xếp và phân trang ở server; kèm điểm đánh giá từng món.
+        [HttpGet("Trang")]
+        public async Task<IActionResult> GetTrang([FromQuery] TruyVanMonAn query)
         {
-            return Ok(await _monAnService.TheoLoaiAsync(maLoai));
+            return Ok(await _monAnService.TrangAsync(query));
         }
 
         // GET: api/MonAn/{id} - Lấy thông tin chi tiết một món ăn.

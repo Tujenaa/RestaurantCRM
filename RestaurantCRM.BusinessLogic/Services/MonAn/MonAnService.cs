@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
@@ -11,8 +12,8 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// <summary>MonAnController.GetMonAns</summary>
         Task<List<MonAnBanDto>> DanhSachAsync(string? search, string? maLoai, string? sort);
 
-        /// <summary>MonAnController.GetMonAnsByLoai</summary>
-        Task<List<MonAnBanDto>> TheoLoaiAsync(string maLoai);
+        /// <summary>MonAnController.GetTrang – thực đơn đã tìm, lọc, sắp xếp, phân trang, kèm điểm đánh giá.</summary>
+        Task<KetQuaTrang<MonAnBanDto>> TrangAsync(TruyVanMonAn tv);
 
         /// <summary>MonAnController.GetMonAn</summary>
         Task<KetQua<MonAnBanDto>> ChiTietAsync(string id);
@@ -49,10 +50,8 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             if (!string.IsNullOrWhiteSpace(search))
             {
-                var s = RemoveDiacritics(search);
-                result = result.Where(m =>
-                    RemoveDiacritics(m.TenMon ?? "").Contains(s)
-                ).ToList();
+                // Cùng quy tắc tìm kiếm với Web và app (Shared/TimKiemTiengViet)
+                result = result.Where(m => TimKiemTiengViet.Khop(search, m.TenMon)).ToList();
             }
 
             // Web chỉ hiển thị món còn hàng (món hết hàng / nguyên liệu ngừng sử dụng đã được ẩn hẳn ở trên)
@@ -86,6 +85,48 @@ namespace RestaurantCRM.BusinessLogic.Services
 
             return result;
         }
+
+        // GET: api/MonAn/Trang
+        // Thực đơn có số món giới hạn và giá sau giảm phải tính bằng C# (khuyến mãi theo món / loại), nên lọc + sắp xếp
+        // chạy trên danh sách món còn hàng ở server; Web chỉ nhận đúng một trang và không phải gọi thêm API điểm từng món.
+        public async Task<KetQuaTrang<MonAnBanDto>> TrangAsync(TruyVanMonAn tv)
+        {
+            var ds = string.IsNullOrWhiteSpace(tv.MaLoai) || tv.MaLoai == "all"
+                ? await DanhSachAsync(null, null, null)
+                : await TheoLoaiAsync(tv.MaLoai.Trim());
+
+            IEnumerable<MonAnBanDto> q = ds;
+            if (!string.IsNullOrWhiteSpace(tv.TuKhoa))
+                q = q.Where(m => TimKiemTiengViet.Khop(tv.TuKhoa, m.TenMon));
+            if (tv.KhuyenMai)
+                q = q.Where(m => m.DonGiaSauGiam > 0 && m.DonGiaSauGiam < (m.DonGia ?? 0));
+            if (!string.IsNullOrWhiteSpace(tv.MucGia))
+                q = q.Where(m => LocDuLieu.TrongKhungGia(tv.MucGia, GiaHienThi(m)));
+
+            q = (tv.SapXep ?? "").Trim().ToLowerInvariant() switch
+            {
+                "gia_asc" or "price_asc" or "asc" => q.OrderBy(GiaHienThi),
+                "gia_desc" or "price_desc" or "desc" => q.OrderByDescending(GiaHienThi),
+                "ten_asc" or "name_asc" => q.OrderBy(m => m.TenMon, StringComparer.Create(new System.Globalization.CultureInfo("vi-VN"), true)),
+                _ => q
+            };
+
+            var tatCa = q.ToList();
+            int kichThuoc = tv.KichThuocHopLe;
+            int soTrang = Math.Max(1, (tatCa.Count + kichThuoc - 1) / kichThuoc);
+            int trang = Math.Min(tv.TrangHopLe, soTrang);
+            var items = tatCa.Skip((trang - 1) * kichThuoc).Take(kichThuoc).ToList();
+
+            var diem = await _monAn.TomTatDiemAsync(items.Select(m => m.MaMon!).ToList());
+            items = items.Select(m => diem.TryGetValue(m.MaMon ?? "", out var d)
+                ? m with { DiemTrungBinh = d.DiemTrungBinh, SoDanhGia = d.SoDanhGia }
+                : m with { DiemTrungBinh = 0, SoDanhGia = 0 }).ToList();
+
+            return new KetQuaTrang<MonAnBanDto> { Items = items, TongSo = tatCa.Count, Trang = trang, KichThuoc = kichThuoc };
+        }
+
+        /// <summary>Giá khách trả: giá sau giảm nếu có, ngược lại giá gốc.</summary>
+        private static double GiaHienThi(MonAnBanDto m) => m.DonGiaSauGiam > 0 ? m.DonGiaSauGiam : (m.DonGia ?? 0);
 
         // GET: api/MonAn/{id} - Lấy thông tin chi tiết một món ăn.
         public async Task<KetQua<MonAnBanDto>> ChiTietAsync(string id)
@@ -180,29 +221,6 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
 
             return giaSauGiam;
-        }
-
-        private static string RemoveDiacritics(string text)
-        {
-            if (string.IsNullOrWhiteSpace(text)) return text;
-            text = text.ToLower();
-            string[] a = new string[] { "à", "á", "ạ", "ả", "ã", "â", "ầ", "ấ", "ậ", "ẩ", "ẫ", "ă", "ằ", "ắ", "ặ", "ẳ", "ẵ" };
-            string[] e = new string[] { "è", "é", "ẹ", "ẻ", "ẽ", "ê", "ề", "ế", "ệ", "ể", "ễ" };
-            string[] i = new string[] { "ì", "í", "ị", "ỉ", "ĩ" };
-            string[] o = new string[] { "ò", "ó", "ọ", "ỏ", "õ", "ô", "ồ", "ố", "ộ", "ổ", "ỗ", "ơ", "ờ", "ớ", "ợ", "ở", "ỡ" };
-            string[] u = new string[] { "ù", "ú", "ụ", "ủ", "ũ", "ư", "ừ", "ứ", "ự", "ử", "ữ" };
-            string[] y = new string[] { "ỳ", "ý", "ỵ", "ỷ", "ỹ" };
-            string[] d = new string[] { "đ" };
-
-            foreach (var ch in a) text = text.Replace(ch, "a");
-            foreach (var ch in e) text = text.Replace(ch, "e");
-            foreach (var ch in i) text = text.Replace(ch, "i");
-            foreach (var ch in o) text = text.Replace(ch, "o");
-            foreach (var ch in u) text = text.Replace(ch, "u");
-            foreach (var ch in y) text = text.Replace(ch, "y");
-            foreach (var ch in d) text = text.Replace(ch, "d");
-
-            return text;
         }
     }
 }

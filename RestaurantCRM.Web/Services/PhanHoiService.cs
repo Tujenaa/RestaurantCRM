@@ -318,12 +318,6 @@ public class PhanHoiService
         public bool coThayDoi { get; set; }
     }
 
-    private class ApiKiemTraDto
-    {
-        public string? maHoaDon { get; set; }
-        public bool daDanhGia { get; set; }
-    }
-
     private class ApiOrderReviewDetailDto
     {
         public string? MaDanhGia { get; set; }

@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -317,7 +318,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho
 
         private void txtTimKiem_TextChanged(object sender, EventArgs e)
         {
-            FilterData(preserveSelection: false);
+            Debounce.Run(txtTimKiem, () => FilterData(preserveSelection: false));
         }
 
         private void cboBoLoc_SelectedIndexChanged(object sender, EventArgs e)

@@ -35,68 +35,14 @@ public class MenuController : Controller
         const int pageSize = 8;
 
         var categories = await _monAnService.GetCategoriesAsync();
-        // Tải toàn bộ món theo loại rồi lọc thông minh (không dấu + khoảng giá + khuyến mãi)
-        var dishes = await _monAnService.GetAllAsync(loai, null, null);
-        var availableDishes = dishes.Where(d => d.ConHang).ToList();
 
-        if (!string.IsNullOrWhiteSpace(q))
-        {
-            availableDishes = availableDishes
-                .Where(d => MatchesSearch(q, d.TenMon))   // chỉ tìm theo tên món
-                .ToList();
-        }
-
-        if (khuyenMai)
-        {
-            availableDishes = availableDishes
-                .Where(d => d.DonGiaSauGiam > 0 && d.DonGiaSauGiam < d.DonGia)
-                .ToList();
-        }
-
-        if (!string.IsNullOrWhiteSpace(mucGia) && mucGia != "all")
-        {
-            availableDishes = availableDishes.Where(d =>
-            {
-                decimal price = d.DonGiaSauGiam > 0 ? d.DonGiaSauGiam : d.DonGia;
-                return mucGia switch
-                {
-                    "duoi50" => price < 50000m,
-                    "50-150" => price >= 50000m && price <= 150000m,
-                    "150-300" => price > 150000m && price <= 300000m,
-                    "tren300" => price > 300000m,
-                    _ => true
-                };
-            }).ToList();
-        }
-
-        if (!string.IsNullOrWhiteSpace(sort))
-        {
-            availableDishes = sort switch
-            {
-                "price_asc" => availableDishes.OrderBy(d => d.DonGiaSauGiam > 0 ? d.DonGiaSauGiam : d.DonGia).ToList(),
-                "price_desc" => availableDishes.OrderByDescending(d => d.DonGiaSauGiam > 0 ? d.DonGiaSauGiam : d.DonGia).ToList(),
-                "name_asc" => availableDishes.OrderBy(d => d.TenMon).ToList(),
-                _ => availableDishes
-            };
-        }
-
-        int totalDishes = availableDishes.Count;
-        int totalPages = (int)Math.Ceiling((double)totalDishes / pageSize);
-        if (totalPages < 1) totalPages = 1;
-        if (page > totalPages) page = totalPages;
-
-        var pagedDishes = availableDishes
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToList();
-
-        // Cập nhật số sao trung bình thực tế chỉ cho 8 món hiển thị trên trang hiện tại
-        foreach (var d in pagedDishes)
-        {
-            var summary = await _phanHoiService.GetDishRatingSummaryAsync(d.MaMon);
-            d.DiemDanhGiaTrungBinh = summary.AverageRating;
-            d.SoLuongDanhGia = summary.ReviewCount;
-        }
+        // Server (api/MonAn/Trang) tìm theo quy tắc chung, lọc giá / khuyến mãi, sắp xếp, phân trang và trả kèm điểm đánh giá.
+        // Giá trị sort của URL cũ (price_asc, price_desc, name_asc) được API hiểu như gia_asc, gia_desc, ten_asc.
+        var trangMon = await _monAnService.GetTrangAsync(loai, q, sort, mucGia, khuyenMai, page, pageSize);
+        var pagedDishes = trangMon.Items;
+        int totalDishes = trangMon.TongSo;
+        int totalPages = trangMon.SoTrang;
+        page = trangMon.Trang;
 
         // Xác định tên danh mục đang chọn (nếu có)
         string? tenLoaiHienTai = null;
@@ -125,9 +71,6 @@ public class MenuController : Controller
         return View(viewModel);
     }
 
-    // Cùng quy tắc tìm kiếm với app (khớp đầu chữ, gõ có dấu thì khớp đúng dấu) – xem SearchHelper
-    internal static bool MatchesSearch(string? query, params string?[] fields) => SearchHelper.MatchesSearch(query, fields);
-
     [HttpGet("ChiTiet/{id}")]
     public async Task<IActionResult> ChiTiet(string id)
     {
@@ -149,15 +92,9 @@ public class MenuController : Controller
         dish.DiemDanhGiaTrungBinh = summary.AverageRating;
         dish.SoLuongDanhGia = summary.ReviewCount;
 
-        // Get related dishes in the same category
-        var related = await _monAnService.GetAllAsync(dish.MaLoaiMon);
-        var filteredRelated = related.Where(d => d.ConHang && !string.Equals(d.MaMon, id, StringComparison.OrdinalIgnoreCase)).Take(4).ToList();
-        foreach (var d in filteredRelated)
-        {
-            var tomTat = await _phanHoiService.GetDishRatingSummaryAsync(d.MaMon);
-            d.DiemDanhGiaTrungBinh = tomTat.AverageRating;
-            d.SoLuongDanhGia = tomTat.ReviewCount;
-        }
+        // Món cùng loại (đã kèm điểm đánh giá – một lời gọi api/MonAn/Trang); lấy 5 để còn 4 sau khi bỏ món đang xem
+        var related = await _monAnService.GetTrangAsync(dish.MaLoaiMon, null, null, null, false, 1, 5);
+        var filteredRelated = related.Items.Where(d => d.ConHang && !string.Equals(d.MaMon, id, StringComparison.OrdinalIgnoreCase)).Take(4).ToList();
 
         // Nút ♥: chỉ hiện khi nhà hàng đã có câu "Món yêu thích" trong hồ sơ sở thích
         var yeuThich = new MonYeuThichViewModel();

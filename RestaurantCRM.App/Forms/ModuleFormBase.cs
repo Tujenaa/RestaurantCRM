@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Data;
 using System.Drawing;
@@ -48,6 +49,7 @@ namespace RestaurantCRM.AdminApp.Forms
 
             for (int i = 0; i < columns.Length; i++) _table.Columns.Add("C" + i, typeof(string));
             _table.Columns.Add("_Match", typeof(bool));   // kết quả tìm kiếm của dòng (lọc bằng RowFilter "[_Match] = true")
+            _table.Columns.Add("_MaSo", typeof(long));    // phần số của mã (C0) để sắp xếp "MA10" trên "MA9"
             foreach (string[] row in rows) AddOrUpdateNormalizedRow(null, row);
 
             var content = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 12, 16, 12), BackColor = ThemeManager.Bg };
@@ -387,15 +389,17 @@ namespace RestaurantCRM.AdminApp.Forms
 
             if (existingRow == null)
             {
-                var rowValues = new object[colCount + 1];
+                var rowValues = new object[colCount + 2];
                 for (int i = 0; i < colCount; i++) rowValues[i] = vals[i];
                 rowValues[colCount] = match;
+                rowValues[colCount + 1] = LocDuLieu.SoTrongMa(vals.Length > 0 ? vals[0] : null);
                 _table.Rows.Add(rowValues);
             }
             else
             {
                 for (int i = 0; i < colCount; i++) existingRow[i] = vals[i];
                 existingRow[colCount] = match;
+                existingRow[colCount + 1] = LocDuLieu.SoTrongMa(vals.Length > 0 ? vals[0] : null);
             }
         }
 
@@ -427,7 +431,7 @@ namespace RestaurantCRM.AdminApp.Forms
             // Mặc định sắp xếp giảm dần theo cột Mã (C0) để hiển thị bản ghi mới nhất lên đầu
             if (_table.Columns.Count > 0)
             {
-                _table.DefaultView.Sort = "[C0] DESC";
+                _table.DefaultView.Sort = "[_MaSo] DESC, [C0] DESC";
             }
         }
 

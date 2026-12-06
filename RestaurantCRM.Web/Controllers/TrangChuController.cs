@@ -7,12 +7,10 @@ namespace RestaurantCRM.Web.Controllers;
 public class TrangChuController : Controller
 {
     private readonly MonAnService _monAnService;
-    private readonly PhanHoiService _phanHoiService;
 
-    public TrangChuController(MonAnService monAnService, PhanHoiService phanHoiService)
+    public TrangChuController(MonAnService monAnService)
     {
         _monAnService = monAnService;
-        _phanHoiService = phanHoiService;
     }
 
     public async Task<IActionResult> Index(string? loai, string? q, bool menu = false)
@@ -22,16 +20,11 @@ public class TrangChuController : Controller
             return RedirectToAction("Index", "Menu", new { loai, q });
         }
 
-        var all = await _monAnService.GetAllAsync(loai, q);
+        // Một lời gọi api/MonAn/Trang: 6 món nổi bật đã kèm điểm đánh giá (cùng quy tắc tìm với trang Thực đơn)
+        var trangMon = await _monAnService.GetTrangAsync(loai, q, null, null, false, 1, 6);
         var categories = await _monAnService.GetCategoriesAsync();
-        var monNoiBat = all.Where(d => d.ConHang).Take(6).ToList();
-
-        foreach (var d in monNoiBat)
-        {
-            var summary = await _phanHoiService.GetDishRatingSummaryAsync(d.MaMon);
-            d.DiemDanhGiaTrungBinh = summary.AverageRating;
-            d.SoLuongDanhGia = summary.ReviewCount;
-        }
+        var monNoiBat = trangMon.Items;
+        var all = monNoiBat;
 
         return View(new MonAnDanhSachViewModel
         {

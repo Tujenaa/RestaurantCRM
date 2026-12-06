@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
 using RestaurantCRM.Web.Models;
 
 namespace RestaurantCRM.Web.Services;
@@ -82,82 +83,85 @@ public class DonHangService
         }
     }
 
+    /// <summary>Một trang lịch sử đơn của khách (đã lọc ở server).</summary>
+    public sealed record TrangDonHang(List<DonHangViewModel> Items, int TongSo, int Trang, int SoTrang);
+
+    /// <summary>
+    /// Toàn bộ đơn của khách theo nhóm trạng thái (all / active / done / cancel), mới nhất trước.
+    /// Lấy qua api/HoaDon/LichSu/{maKH}/Trang (đã kèm chi tiết đơn): mỗi 100 đơn một lời gọi, không còn gọi chi tiết từng đơn.
+    /// </summary>
     public async Task<List<DonHangViewModel>> GetOrdersForCustomerAsync(string? maKhachHang, string filter = "all")
     {
-        if (string.IsNullOrWhiteSpace(maKhachHang))
-        {
-            return new List<DonHangViewModel>();
-        }
+        var all = new List<DonHangViewModel>();
+        if (string.IsNullOrWhiteSpace(maKhachHang)) return all;
 
+        for (int trang = 1; ; trang++)
+        {
+            var page = await GetOrdersPageAsync(maKhachHang, filter, null, null, trang, 100);
+            all.AddRange(page.Items);
+            if (page.Items.Count == 0 || trang >= page.SoTrang) break;
+        }
+        return all;
+    }
+
+    /// <summary>
+    /// Một trang "Đơn hàng của tôi": server lọc theo nhóm trạng thái, thời gian, từ khóa (quy tắc tìm chung: mã đơn, địa chỉ,
+    /// trạng thái, tên món) và phân trang; cờ "đã đánh giá" lấy bằng một lời gọi gộp.
+    /// </summary>
+    public async Task<TrangDonHang> GetOrdersPageAsync(string? maKhachHang, string? trangThai, string? tuKhoa, string? thoiGian,
+        int trang, int kichThuoc)
+    {
+        var rong = new TrangDonHang(new List<DonHangViewModel>(), 0, 1, 1);
+        if (string.IsNullOrWhiteSpace(maKhachHang)) return rong;
         string customerId = maKhachHang.Trim();
+
+        var thamSo = new Dictionary<string, string?>
+        {
+            ["trang"] = Math.Max(1, trang).ToString(),
+            ["kichThuoc"] = kichThuoc.ToString()
+        };
+        if (!string.IsNullOrWhiteSpace(trangThai) && trangThai != "all") thamSo["trangThai"] = trangThai;
+        if (!string.IsNullOrWhiteSpace(thoiGian) && thoiGian != "all") thamSo["thoiGian"] = thoiGian;
+        if (!string.IsNullOrWhiteSpace(tuKhoa)) thamSo["tuKhoa"] = tuKhoa.Trim();
 
         try
         {
             var client = _httpClientFactory.CreateClient("ApiClient");
-            var response = await client.GetAsync($"/api/HoaDon/LichSu/{Uri.EscapeDataString(customerId)}");
+            var url = QueryHelpers.AddQueryString($"/api/HoaDon/LichSu/{Uri.EscapeDataString(customerId)}/Trang", thamSo);
+            var response = await client.GetAsync(url);
+            if (!response.IsSuccessStatusCode) return rong;
 
-            if (response.IsSuccessStatusCode)
+            var kq = await response.Content.ReadFromJsonAsync<ApiTrangDto<ApiOrderDetailDto>>();
+            if (kq == null) return rong;
+
+            var orders = kq.Items.Select(MapDetail).ToList();
+            foreach (var o in orders) o.MaKhachHang = customerId;
+
+            // Cập nhật trạng thái đã đánh giá cho các đơn hàng (một lời gọi cho cả trang)
+            if (orders.Count > 0)
             {
-                var list = await response.Content.ReadFromJsonAsync<List<ApiOrderSummaryDto>>();
-                if (list == null || list.Count == 0)
-                {
-                    return new List<DonHangViewModel>();
-                }
-
-                var orders = new List<DonHangViewModel>();
-
-                foreach (var s in list)
-                {
-                    var detail = await GetOrderDetailAsync(s.MaHoaDon);
-                    if (detail != null)
-                    {
-                        orders.Add(detail);
-                    }
-                    else
-                    {
-                        var statusLoc = MapStatusLoc(s.TrangThai);
-                        orders.Add(new DonHangViewModel
-                        {
-                            MaDonHang = s.MaHoaDon,
-                            MaKhachHang = customerId,
-                            NgayDat = s.NgayDat,
-                            TongThanhToan = (decimal)s.TongThanhToan,
-                            TrangThai = MapStatusText(s.TrangThai),
-                            TrangThaiLoc = statusLoc,
-                            BuocHienTai = MapStep(s.TrangThai),
-                            TienTrinh = Steps()
-                        });
-                    }
-                }
-
-                                // Cập nhật trạng thái đã đánh giá cho các đơn hàng
                 try
                 {
                     var revRes = await client.GetAsync($"/api/DanhGia/DaDanhGia/{Uri.EscapeDataString(customerId)}");
                     if (revRes.IsSuccessStatusCode)
                     {
                         var revList = await revRes.Content.ReadFromJsonAsync<List<string>>();
-                        if (revList != null && revList.Count > 0)
-                        {
-                            var revSet = new HashSet<string>(revList, StringComparer.OrdinalIgnoreCase);
-                            foreach (var o in orders)
-                            {
-                                o.DaDanhGia = revSet.Contains(o.MaDonHang);
-                            }
-                        }
+                        var revSet = new HashSet<string>(revList ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
+                        foreach (var o in orders) o.DaDanhGia = revSet.Contains(o.MaDonHang);
                     }
                 }
                 catch { }
-
-                return FilterOrders(orders, filter);
             }
+
+            int soTrang = kq.KichThuoc <= 0 ? 1 : Math.Max(1, (kq.TongSo + kq.KichThuoc - 1) / kq.KichThuoc);
+            return new TrangDonHang(orders, kq.TongSo, Math.Max(1, kq.Trang), soTrang);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Lỗi khi lấy lịch sử đơn hàng từ API cho khách hàng {CustomerId}.", customerId);
         }
 
-        return new List<DonHangViewModel>();
+        return rong;
     }
 
     public async Task<DonHangViewModel?> GetOrderDetailAsync(string orderId)
@@ -174,45 +178,7 @@ public class DonHangService
                 var dto = await response.Content.ReadFromJsonAsync<ApiOrderDetailDto>();
                 if (dto != null)
                 {
-                    var statusLoc = MapStatusLoc(dto.TrangThai);
-                    var result = new DonHangViewModel
-                    {
-                        MaDonHang = dto.MaHoaDon,
-                        NgayDat = dto.NgayDat,
-                        DiaChiGiao = dto.DiaChiGiao ?? "",
-                        TrangThai = MapStatusText(dto.TrangThai),
-                        TrangThaiLoc = statusLoc,
-                        TongTienHang = (decimal)dto.TongTienHang,
-                        TienGiamVoucher = (decimal)dto.TienGiamVoucher,
-                        TongThanhToan = (decimal)dto.TongThanhToan,
-                        PhuongThucThanhToan = MapPaymentMethodText(dto.PhuongThucThanhToan),
-                        BuocHienTai = MapStep(dto.TrangThai),
-                        TienTrinh = Steps(),
-                        ChiTiet = (dto.ChiTiet ?? new()).Select(c =>
-                        {
-                            string img = c.DuongDanAnh ?? "";
-                            if (string.IsNullOrWhiteSpace(img))
-                            {
-                                img = _monAnService.Find(c.MaMon)?.DuongDanAnh ?? "/images/default.jpg";
-                            }
-                            else if (!img.StartsWith("/") && !img.StartsWith("http"))
-                            {
-                                img = "/images/" + img;
-                            }
-
-                            return new DonHangChiTietViewModel
-                            {
-                                MaMon = c.MaMon,
-                                TenMon = c.TenMon ?? "Món lẩu",
-                                DuongDanAnh = img,
-                                SoLuong = c.SoLuong,
-                                DonGiaGoc = (decimal)c.DonGiaGoc,
-                                DonGiaSauGiam = (decimal)c.DonGiaSauGiam,
-                                TienGiamMon = (decimal)c.TienGiamMon,
-                                ThanhTien = (decimal)c.ThanhTien
-                            };
-                        }).ToList()
-                    };
+                    var result = MapDetail(dto);
 
                     try
                     {
@@ -235,6 +201,50 @@ public class DonHangService
         }
 
         return null;
+    }
+
+    /// <summary>Chuyển chi tiết đơn từ API sang view model (dùng chung cho trang chi tiết và danh sách).</summary>
+    private DonHangViewModel MapDetail(ApiOrderDetailDto dto)
+    {
+        var statusLoc = MapStatusLoc(dto.TrangThai);
+        return new DonHangViewModel
+        {
+            MaDonHang = dto.MaHoaDon,
+            NgayDat = dto.NgayDat,
+            DiaChiGiao = dto.DiaChiGiao ?? "",
+            TrangThai = MapStatusText(dto.TrangThai),
+            TrangThaiLoc = statusLoc,
+            TongTienHang = (decimal)dto.TongTienHang,
+            TienGiamVoucher = (decimal)dto.TienGiamVoucher,
+            TongThanhToan = (decimal)dto.TongThanhToan,
+            PhuongThucThanhToan = MapPaymentMethodText(dto.PhuongThucThanhToan),
+            BuocHienTai = MapStep(dto.TrangThai),
+            TienTrinh = Steps(),
+            ChiTiet = (dto.ChiTiet ?? new()).Select(c =>
+            {
+                string img = c.DuongDanAnh ?? "";
+                if (string.IsNullOrWhiteSpace(img))
+                {
+                    img = _monAnService.Find(c.MaMon)?.DuongDanAnh ?? "/images/default.jpg";
+                }
+                else if (!img.StartsWith("/") && !img.StartsWith("http"))
+                {
+                    img = "/images/" + img;
+                }
+
+                return new DonHangChiTietViewModel
+                {
+                    MaMon = c.MaMon,
+                    TenMon = c.TenMon ?? "Món lẩu",
+                    DuongDanAnh = img,
+                    SoLuong = c.SoLuong,
+                    DonGiaGoc = (decimal)c.DonGiaGoc,
+                    DonGiaSauGiam = (decimal)c.DonGiaSauGiam,
+                    TienGiamMon = (decimal)c.TienGiamMon,
+                    ThanhTien = (decimal)c.ThanhTien
+                };
+            }).ToList()
+        };
     }
 
     public async Task<(bool Success, string Message)> CancelOrderAsync(string orderId, string? maKhachHang)
@@ -267,14 +277,6 @@ public class DonHangService
             _logger.LogError(ex, "Lỗi khi gọi API hủy đơn hàng #{OrderId}", orderId);
             return (false, "Không thể kết nối đến hệ thống khi hủy đơn.");
         }
-    }
-
-    private static List<DonHangViewModel> FilterOrders(IEnumerable<DonHangViewModel> orders, string filter)
-    {
-        return orders
-            .Where(x => filter == "all" || x.TrangThaiLoc == filter)
-            .OrderByDescending(x => x.NgayDat)
-            .ToList();
     }
 
     private static string MapPaymentMethodText(string? method)
@@ -327,15 +329,6 @@ internal class ApiOrderCreateResponse
 {
     public string? Message { get; set; }
     public string? MaHoaDon { get; set; }
-}
-
-internal class ApiOrderSummaryDto
-{
-    public string MaHoaDon { get; set; } = "";
-    public DateTime NgayDat { get; set; }
-    public string TrangThai { get; set; } = "";
-    public double TongThanhToan { get; set; }
-    public int SoMon { get; set; }
 }
 
 internal class ApiOrderDetailDto

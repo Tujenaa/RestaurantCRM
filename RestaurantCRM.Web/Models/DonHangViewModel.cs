@@ -39,6 +39,10 @@ public class DonHangDanhSachViewModel
     public string TrangThaiDangChon { get; set; } = "all";
     public string? TuKhoa { get; set; }
     public string ThoiGianDangChon { get; set; } = "all";
+    public int CurrentPage { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
+    /// <summary>Tổng số đơn khớp bộ lọc (mọi trang).</summary>
+    public int TongSo { get; set; }
 }
 
 public class DatHangViewModel

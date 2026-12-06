@@ -1,3 +1,4 @@
+using RestaurantCRM.DataAccess.Helpers;
 using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 using RestaurantCRM.BusinessLogic.DTOs;
@@ -15,14 +16,7 @@ public sealed class NhanVienRepository(RestaurantCrmContext db) : RepositoryBase
                 .ThenInclude(v => v!.VaiTroQuyen)
             .AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var s = search.Trim().ToLowerInvariant();
-            query = query.Where(n =>
-                (n.MaNhanVien != null && n.MaNhanVien.ToLower().Contains(s)) ||
-                (n.HoTen != null && n.HoTen.ToLower().Contains(s)) ||
-                (n.TenDangNhap != null && n.TenDangNhap.ToLower().Contains(s)));
-        }
+        query = query.ApDungTimKiem(search, n => n.MaNhanVien, n => n.HoTen, n => n.TenDangNhap);
 
         if (!string.IsNullOrWhiteSpace(maVaiTro))
         {

@@ -1,3 +1,4 @@
+using RestaurantCRM.DataAccess.Helpers;
 using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
 using RestaurantCRM.BusinessLogic.DTOs;
@@ -112,11 +113,7 @@ public sealed class KhaoSatRepository(RestaurantCrmContext db) : RepositoryBase(
         // Bộ hồ sơ sở thích có màn hình riêng, không nằm trong danh sách khảo sát thường
         var query = Db.Set<KhaoSat>().ChiKhaoSatThuong();
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var s = search.Trim();
-            query = query.Where(k => k.MaKhaoSat.Contains(s) || (k.TieuDe != null && k.TieuDe.Contains(s)));
-        }
+        query = query.ApDungTimKiem(search, k => k.MaKhaoSat, k => k.TieuDe);
 
         if (tt != null)
         {

@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -35,8 +36,9 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
         private ComboBox _cboPriceFilter;
         private CheckBox _chkOnlyInStock;
 
-        // "Tìm theo": mặc định tên món, có thể chọn mã món
+        // "Tìm theo": mặc định tất cả (tên + mã), có thể chọn riêng tên hoặc mã món
         private readonly SearchScopes<MonAnDto> _scopes = new SearchScopes<MonAnDto>("BanHang.Menu")
+            .AddAll("Tìm tên hoặc mã món...")
             .Add("Tên món", "Tên", "Tìm theo tên món...", m => new[] { m.TenMonAn })
             .Add("Mã món", "Mã", "Tìm theo mã món...", m => new[] { m.MaMonAn });
 
@@ -44,7 +46,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
         public event Action FilterChanged;
 
         public bool IsSearchFocused => _txtSearch?.Focused ?? false;
-        public string SearchQuery => _txtSearch?.Text?.Trim()?.ToLowerInvariant() ?? "";
+        public string SearchQuery => _txtSearch?.Text?.Trim() ?? "";
         public string SelectedCategory => _cboCategory?.SelectedItem?.ToString() ?? "Tất cả loại món";
         public string SelectedPriceFilter => _cboPriceFilter?.SelectedItem?.ToString() ?? "Tất cả mức giá";
         public bool OnlyInStock => _chkOnlyInStock?.Checked ?? false;
@@ -177,7 +179,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             _txtSearch.TextChanged += (s, e) =>
             {
                 lblClear.Visible = _txtSearch.TextLength > 0;
-                FilterChanged?.Invoke();
+                Debounce.Run(_txtSearch, () => FilterChanged?.Invoke());
             };
             pnlSearch.Controls.Add(_txtSearch);
             bar.Controls.Add(pnlSearch);
@@ -201,14 +203,10 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Font = _baseFont
             };
-            _cboPriceFilter.Items.AddRange(new object[]
-            {
-                "Tất cả mức giá",
-                "Đang giảm giá",
-                "Dưới 100.000 đ",
-                "100.000 - 250.000 đ",
-                "Trên 250.000 đ"
-            });
+            // Khung giá dùng chung với màn Món ăn (LocDuLieu.KhungGia) + tùy chọn "Đang giảm giá"
+            _cboPriceFilter.Items.Add(LocDuLieu.KhungGia[0]);
+            _cboPriceFilter.Items.Add("Đang giảm giá");
+            for (int i = 1; i < LocDuLieu.KhungGia.Length; i++) _cboPriceFilter.Items.Add(LocDuLieu.KhungGia[i]);
             _cboPriceFilter.SelectedIndex = 0;
             _cboPriceFilter.SelectedIndexChanged += (s, e) => FilterChanged?.Invoke();
             bar.Controls.Add(_cboPriceFilter);
@@ -281,34 +279,18 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
             string selPrice = SelectedPriceFilter;
             bool onlyStock = OnlyInStock;
 
+            // Tạo thẻ cho MỌI món rồi chỉ ẩn/hiện theo bộ lọc: đổi bộ lọc / gõ tìm không phải dựng lại thẻ (xem UpdateProductsInPlace)
             var monAnList = allMonAn.ToList();
-            var filtered = monAnList.Where(mon =>
-            {
-                bool matchName = MatchesSearchQuery(mon, q);
-                bool matchCat = selCat == "Tất cả loại món" || mon.TenLoaiMon == selCat;
-                bool matchStock = !onlyStock || mon.SoLuongTon > 0;
-                bool matchPrice = MatchesPriceFilter(mon, selPrice, calcService, vouchers);
-                return matchName && matchCat && matchStock && matchPrice;
-            }).ToList();
-
-            if (!filtered.Any())
-            {
-                _productsPanel.Controls.Add(new Label
-                {
-                    Text = "Không có món ăn nào phù hợp với bộ lọc.",
-                    ForeColor = ThemeManager.Muted,
-                    AutoSize = true,
-                    Margin = new Padding(12)
-                });
-                _productsPanel.ResumeLayout();
-                return;
-            }
-
-            foreach (var mon in filtered)
+            bool anyVisible = false;
+            foreach (var mon in monAnList)
             {
                 var card = CreateDishCard(mon, monAnList, cartService, calcService, vouchers);
+                bool show = MatchesFilters(mon, q, selCat, selPrice, onlyStock, calcService, vouchers);
+                card.Visible = show;
+                anyVisible |= show;
                 _productsPanel.Controls.Add(card);
             }
+            SetEmptyFilterLabel(!anyVisible);
 
             _productsPanel.ResumeLayout(true);
             _productsPanel.PerformLayout();
@@ -336,6 +318,15 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
 
             var monAnList = allMonAn?.ToList() ?? new List<MonAnDto>();
 
+            // Có món mới (chưa có thẻ) → dựng lại toàn bộ
+            var coThe = new HashSet<string>(currentCards.Select(c => (c.Tag as DishCardState)?.MaMon ?? ""));
+            if (monAnList.Any(m => !coThe.Contains(m.MaMonAn ?? "")))
+            {
+                RenderProducts(monAnList, cartService, calcService, vouchers);
+                return;
+            }
+
+            bool anyVisible = false;
             foreach (var card in currentCards)
             {
                 var state = card.Tag as DishCardState;
@@ -349,11 +340,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
                     continue;
                 }
 
-                bool matchName = MatchesSearchQuery(mon, query);
-                bool matchCat = selCat == "Tất cả loại món" || mon.TenLoaiMon == selCat;
-                bool matchStock = !onlyStock || mon.SoLuongTon > 0;
-                bool matchPrice = MatchesPriceFilter(mon, selPrice, calcService, vouchers);
-                bool shouldShow = matchName && matchCat && matchStock && matchPrice;
+                bool shouldShow = MatchesFilters(mon, query, selCat, selPrice, onlyStock, calcService, vouchers);
 
                 if (!shouldShow)
                 {
@@ -363,6 +350,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
                     continue;
                 }
                 card.Visible = true;
+                anyVisible = true;
 
                 int inCartQty = cartService.GetQuantityInCart(mon.MaMonAn);
                 int virtualRemaining = cartService.GetRemainingServings(mon, monAnList);
@@ -441,6 +429,40 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
                 {
                     ApplyStockBadgeStyle(lblStock, btnAdd, rawInStock, virtualRemaining, inCartQty);
                 }
+            }
+            SetEmptyFilterLabel(!anyVisible);
+        }
+
+        private bool MatchesFilters(MonAnDto mon, string query, string selCat, string selPrice, bool onlyStock,
+            OrderCalculationService calcService, IEnumerable<VoucherDto> vouchers)
+        {
+            return MatchesSearchQuery(mon, query)
+                && (selCat == "Tất cả loại món" || mon.TenLoaiMon == selCat)
+                && (!onlyStock || mon.SoLuongTon > 0)
+                && MatchesPriceFilter(mon, selPrice, calcService, vouchers);
+        }
+
+        private const string EmptyFilterLabelName = "lblEmptyFilter";
+
+        /// <summary>Hiện / ẩn dòng "Không có món ăn nào phù hợp với bộ lọc." (thẻ món chỉ bị ẩn, không bị xóa).</summary>
+        private void SetEmptyFilterLabel(bool show)
+        {
+            var lbl = _productsPanel.Controls[EmptyFilterLabelName];
+            if (show && lbl == null)
+            {
+                _productsPanel.Controls.Add(new Label
+                {
+                    Name = EmptyFilterLabelName,
+                    Text = "Không có món ăn nào phù hợp với bộ lọc.",
+                    ForeColor = ThemeManager.Muted,
+                    AutoSize = true,
+                    Margin = new Padding(12)
+                });
+            }
+            else if (!show && lbl != null)
+            {
+                _productsPanel.Controls.Remove(lbl);
+                lbl.Dispose();
             }
         }
 
@@ -646,10 +668,7 @@ namespace RestaurantCRM.AdminApp.Controls.BanHang
                 : (mon.Gia, (string)null, 0m, (string)null);
 
             if (selPrice == "Đang giảm giá") return promoText != null;
-            if (selPrice == "Dưới 100.000 đ") return effPrice < 100000m;
-            if (selPrice == "100.000 - 250.000 đ") return effPrice >= 100000m && effPrice <= 250000m;
-            if (selPrice == "Trên 250.000 đ") return effPrice > 250000m;
-            return true;
+            return LocDuLieu.TrongKhungGia(Array.IndexOf(LocDuLieu.KhungGia, selPrice), effPrice);
         }
 
         private bool MatchesSearchQuery(MonAnDto mon, string query)

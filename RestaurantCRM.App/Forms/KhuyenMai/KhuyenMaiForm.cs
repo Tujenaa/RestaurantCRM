@@ -232,7 +232,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
 
             _txtSearchCT = new TextBox();
             _cboStatusCT = new ComboBox();
-            _txtSearchCT.TextChanged += (s, e) => RenderChuongTrinhGrid();
+            _txtSearchCT.TextChanged += (s, e) => Debounce.Run(_txtSearchCT, () => RenderChuongTrinhGrid());
             _cboStatusCT.SelectedIndexChanged += (s, e) => RenderChuongTrinhGrid();
 
             var toolbar = KhuyenMaiUi.CreateToolbar(btnOpenVoucher, btnEdit, btnDelete, _txtSearchCT, _cboStatusCT, "Tìm mã, tên chương trình hoặc mã voucher...", btnLichSuCT);
@@ -462,7 +462,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             _vcScopes.Changed += (s, e) => RenderVoucherGrid();
 
             _txtVcSearch = new TextBox();
-            _txtVcSearch.TextChanged += (s, e) => RenderVoucherGrid();
+            _txtVcSearch.TextChanged += (s, e) => Debounce.Run(_txtVcSearch, () => RenderVoucherGrid());
 
             _lblVcCount = new Label { Text = "Hiển thị 0 mã" };
 
@@ -766,7 +766,7 @@ namespace RestaurantCRM.AdminApp.Forms.KhuyenMai
             _lsScopes.Changed += (s, e) => RenderLichSuGrid();
 
             _txtLsSearch = new TextBox();
-            _txtLsSearch.TextChanged += (s, e) => RenderLichSuGrid();
+            _txtLsSearch.TextChanged += (s, e) => Debounce.Run(_txtLsSearch, () => RenderLichSuGrid());
 
             _lblLsCount = new Label { Text = "Hiển thị 0 lượt dùng" };
 

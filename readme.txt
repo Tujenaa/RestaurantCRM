@@ -15,26 +15,29 @@ STT  MSSV         Họ tên                     Tỷ lệ tham gia	SĐT			Email
 4    3123411215   Trịnh Tâm Như              100%		0937826706		tnhuu154@gmail.com
 
 KIẾN TRÚC
-Solution gồm 5 project, tổ chức theo 3 lớp:
+Solution gồm 6 project, tổ chức theo 3 lớp + thư viện dùng chung:
   - Presentation : RestaurantCRM.App (WinForms .NET 4.7.2 – phần mềm quản lý cho nhân viên)
                    RestaurantCRM.Web (ASP.NET Core MVC .NET 8 – trang đặt món cho khách hàng)
                    Controllers của RestaurantCRM.API (ASP.NET Core Web API .NET 8)
   - Business     : RestaurantCRM.BusinessLogic (.NET 8 – nghiệp vụ, DTO, entity, kết quả KetQua<T>)
   - Data         : RestaurantCRM.DataAccess (.NET 8 – EF Core, DbContext, repository theo nghiệp vụ, Unit of Work, sao lưu CSDL)
+  - Shared       : RestaurantCRM.Shared (.NET Standard 2.0 – quy tắc tìm kiếm, hằng số trạng thái/quyền và helper thuần dùng chung)
   BusinessLogic chỉ chứa quy tắc nghiệp vụ, không tham chiếu EF Core / SqlClient: mọi truy vấn, khóa dòng, giao dịch,
   SQL thô và thao tác file sao lưu nằm trong DataAccess, gọi qua interface khai báo ở BusinessLogic/Abstractions.
   Repository chỉ truy vấn, không tự quyết quy tắc: trạng thái nào được tính (đơn tính doanh thu, đơn hủy trả suất
-  khuyến mãi, trạng thái chương trình khuyến mãi...) khai báo ở BusinessLogic/Common (TrangThaiHoaDon, TrangThaiMon,
-  TrangThaiKhuyenMai) và do service truyền xuống.
+  khuyến mãi, trạng thái chương trình khuyến mãi...) khai báo ở RestaurantCRM.Shared (TrangThaiHoaDon, TrangThaiMon)
+  và BusinessLogic/Common (TrangThaiKhuyenMai), do service truyền xuống.
   App và Web: Forms / Controllers không gọi HTTP trực tiếp; mọi lời gọi API đi qua lớp Services/ của từng project.
 
 Chiều tham chiếu:
   RestaurantCRM.API         -> BusinessLogic, DataAccess (DataAccess chỉ dùng trong Program.cs: AddDataAccess, EnsureSchemaPatches)
   RestaurantCRM.DataAccess  -> BusinessLogic (cài đặt IUnitOfWork, I<Module>Repository, ISaoLuuCsdl khai báo trong BusinessLogic/Abstractions)
-  RestaurantCRM.BusinessLogic: không tham chiếu project nào
-  RestaurantCRM.App, RestaurantCRM.Web: không tham chiếu project nào, gọi API qua HTTP (http://localhost:5275)
+  RestaurantCRM.BusinessLogic -> RestaurantCRM.Shared
+  RestaurantCRM.App, RestaurantCRM.Web -> RestaurantCRM.Shared; giao tiếp dữ liệu qua HTTP API (http://localhost:5275)
+  RestaurantCRM.Shared: không tham chiếu project nào
 
 Thư mục chính:
+  RestaurantCRM.Shared/         TimKiemTiengViet, DonViTinhHelper, MaQuyen, TrangThaiHoaDon, TrangThaiMon, LocDuLieu
   RestaurantCRM.API/            Controllers/ (controller mỏng, gọi service), Helpers/ (JWT, ánh xạ KetQua -> HTTP), Program.cs
   RestaurantCRM.BusinessLogic/  Abstractions/ (IUnitOfWork, IAppTransaction, ISaoLuuCsdl, Repositories/I<Module>Repository)
                                 Common/ (KetQua<T>, lỗi lưu dữ liệu), DTOs/ (+ Responses/, DuLieu/), Helpers/ (CodeGenerator, PasswordVerifier...)

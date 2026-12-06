@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using RestaurantCRM.BusinessLogic.Common;
 using Microsoft.EntityFrameworkCore;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;

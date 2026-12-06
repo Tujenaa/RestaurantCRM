@@ -10,16 +10,6 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public double? TongThanhToan { get; init; }
     }
 
-    /// <summary>HoaDon GET LichSu/{maKhachHang} — 1 đơn (Select của EF).</summary>
-    public sealed record DonHangLichSuDto
-    {
-        public string MaHoaDon { get; init; } = null!;
-        public DateTime? NgayDat { get; init; }
-        public string? TrangThai { get; init; }
-        public double? TongThanhToan { get; init; }
-        public int? SoMon { get; init; }
-    }
-
     /// <summary>HoaDon GET {id} — 1 dòng món.</summary>
     public sealed record DonHangChiTietDongDto
     {

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using RestaurantCRM.Shared;
 using RestaurantCRM.BusinessLogic.Common;
 using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.API.Helpers;
@@ -66,10 +67,11 @@ namespace RestaurantCRM.API.Controllers
             return this.ToActionResult(await _hoaDonService.HuyDonAsync(id, User.MaNguoiDung()));
         }
 
-        // GET: api/HoaDon/LichSu/{maKhachHang} - Lấy lịch sử đơn hàng của khách
-        [HttpGet("LichSu/{maKhachHang}")]
+        // GET: api/HoaDon/LichSu/{maKhachHang}/Trang?tuKhoa=&trangThai=active|done|cancel&thoiGian=7days|30days|thisyear&trang=&kichThuoc=
+        // Lịch sử đơn kèm chi tiết từng đơn, đã lọc + phân trang (một lời gọi cho cả trang "Đơn hàng của tôi").
+        [HttpGet("LichSu/{maKhachHang}/Trang")]
         [Authorize(Roles = VaiTroToken.NhanVien + "," + VaiTroToken.KhachHang)]
-        public async Task<IActionResult> GetLichSuHoaDon(string maKhachHang)
+        public async Task<IActionResult> GetLichSuTrang(string maKhachHang, [FromQuery] TruyVanLichSuDon query)
         {
             bool laNhanVien = User.IsInRole(VaiTroToken.NhanVien);
             var maNguoiDung = User.MaNguoiDung();
@@ -79,8 +81,7 @@ namespace RestaurantCRM.API.Controllers
                 if (!quyen.CoQuyen(MaQuyen.OrderView, MaQuyen.CrmCustomer)) return Forbid();
             }
 
-            // Khách chỉ xem được lịch sử của chính mình; nhân viên có quyền xem được của mọi khách
-            return this.ToActionResult(await _hoaDonService.LichSuAsync(maKhachHang, laNhanVien, maNguoiDung));
+            return this.ToActionResult(await _hoaDonService.LichSuTrangAsync(maKhachHang, laNhanVien, maNguoiDung, query));
         }
 
         // GET: api/HoaDon/{id} - Lấy chi tiết một đơn hàng

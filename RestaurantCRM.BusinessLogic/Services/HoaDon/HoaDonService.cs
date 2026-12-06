@@ -4,6 +4,7 @@ using RestaurantCRM.BusinessLogic.DTOs;
 using RestaurantCRM.BusinessLogic.Models;
 using RestaurantCRM.BusinessLogic.Abstractions;
 using RestaurantCRM.BusinessLogic.Abstractions.Repositories;
+using RestaurantCRM.Shared;
 
 namespace RestaurantCRM.BusinessLogic.Services
 {
@@ -946,21 +947,6 @@ namespace RestaurantCRM.BusinessLogic.Services
             }
         }
 
-        // GET: api/HoaDon/LichSu/{maKhachHang} - Lấy lịch sử đơn hàng của khách
-        public async Task<KetQua<List<DonHangLichSuDto>>> LichSuAsync(string maKhachHang, bool laNhanVien, string? maNguoiDung)
-        {
-            // Khách chỉ xem được lịch sử của chính mình; nhân viên xem được của mọi khách
-            if (!laNhanVien &&
-                !string.Equals(maNguoiDung, maKhachHang, StringComparison.OrdinalIgnoreCase))
-            {
-                return KetQua.Forbidden();
-            }
-
-            var hoaDons = await _hoaDon.LichSuDonCuaKhachAsync(maKhachHang);
-
-            return KetQua.Ok(hoaDons);
-        }
-
         // GET: api/HoaDon/{id} - Lấy chi tiết một đơn hàng
         public async Task<KetQua<DonHangChiTietDto>> ChiTietAsync(string id, bool laNhanVien, string? maNguoiDung)
         {
@@ -974,7 +960,80 @@ namespace RestaurantCRM.BusinessLogic.Services
                 return KetQua.NotFound("Không tìm thấy đơn hàng.");
             }
 
-            var result = new DonHangChiTietDto
+            return KetQua.Ok(MapChiTietDon(hoaDon));
+        }
+
+        // GET: api/HoaDon/LichSu/{maKhachHang}/Trang?tuKhoa=&trangThai=&thoiGian=&trang=&kichThuoc=
+        // Lịch sử đơn của khách kèm chi tiết từng đơn, đã lọc + phân trang: Web không còn gọi chi tiết từng đơn (N+1).
+        public async Task<KetQua<KetQuaTrang<DonHangChiTietDto>>> LichSuTrangAsync(string maKhachHang, bool laNhanVien, string? maNguoiDung, TruyVanLichSuDon tv)
+        {
+            if (!laNhanVien &&
+                !string.Equals(maNguoiDung, maKhachHang, StringComparison.OrdinalIgnoreCase))
+            {
+                return KetQua.Forbidden();
+            }
+
+            // Nhóm trạng thái giống bộ lọc trang "Đơn hàng của tôi": active (đang xử lý) / done / cancel
+            IReadOnlyCollection<string>? chi = null, loaiTru = null;
+            var nhomXong = TrangThaiHoaDon.TinhDoanhThu.Append("Đã hoàn tất").Append("Delivered").ToArray();
+            var nhomHuy = TrangThaiHoaDon.DaHuy.Append("Rejected").ToArray();
+            switch ((tv.TrangThai ?? "all").Trim().ToLowerInvariant())
+            {
+                case "done": chi = nhomXong; break;
+                case "cancel": chi = nhomHuy; break;
+                case "active": loaiTru = nhomXong.Concat(nhomHuy).ToArray(); break;
+            }
+
+            DateTime homNay = DateTime.Today;
+            DateTime? tuNgay = (tv.ThoiGian ?? "").Trim().ToLowerInvariant() switch
+            {
+                "7days" => homNay.AddDays(-7),
+                "30days" => homNay.AddDays(-30),
+                "thisyear" => new DateTime(homNay.Year, 1, 1),
+                _ => null
+            };
+
+            var hoaDons = await _hoaDon.LichSuChiTietCuaKhachAsync(maKhachHang, chi, loaiTru, tuNgay);
+
+            // Từ khóa: mã đơn, địa chỉ, trạng thái, tên món (quy tắc chung Shared/TimKiemTiengViet) – trên đơn của MỘT khách nên lọc ở RAM
+            IEnumerable<HoaDon> loc = hoaDons;
+            if (!string.IsNullOrWhiteSpace(tv.TuKhoa))
+            {
+                loc = loc.Where(d => TimKiemTiengViet.Khop(tv.TuKhoa,
+                    new[] { d.MaHoaDon, d.DiaChiGiao, d.TrangThai, NhanTrangThaiDon(d.TrangThai) }
+                        .Concat(d.ChiTietHoaDon.Select(c => c.MaMonNavigation?.TenMon ?? c.TenMon))
+                        .ToArray()));
+            }
+
+            var tatCa = loc.ToList();
+            int kichThuoc = tv.KichThuocHopLe;
+            int soTrang = Math.Max(1, (tatCa.Count + kichThuoc - 1) / kichThuoc);
+            int trang = Math.Min(tv.TrangHopLe, soTrang);
+
+            return KetQua.Ok(new KetQuaTrang<DonHangChiTietDto>
+            {
+                Items = tatCa.Skip((trang - 1) * kichThuoc).Take(kichThuoc).Select(MapChiTietDon).ToList(),
+                TongSo = tatCa.Count,
+                Trang = trang,
+                KichThuoc = kichThuoc
+            });
+        }
+
+        /// <summary>Nhãn tiếng Việt khách nhìn thấy trên Web (để gõ "đang giao", "đã hủy"... vẫn tìm ra đơn).</summary>
+        private static string? NhanTrangThaiDon(string? trangThai) => trangThai switch
+        {
+            TrangThaiHoaDon.Pending => "Đang chờ xác nhận",
+            TrangThaiHoaDon.Confirmed => "Đã xác nhận",
+            TrangThaiHoaDon.Preparing => "Đang chuẩn bị",
+            TrangThaiHoaDon.Delivering => "Đang giao",
+            TrangThaiHoaDon.Completed => "Đã hoàn tất",
+            TrangThaiHoaDon.Cancelled => "Đã hủy đơn",
+            _ => null
+        };
+
+        private static DonHangChiTietDto MapChiTietDon(HoaDon hoaDon)
+        {
+            return new DonHangChiTietDto
             {
                 MaHoaDon = hoaDon.MaHoaDon,
                 NgayDat = hoaDon.NgayDat,
@@ -994,10 +1053,8 @@ namespace RestaurantCRM.BusinessLogic.Services
                     DonGiaSauGiam = c.DonGiaSauGiam,
                     TienGiamMon = c.TienGiamMon ?? Math.Max(0, ((c.DonGiaGoc ?? c.DonGiaSauGiam ?? 0) - (c.DonGiaSauGiam ?? 0)) * (c.SoLuong ?? 1)),
                     ThanhTien = c.ThanhTien ?? ((c.DonGiaSauGiam ?? c.DonGiaGoc ?? 0) * (c.SoLuong ?? 1))
-                })
+                }).ToList()
             };
-
-            return KetQua.Ok(result);
         }
     }
 }

@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using Microsoft.AspNetCore.Mvc;
 
 using RestaurantCRM.BusinessLogic.Common;

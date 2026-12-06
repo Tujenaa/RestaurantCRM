@@ -183,3 +183,18 @@
         </div>
     </article>
 }
+
+<partial name="_PhanTrang" model="@(new PhanTrangViewModel
+{
+    CurrentPage = Model.CurrentPage,
+    TotalPages = Model.TotalPages,
+    Controller = "DonHang",
+    AriaLabel = "Điều hướng phân trang đơn hàng",
+    AnKhiMotTrang = true,
+    RouteValues = new()
+    {
+        ["trangThai"] = Model.TrangThaiDangChon == "all" ? null : Model.TrangThaiDangChon,
+        ["q"] = Model.TuKhoa,
+        ["thoiGian"] = Model.ThoiGianDangChon == "all" ? null : Model.ThoiGianDangChon
+    }
+})" />

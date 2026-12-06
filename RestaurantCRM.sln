@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.14.37012.4
@@ -18,6 +18,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RestaurantCRM.BusinessLogic", "RestaurantCRM.BusinessLogic\RestaurantCRM.BusinessLogic.csproj", "{C503CAC1-C7AC-4DC8-9B21-0EB621748FA6}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RestaurantCRM.DataAccess", "RestaurantCRM.DataAccess\RestaurantCRM.DataAccess.csproj", "{4BB0D1DC-DF64-4ABD-9421-1CC45B3E2BEE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RestaurantCRM.Shared", "RestaurantCRM.Shared\RestaurantCRM.Shared.csproj", "{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -89,6 +91,18 @@ Global
 		{4BB0D1DC-DF64-4ABD-9421-1CC45B3E2BEE}.Release|x64.Build.0 = Release|Any CPU
 		{4BB0D1DC-DF64-4ABD-9421-1CC45B3E2BEE}.Release|x86.ActiveCfg = Release|Any CPU
 		{4BB0D1DC-DF64-4ABD-9421-1CC45B3E2BEE}.Release|x86.Build.0 = Release|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Debug|x64.Build.0 = Debug|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Debug|x86.Build.0 = Debug|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Release|Any CPU.Build.0 = Release|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Release|x64.ActiveCfg = Release|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Release|x64.Build.0 = Release|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Release|x86.ActiveCfg = Release|Any CPU
+		{9F3E7A21-4B6D-4C8E-A123-7D5E9F0B1C42}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

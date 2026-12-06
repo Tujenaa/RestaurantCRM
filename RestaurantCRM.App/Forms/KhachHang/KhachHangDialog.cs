@@ -148,11 +148,11 @@ namespace RestaurantCRM.AdminApp.Forms.KhachHang
             if (_edit == null) SavedId = r.Field("maKhachHang");
             if (_edit == null && string.IsNullOrWhiteSpace(SavedId))
             {
-                // Dự phòng: tìm lại theo số điện thoại vừa nhập
+                // Dự phòng: tra lại theo ĐÚNG số điện thoại vừa nhập (không dùng tìm kiếm chứa chuỗi – có thể ra khách khác)
                 try
                 {
-                    var found = await _service.GetAllAsync(req.SoDienThoai);
-                    if (found.Count > 0) SavedId = found[0].MaKhachHang;
+                    var found = await _service.TraCuuTheoSdtAsync(req.SoDienThoai);
+                    if (found != null && found.TimThay) SavedId = found.MaKhachHang;
                 }
                 catch { }
             }

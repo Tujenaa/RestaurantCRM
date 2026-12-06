@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Drawing;
 using System.Windows.Forms;
@@ -60,7 +61,7 @@ namespace RestaurantCRM.AdminApp.Forms.Kho {
         private void CapNhatCheDoSoLuong() {
             string dvt = cboDVT.Text;
             numTonKho.DecimalPlaces = DonViTinhHelper.ChoPhepSoLe(dvt) ? 2 : 0;  // chỉ hiển thị, không sửa giá trị tồn
-            DonViTinhHelper.CauHinhO(_numTonToiThieu, dvt);
+            DonViTinhUiHelper.CauHinhO(_numTonToiThieu, dvt);
         }
 
         private void NguyenLieuDialog_Load(object sender, EventArgs e) {

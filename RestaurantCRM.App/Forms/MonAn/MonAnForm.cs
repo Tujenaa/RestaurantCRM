@@ -1,3 +1,4 @@
+using RestaurantCRM.Shared;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -60,14 +61,14 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
             SetupSearchAndFilter();
             SetupGridDesign();
 
-            // "Tìm theo": mặc định chỉ tên món; người dùng có thể chọn mã / loại / mô tả / nguyên liệu / tất cả
+            // "Tìm theo": mặc định tất cả (thống nhất với các màn khác); có thể chọn riêng tên / mã / loại / mô tả / nguyên liệu
             _scopes = new SearchScopes<MonAnDto>("MonAn")
+                .AddAll("Tìm tên, mã, loại, mô tả, nguyên liệu...")
                 .Add("Tên món", "Tên", "Tìm theo tên món...", m => new[] { m.TenMonAn })
                 .Add("Mã món", "Mã", "Tìm theo mã món...", m => new[] { m.MaMonAn })
                 .Add("Loại món", "Loại", "Tìm theo loại món...", m => new[] { TenLoai(m) })
                 .Add("Mô tả", "Mô tả", "Tìm trong mô tả món...", m => new[] { m.MoTa })
-                .Add("Nguyên liệu", "Nguyên liệu", "Tìm theo nguyên liệu...", m => new[] { NguyenLieuText(m) })
-                .AddAll("Tìm tên, mã, loại, mô tả, nguyên liệu...");
+                .Add("Nguyên liệu", "Nguyên liệu", "Tìm theo nguyên liệu...", m => new[] { NguyenLieuText(m) });
             _scopes.Changed += (s, e) => FilterData();
 
             // Bố cục hiện đại thống nhất (giữ nguyên toàn bộ control & sự kiện của Designer)
@@ -148,13 +149,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
             cboTrangThai.SelectedIndex = 0;
 
             _cboMucGia.Items.Clear();
-            _cboMucGia.Items.AddRange(new object[] {
-                "Tất cả mức giá",
-                "Dưới 50.000 đ",
-                "50.000 - 150.000 đ",
-                "150.000 - 300.000 đ",
-                "Trên 300.000 đ"
-            });
+            _cboMucGia.Items.AddRange(LocDuLieu.KhungGia);
             _cboMucGia.SelectedIndex = 0;
             _cboMucGia.SelectedIndexChanged += (s, e) => FilterData();
         }
@@ -218,8 +213,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
         private async Task LoadMonAnSilently()
         {
             if (_isRefreshing || IsDisposed) return;
-            // Nếu người dùng đang tập trung gõ ô tìm kiếm, không làm mới để tránh ngắt quãng thao tác
-            if (txtTimKiem.Focused) return;
+            // Vẫn làm mới khi đang gõ tìm: lọc lại giữ nguyên từ khóa và dòng đang chọn, không lấy focus khỏi ô tìm
 
             _isRefreshing = true;
             try
@@ -310,17 +304,10 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
                 else if (selectedTrangThai == "Ngừng kinh doanh") matchStatus = isNgungKd;
                 if (!matchStatus) return false;
 
-                if (mucGiaIndex > 0)
-                {
-                    decimal gia = m.Gia;
-                    if (mucGiaIndex == 1 && gia >= 50000m) return false;
-                    if (mucGiaIndex == 2 && (gia < 50000m || gia > 150000m)) return false;
-                    if (mucGiaIndex == 3 && (gia <= 150000m || gia > 300000m)) return false;
-                    if (mucGiaIndex == 4 && gia <= 300000m) return false;
-                }
+                if (!LocDuLieu.TrongKhungGia(mucGiaIndex, m.Gia)) return false;
 
                 return true;
-            }).OrderByDescending(m => m.MaMonAn).ToList();
+            }).OrderByDescending(m => LocDuLieu.SoTrongMa(m.MaMonAn)).ThenByDescending(m => m.MaMonAn).ToList();
 
             // Lưu lại vị trí cuộn ngang (X), vị trí cuộn dọc (Y), và dòng đang chọn
             int verticalScroll = -1;
@@ -589,7 +576,7 @@ namespace RestaurantCRM.AdminApp.Forms.MonAn
 
         private void txtTimKiem_TextChanged(object sender, EventArgs e)
         {
-            FilterData();
+            Debounce.Run(txtTimKiem, () => FilterData());
         }
 
         private void cboLoaiMon_SelectedIndexChanged(object sender, EventArgs e)
