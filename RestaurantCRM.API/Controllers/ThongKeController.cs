@@ -54,5 +54,13 @@ namespace RestaurantCRM.API.Controllers
         {
             return Ok(await _thongKeService.BaoCaoDoanhThuTheoQuyAsync(nam));
         }
+
+        // GET: api/ThongKe/BaoCaoTongHop?nam=2026&ky=Quy|Thang|Nam - Báo cáo đa kỳ cho Thu-Chi, Món ăn, Nhân viên, Khách hàng
+        [HttpGet("BaoCaoTongHop")]
+        [YeuCauQuyen(MaQuyen.ReportView)]
+        public async Task<IActionResult> GetBaoCaoTongHop([FromQuery] int nam, [FromQuery] string? ky = "Quy")
+        {
+            return Ok(await _thongKeService.BaoCaoTongHopAsync(nam, ky));
+        }
     }
 }

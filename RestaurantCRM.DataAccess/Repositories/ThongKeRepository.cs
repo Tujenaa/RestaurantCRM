@@ -111,6 +111,7 @@ public sealed class ThongKeRepository(RestaurantCrmContext db) : RepositoryBase(
     {
         var ds = trangThai.ToList();
         return await Db.Set<HoaDon>()
+            .Include(h => h.MaKhachHangNavigation)
             .Include(h => h.MaNhanVienNavigation)
                 .ThenInclude(nv => nv.MaVaiTroNavigation)
             .Include(h => h.ChiTietHoaDon)

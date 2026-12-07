@@ -145,4 +145,78 @@ namespace RestaurantCRM.App.Models
         public string TenMon { get; set; }
         public double TongSoLuongBan { get; set; }
     }
+
+    /// <summary>Một dòng trong bảng ma trận đa kỳ (Tháng / Quý / 3 năm).</summary>
+    public class DongBaoCaoKyDto
+    {
+        [JsonPropertyName("ma")]
+        public string Ma { get; set; } = "";
+
+        [JsonPropertyName("ten")]
+        public string Ten { get; set; } = "";
+
+        [JsonPropertyName("phuDe")]
+        public string PhuDe { get; set; } = "";
+
+        [JsonPropertyName("soLuong")]
+        public int SoLuong { get; set; }
+
+        [JsonPropertyName("giaTriTheoKy")]
+        public List<double> GiaTriTheoKy { get; set; } = new List<double>();
+
+        [JsonPropertyName("tongCong")]
+        public double TongCong { get; set; }
+    }
+
+    /// <summary>Báo cáo tổng hợp đa kỳ (api/ThongKe/BaoCaoTongHop).</summary>
+    public class BaoCaoTongHopDto
+    {
+        [JsonPropertyName("nam")]
+        public int Nam { get; set; }
+
+        [JsonPropertyName("ky")]
+        public string Ky { get; set; } = "Quy";
+
+        [JsonPropertyName("danhSachNam")]
+        public List<int> DanhSachNam { get; set; } = new List<int>();
+
+        [JsonPropertyName("nhanKy")]
+        public List<string> NhanKy { get; set; } = new List<string>();
+
+        [JsonPropertyName("tongThu")]
+        public double TongThu { get; set; }
+
+        [JsonPropertyName("tongChi")]
+        public double TongChi { get; set; }
+
+        [JsonPropertyName("tongHaoHut")]
+        public double TongHaoHut { get; set; }
+
+        [JsonPropertyName("loiNhuan")]
+        public double LoiNhuan { get; set; }
+
+        [JsonPropertyName("tyLeLoiNhuan")]
+        public double TyLeLoiNhuan { get; set; }
+
+        [JsonPropertyName("tongDon")]
+        public int TongDon { get; set; }
+
+        [JsonPropertyName("nhanVienXuatSac")]
+        public string NhanVienXuatSac { get; set; } = "Chưa có";
+
+        [JsonPropertyName("monBanChayNhat")]
+        public string MonBanChayNhat { get; set; } = "Chưa có";
+
+        [JsonPropertyName("bangTaiChinh")]
+        public List<DongBaoCaoKyDto> BangTaiChinh { get; set; } = new List<DongBaoCaoKyDto>();
+
+        [JsonPropertyName("bangMonAn")]
+        public List<DongBaoCaoKyDto> BangMonAn { get; set; } = new List<DongBaoCaoKyDto>();
+
+        [JsonPropertyName("bangNhanVien")]
+        public List<DongBaoCaoKyDto> BangNhanVien { get; set; } = new List<DongBaoCaoKyDto>();
+
+        [JsonPropertyName("bangKhachHang")]
+        public List<DongBaoCaoKyDto> BangKhachHang { get; set; } = new List<DongBaoCaoKyDto>();
+    }
 }

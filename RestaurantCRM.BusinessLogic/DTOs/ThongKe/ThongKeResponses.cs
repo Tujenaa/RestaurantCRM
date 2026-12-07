@@ -103,6 +103,41 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public double TongDoanhThu { get; set; }
     }
 
+    /// <summary>Một dòng trong bảng ma trận đa kỳ (Tháng T1..T12 | Quý Q1..Q4 | 3 năm gần đây).</summary>
+    public class DongBaoCaoKyDto
+    {
+        public string Ma { get; set; } = "";
+        public string Ten { get; set; } = "";
+        public string PhuDe { get; set; } = "";
+        /// <summary>Tổng số lượng (suất bán với Món ăn, số đơn với Nhân viên / Khách hàng).</summary>
+        public int SoLuong { get; set; }
+        public List<double> GiaTriTheoKy { get; set; } = new List<double>();
+        public double TongCong { get; set; }
+    }
+
+    /// <summary>ThongKe GET BaoCaoTongHop — báo cáo đa kỳ (Tháng / Quý / 3 năm) cho Thu-Chi, Món ăn, Nhân viên, Khách hàng.</summary>
+    public class BaoCaoTongHopDto
+    {
+        public int Nam { get; set; }
+        public string Ky { get; set; } = "Quy";
+        public List<int> DanhSachNam { get; set; } = new List<int>();
+        public List<string> NhanKy { get; set; } = new List<string>();
+
+        public double TongThu { get; set; }
+        public double TongChi { get; set; }
+        public double TongHaoHut { get; set; }
+        public double LoiNhuan { get; set; }
+        public double TyLeLoiNhuan { get; set; }
+        public int TongDon { get; set; }
+        public string NhanVienXuatSac { get; set; } = "Chưa có";
+        public string MonBanChayNhat { get; set; } = "Chưa có";
+
+        public List<DongBaoCaoKyDto> BangTaiChinh { get; set; } = new List<DongBaoCaoKyDto>();
+        public List<DongBaoCaoKyDto> BangMonAn { get; set; } = new List<DongBaoCaoKyDto>();
+        public List<DongBaoCaoKyDto> BangNhanVien { get; set; } = new List<DongBaoCaoKyDto>();
+        public List<DongBaoCaoKyDto> BangKhachHang { get; set; } = new List<DongBaoCaoKyDto>();
+    }
+
     public class NhomDoTuoiDto
     {
         public string TenNhom { get; set; } = string.Empty;

@@ -1715,4 +1715,313 @@ namespace RestaurantCRM.App.Controls.BaoCao
 
         protected override void OnMouseLeave(EventArgs e) { _hover = -1; Invalidate(); base.OnMouseLeave(e); }
     }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  13. BIỂU ĐỒ CỘT NHÓM ĐA KỲ (GROUPED BAR CHART + LEGEND + TOOLTIP)
+    // ═══════════════════════════════════════════════════════════════════════
+
+    public sealed class BcSeriesData
+    {
+        public string Name;
+        public Color Color;
+        public double[] Values;
+    }
+
+    public sealed class BcGroupedBarChart : Control
+    {
+        public static readonly Color[] Palette =
+        {
+            BcTheme.Brand,                      // Cam đất đậm (#C2410C)
+            BcTheme.Amber,                      // Vàng nghệ ấm (#E59E2B)
+            BcTheme.Green,                      // Xanh lá trầm (#15803D)
+            ColorTranslator.FromHtml("#8B5A2B"),// Nâu ấm
+            BcTheme.Brand2                      // Cam sáng (#EA7A3B)
+        };
+
+        private string[] _categories = Array.Empty<string>();
+        private List<BcSeriesData> _series = new List<BcSeriesData>();
+        private RectangleF[] _groupRects = Array.Empty<RectangleF>();
+        private int _hoverGroup = -1;
+        private Point _mouse;
+
+        public string EmptyText = "Chưa có dữ liệu phát sinh trong kỳ này";
+        public string FooterNote = "";
+
+        public BcGroupedBarChart()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            BackColor = Color.White;
+        }
+
+        public void SetData(string[] categories, List<BcSeriesData> series, string footerNote = "")
+        {
+            _categories = categories ?? Array.Empty<string>();
+            _series = series ?? new List<BcSeriesData>();
+            FooterNote = footerNote ?? "";
+            _hoverGroup = -1;
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(BackColor);
+
+            int catCount = _categories.Length;
+            int serCount = _series.Count;
+            bool hasAny = catCount > 0 && serCount > 0 && _series.Any(s => s.Values != null && s.Values.Any(v => Math.Abs(v) > 0.01));
+
+            if (!hasAny)
+            {
+                BcTheme.DrawText(g, EmptyText, BcTheme.F(9.5F), new Rectangle(10, 0, Width - 20, Height), BcTheme.Muted, TextFormatFlags.HorizontalCenter);
+                _groupRects = Array.Empty<RectangleF>();
+                return;
+            }
+
+            // 1. Đo vùng chú giải (Legend) phía dưới để chừa đủ chiều cao
+            var fLegend = BcTheme.F(8.5F);
+            var fFooter = BcTheme.F(8F);
+            int footerH = string.IsNullOrEmpty(FooterNote) ? 0 : 18;
+            var legendLines = LayoutLegend(Width - 20, fLegend);
+            int legendH = legendLines.Count * 22 + 8;
+
+            int padLeft = 58;
+            int padRight = 14;
+            int padTop = 14;
+            int axisLabelH = 24;
+            int plotW = Math.Max(60, Width - padLeft - padRight);
+            int plotH = Math.Max(90, Height - padTop - axisLabelH - legendH - footerH - 8);
+            int plotTop = padTop;
+            int plotBottom = plotTop + plotH;
+
+            // 2. Tính thang đo Y (hỗ trợ cả giá trị âm nếu lợi nhuận âm)
+            double maxVal = 0;
+            double minVal = 0;
+            foreach (var s in _series)
+            {
+                if (s.Values == null) continue;
+                for (int i = 0; i < Math.Min(catCount, s.Values.Length); i++)
+                {
+                    if (s.Values[i] > maxVal) maxVal = s.Values[i];
+                    if (s.Values[i] < minVal) minVal = s.Values[i];
+                }
+            }
+            if (maxVal <= 0 && minVal >= 0) maxVal = 100000;
+            double niceMax = NiceCeil(maxVal);
+            double niceMin = minVal < 0 ? -NiceCeil(-minVal) : 0;
+            double span = Math.Max(1, niceMax - niceMin);
+
+            Func<double, float> toY = val => (float)(plotTop + (niceMax - val) / span * plotH);
+            float zeroY = toY(0);
+
+            // 3. Vẽ đường lưới ngang + nhãn trục Y
+            int steps = 4;
+            var fAxis = BcTheme.F(8F);
+            using (var gridPen = new Pen(BcTheme.Grid, 1f) { DashStyle = DashStyle.Dot })
+            using (var zeroPen = new Pen(BcTheme.Line, 1.2f))
+            {
+                for (int i = 0; i <= steps; i++)
+                {
+                    double val = niceMin + span * i / steps;
+                    float y = toY(val);
+                    g.DrawLine(Math.Abs(val) < 0.01 ? zeroPen : gridPen, padLeft, y, padLeft + plotW, y);
+                    string lbl = FormatAxisVal(val);
+                    BcTheme.DrawText(g, lbl, fAxis, new Rectangle(0, (int)y - 9, padLeft - 8, 18), BcTheme.Axis, TextFormatFlags.Right);
+                }
+                if (niceMin < 0)
+                    g.DrawLine(zeroPen, padLeft, zeroY, padLeft + plotW, zeroY);
+            }
+
+            // 4. Vẽ các nhóm cột bo tròn
+            _groupRects = new RectangleF[catCount];
+            float slotW = (float)plotW / catCount;
+            float groupPad = Math.Max(4f, slotW * (catCount > 6 ? 0.14f : 0.20f));
+            float innerGroupW = Math.Max(6f, slotW - groupPad * 2f);
+            float barGap = serCount > 1 ? Math.Max(1.5f, Math.Min(4f, innerGroupW * 0.08f)) : 0f;
+            float barW = Math.Max(3f, Math.Min(28f, (innerGroupW - barGap * (serCount - 1)) / serCount));
+            float actualGroupW = barW * serCount + barGap * (serCount - 1);
+
+            for (int c = 0; c < catCount; c++)
+            {
+                float slotX = padLeft + c * slotW;
+                _groupRects[c] = new RectangleF(slotX, plotTop, slotW, plotH + axisLabelH);
+
+                if (c == _hoverGroup)
+                {
+                    using (var hb = new SolidBrush(Color.FromArgb(14, BcTheme.Brand)))
+                        g.FillRectangle(hb, slotX + 2, plotTop, slotW - 4, plotH);
+                }
+
+                float startX = slotX + (slotW - actualGroupW) / 2f;
+                for (int s = 0; s < serCount; s++)
+                {
+                    double v = (_series[s].Values != null && c < _series[s].Values.Length) ? _series[s].Values[c] : 0;
+                    float bx = startX + s * (barW + barGap);
+                    float yVal = toY(v);
+                    float by = Math.Min(yVal, zeroY);
+                    float bh = Math.Abs(yVal - zeroY);
+
+                    if (bh > 0.5f)
+                    {
+                        float hDraw = Math.Max(2f, bh);
+                        float rad = Math.Min(4.5f, barW / 2f);
+                        var rect = new RectangleF(bx, by, barW, hDraw);
+                        Color col = (c == _hoverGroup) ? ControlPaint.Light(_series[s].Color, 0.08f) : _series[s].Color;
+                        if (hDraw > rad * 1.5f)
+                            BcTheme.FillRound(g, rect, rad, col);
+                        else
+                        {
+                            using (var br = new SolidBrush(col)) g.FillRectangle(br, rect);
+                        }
+                    }
+                }
+
+                // Nhãn trục X
+                BcTheme.DrawText(g, _categories[c], fAxis,
+                    new Rectangle((int)slotX, plotBottom + 4, Math.Max(12, (int)slotW), axisLabelH - 4),
+                    c == _hoverGroup ? BcTheme.Text : BcTheme.Axis,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
+            }
+
+            // 5. Vẽ Legend căn giữa phía dưới
+            int ly = plotBottom + axisLabelH + 6;
+            foreach (var line in legendLines)
+            {
+                int totalW = line.Sum(it => it.Width) + Math.Max(0, line.Count - 1) * 14;
+                int lx = Math.Max(10, (Width - totalW) / 2);
+                foreach (var it in line)
+                {
+                    using (var br = new SolidBrush(it.Color))
+                        g.FillEllipse(br, lx, ly + 5, 10, 10);
+                    BcTheme.DrawText(g, it.Name, fLegend, new Rectangle(lx + 15, ly, it.Width - 15, 20), BcTheme.Text2, TextFormatFlags.EndEllipsis);
+                    lx += it.Width + 14;
+                }
+                ly += 22;
+            }
+
+            if (!string.IsNullOrEmpty(FooterNote))
+            {
+                BcTheme.DrawText(g, FooterNote, fFooter, new Rectangle(10, Height - footerH - 2, Width - 20, footerH), BcTheme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
+            }
+
+            // 6. Vẽ Tooltip khi rê chuột
+            if (_hoverGroup >= 0 && _hoverGroup < catCount)
+                DrawGroupTooltip(g, _hoverGroup);
+        }
+
+        private sealed class LegendItem { public string Name; public Color Color; public int Width; }
+
+        private List<List<LegendItem>> LayoutLegend(int maxWidth, Font f)
+        {
+            var lines = new List<List<LegendItem>>();
+            var cur = new List<LegendItem>();
+            int curW = 0;
+
+            foreach (var s in _series)
+            {
+                string name = s.Name ?? "";
+                int itemW = Math.Min(190, BcTheme.Measure(name, f) + 20);
+                if (cur.Count > 0 && curW + 14 + itemW > maxWidth)
+                {
+                    lines.Add(cur);
+                    cur = new List<LegendItem>();
+                    curW = 0;
+                }
+                cur.Add(new LegendItem { Name = name, Color = s.Color, Width = itemW });
+                curW += (cur.Count > 1 ? 14 : 0) + itemW;
+            }
+            if (cur.Count > 0) lines.Add(cur);
+            return lines;
+        }
+
+        private void DrawGroupTooltip(Graphics g, int c)
+        {
+            string title = _categories[c];
+            var fTitle = BcTheme.F(8.75F, FontStyle.Bold);
+            var fLbl = BcTheme.F(8.25F);
+            var fVal = BcTheme.F(8.25F, FontStyle.Bold);
+
+            int w = BcTheme.Measure(title, fTitle) + 28;
+            foreach (var s in _series)
+            {
+                double v = (s.Values != null && c < s.Values.Length) ? s.Values[c] : 0;
+                string vs = v.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) + " đ";
+                int rw = 16 + Math.Min(160, BcTheme.Measure(s.Name ?? "", fLbl)) + 16 + BcTheme.Measure(vs, fVal) + 24;
+                if (rw > w) w = rw;
+            }
+            w = Math.Max(195, Math.Min(Width - 16, w));
+            int h = 32 + _series.Count * 19 + 8;
+
+            var grp = _groupRects[c];
+            int x = (int)(grp.Right + 8);
+            if (x + w > Width - 6) x = (int)(grp.Left - 8 - w);
+            if (x < 6) x = Math.Max(6, Math.Min(_mouse.X - w / 2, Width - w - 6));
+            int y = Math.Max(6, Math.Min(_mouse.Y - h / 2, Height - h - 6));
+
+            var box = new RectangleF(x, y, w, h);
+            BcTheme.SoftShadow(g, box, 10);
+            BcTheme.FillRound(g, box, 10, Color.White, BcTheme.BrandBorder);
+
+            BcTheme.DrawText(g, title, fTitle, new Rectangle(x + 12, y + 7, w - 24, 18), BcTheme.Text, TextFormatFlags.EndEllipsis);
+            for (int i = 0; i < _series.Count; i++)
+            {
+                var s = _series[i];
+                double v = (s.Values != null && c < s.Values.Length) ? s.Values[c] : 0;
+                string vs = v.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) + " đ";
+                int ry = y + 28 + i * 19;
+                using (var br = new SolidBrush(s.Color)) g.FillEllipse(br, x + 12, ry + 5, 8, 8);
+                int valW = BcTheme.Measure(vs, fVal) + 6;
+                BcTheme.DrawText(g, s.Name ?? "", fLbl, new Rectangle(x + 24, ry, Math.Max(40, w - 36 - valW), 18), BcTheme.Text2, TextFormatFlags.EndEllipsis);
+                BcTheme.DrawText(g, vs, fVal, new Rectangle(x + 12, ry, w - 24, 18), BcTheme.Text, TextFormatFlags.Right);
+            }
+        }
+
+        private static double NiceCeil(double max)
+        {
+            if (max <= 0) return 1000;
+            double mag = Math.Pow(10, Math.Floor(Math.Log10(max)));
+            double norm = max / mag;
+            double nice = norm <= 1.2 ? 1.2 : norm <= 1.5 ? 1.5 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 3 ? 3 : norm <= 4 ? 4 : norm <= 5 ? 5 : norm <= 6 ? 6 : norm <= 8 ? 8 : 10;
+            return nice * mag;
+        }
+
+        private static string FormatAxisVal(double v)
+        {
+            double abs = Math.Abs(v);
+            string sign = v < 0 ? "-" : "";
+            if (abs < 0.01) return "0 đ";
+            if (abs >= 1_000_000_000) return sign + (abs / 1_000_000_000d).ToString("0.#", CultureInfo.InvariantCulture) + " tỷ";
+            if (abs >= 1_000_000) return sign + (abs / 1_000_000d).ToString("0.#", CultureInfo.InvariantCulture) + " tr";
+            if (abs >= 1_000) return sign + (abs / 1_000d).ToString("0.#", CultureInfo.InvariantCulture) + " k";
+            return sign + abs.ToString("0", CultureInfo.InvariantCulture);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            _mouse = e.Location;
+            int found = -1;
+            for (int i = 0; i < _groupRects.Length; i++)
+            {
+                if (_groupRects[i].Contains(e.Location)) { found = i; break; }
+            }
+            if (found != _hoverGroup)
+            {
+                _hoverGroup = found;
+                Invalidate();
+            }
+            else if (_hoverGroup >= 0)
+            {
+                Invalidate();
+            }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            _hoverGroup = -1;
+            Invalidate();
+            base.OnMouseLeave(e);
+        }
+    }
 }

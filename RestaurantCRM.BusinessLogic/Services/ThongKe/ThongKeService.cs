@@ -23,6 +23,9 @@ namespace RestaurantCRM.BusinessLogic.Services
 
         /// <summary>ThongKeController.GetBaoCaoDoanhThuTheoQuy</summary>
         Task<BaoCaoDoanhThuTheoQuyDto> BaoCaoDoanhThuTheoQuyAsync(int nam);
+
+        /// <summary>ThongKeController.GetBaoCaoTongHop</summary>
+        Task<BaoCaoTongHopDto> BaoCaoTongHopAsync(int nam, string? ky);
     }
 
     public class ThongKeService : IThongKeService
@@ -591,6 +594,204 @@ namespace RestaurantCRM.BusinessLogic.Services
             };
 
             return result;
+        }
+
+        // GET: api/ThongKe/BaoCaoTongHop?nam=2026&ky=Quy|Thang|Nam
+        public async Task<BaoCaoTongHopDto> BaoCaoTongHopAsync(int nam, string? ky)
+        {
+            if (nam <= 0) nam = DateTime.Now.Year;
+            string kyNorm = string.Equals(ky, "Thang", StringComparison.OrdinalIgnoreCase) ? "Thang"
+                : string.Equals(ky, "Nam", StringComparison.OrdinalIgnoreCase) ? "Nam"
+                : "Quy";
+
+            var danhSachNamHoaDon = await _thongKe.NamCoHoaDonAsync();
+            var allYears = danhSachNamHoaDon
+                .Union(new[] { nam, nam - 1, nam - 2 })
+                .Distinct()
+                .OrderByDescending(y => y)
+                .ToList();
+
+            DateTime startDate;
+            DateTime endDate;
+            List<string> nhanKy;
+            Func<DateTime?, int> getBucket;
+
+            if (kyNorm == "Thang")
+            {
+                startDate = new DateTime(nam, 1, 1);
+                endDate = new DateTime(nam + 1, 1, 1);
+                nhanKy = Enumerable.Range(1, 12).Select(m => "T" + m).ToList();
+                getBucket = dt => dt.HasValue ? Math.Clamp(dt.Value.Month - 1, 0, 11) : 0;
+            }
+            else if (kyNorm == "Nam")
+            {
+                int y0 = nam - 2;
+                startDate = new DateTime(y0, 1, 1);
+                endDate = new DateTime(nam + 1, 1, 1);
+                nhanKy = new List<string> { y0.ToString(), (y0 + 1).ToString(), nam.ToString() };
+                getBucket = dt => dt.HasValue ? Math.Clamp(dt.Value.Year - y0, 0, 2) : 0;
+            }
+            else
+            {
+                startDate = new DateTime(nam, 1, 1);
+                endDate = new DateTime(nam + 1, 1, 1);
+                nhanKy = new List<string> { "Q1", "Q2", "Q3", "Q4" };
+                getBucket = dt => dt.HasValue ? Math.Clamp((dt.Value.Month - 1) / 3, 0, 3) : 0;
+            }
+
+            int bucketCount = nhanKy.Count;
+            var hoaDons = await _thongKe.DonTheoTrangThaiTrongKhoangAsync(startDate, endDate, TrangThaiHoaDon.TinhDoanhThu);
+            var kiemKeAm = await _thongKe.KiemKeAmTrongNamAsync(startDate, endDate);
+            var maDonHuy = await _thongKe.DonTheoTrangThaiDatTrongKhoangAsync(startDate, endDate, TrangThaiHoaDon.DaHuy);
+
+            var haoHutHuyDon = new double[bucketCount];
+            if (maDonHuy.Count > 0)
+            {
+                var dsMaDonHuy = maDonHuy.Select(x => x.MaHoaDon).ToList();
+                var ngayDonHuyMap = maDonHuy.ToDictionary(x => x.MaHoaDon, x => x.NgayDat, StringComparer.OrdinalIgnoreCase);
+                var soKhoDonHuy = await _thongKe.SoKhoDonHuyAsync(dsMaDonHuy);
+
+                foreach (var group in soKhoDonHuy.GroupBy(l => new { l.MaChungTu, l.MaNguyenLieu }))
+                {
+                    decimal netXuat = -group.Sum(x => x.SoLuong);
+                    if (netXuat <= 0) continue;
+                    double donGiaXuat = group.FirstOrDefault(x => x.Loai == LoaiBienDongKho.XuatBan)?.DonGia
+                                        ?? group.FirstOrDefault()?.DonGia ?? 0;
+                    DateTime? ngay = ngayDonHuyMap.GetValueOrDefault(group.Key.MaChungTu!) ?? group.First().ThoiGian;
+                    haoHutHuyDon[getBucket(ngay)] += (double)netXuat * donGiaXuat;
+                }
+            }
+
+            var thuTheoKy = new double[bucketCount];
+            var cogsTheoKy = new double[bucketCount];
+            var haoHutTheoKy = new double[bucketCount];
+
+            foreach (var l in kiemKeAm)
+                haoHutTheoKy[getBucket(l.ThoiGian)] += (double)(-l.SoLuong) * (l.DonGia ?? 0);
+            for (int i = 0; i < bucketCount; i++)
+                haoHutTheoKy[i] += haoHutHuyDon[i];
+
+            var monMap = new Dictionary<string, (string Ma, string Ten, string PhuDe, int Sl, double[] Val)>(StringComparer.OrdinalIgnoreCase);
+            var nvMap = new Dictionary<string, (string Ma, string Ten, string PhuDe, int Sl, double[] Val)>(StringComparer.OrdinalIgnoreCase);
+            var khMap = new Dictionary<string, (string Ma, string Ten, string PhuDe, int Sl, double[] Val)>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var hd in hoaDons)
+            {
+                int b = getBucket(NgayGhiNhan(hd));
+                double tongHd = hd.TongThanhToan ?? 0;
+                thuTheoKy[b] += tongHd;
+
+                // Nhân viên
+                string maNv = string.IsNullOrWhiteSpace(hd.MaNhanVien) ? "KHAC" : hd.MaNhanVien.Trim();
+                string tenNv = hd.MaNhanVienNavigation?.HoTen ?? (maNv == "KHAC" ? "Đặt online / Tự phục vụ" : maNv);
+                string cvNv = hd.MaNhanVienNavigation?.MaVaiTroNavigation?.TenVaiTro ?? (maNv == "KHAC" ? "Online" : "Nhân viên");
+                if (!nvMap.TryGetValue(maNv, out var nvEntry))
+                    nvEntry = (maNv, tenNv, cvNv, 0, new double[bucketCount]);
+                nvEntry.Sl += 1;
+                nvEntry.Val[b] += tongHd;
+                nvMap[maNv] = nvEntry;
+
+                // Khách hàng
+                string maKh = string.IsNullOrWhiteSpace(hd.MaKhachHang) ? "KHACH_LE" : hd.MaKhachHang.Trim();
+                string tenKh = hd.MaKhachHangNavigation?.HoTen ?? (maKh == "KHACH_LE" ? "Khách lẻ" : maKh);
+                string sdtKh = hd.MaKhachHangNavigation?.SoDienThoai ?? "";
+                if (!khMap.TryGetValue(maKh, out var khEntry))
+                    khEntry = (maKh, tenKh, sdtKh, 0, new double[bucketCount]);
+                khEntry.Sl += 1;
+                khEntry.Val[b] += tongHd;
+                khMap[maKh] = khEntry;
+
+                // Món ăn & COGS
+                var dtTheoDong = TinhDoanhThuThucThuTheoDong(hd);
+                foreach (var ct in hd.ChiTietHoaDon)
+                {
+                    int qty = ct.SoLuong ?? 1;
+                    double dt = dtTheoDong.GetValueOrDefault(ct.MaChiTiet, 0);
+
+                    if (ct.GiaVon.HasValue)
+                    {
+                        cogsTheoKy[b] += ct.GiaVon.Value * qty;
+                    }
+                    else if (ct.MaMonNavigation != null && ct.MaMonNavigation.DinhLuong.Any())
+                    {
+                        cogsTheoKy[b] += KhoService.GiaVonMon(ct.MaMonNavigation.DinhLuong) * qty;
+                    }
+
+                    string maMon = string.IsNullOrWhiteSpace(ct.MaMon) ? "KHAC" : ct.MaMon.Trim();
+                    string tenMon = ct.MaMonNavigation?.TenMon ?? ct.TenMon ?? maMon;
+                    string dm = ct.MaMonNavigation?.MaLoaiMonNavigation?.TenLoaiMon ?? "Khác";
+                    if (!monMap.TryGetValue(maMon, out var mEntry))
+                        mEntry = (maMon, tenMon, dm, 0, new double[bucketCount]);
+                    mEntry.Sl += qty;
+                    mEntry.Val[b] += dt;
+                    monMap[maMon] = mEntry;
+                }
+            }
+
+            var chiTheoKy = new double[bucketCount];
+            var lnTheoKy = new double[bucketCount];
+            for (int i = 0; i < bucketCount; i++)
+            {
+                chiTheoKy[i] = cogsTheoKy[i] + haoHutTheoKy[i];
+                lnTheoKy[i] = thuTheoKy[i] - chiTheoKy[i];
+            }
+
+            double tongThu = thuTheoKy.Sum();
+            double tongChi = chiTheoKy.Sum();
+            double tongHaoHut = haoHutTheoKy.Sum();
+            double loiNhuan = tongThu - tongChi;
+            double tyLeLn = tongThu > 0 ? (loiNhuan / tongThu) * 100.0 : 0;
+
+            List<double> RoundArr(double[] arr) => arr.Select(v => Math.Round(v, 0)).ToList();
+
+            var bangTaiChinh = new List<DongBaoCaoKyDto>
+            {
+                new DongBaoCaoKyDto { Ma = "THU", Ten = "Tổng thu", PhuDe = "Doanh thu thực thu", SoLuong = hoaDons.Count, GiaTriTheoKy = RoundArr(thuTheoKy), TongCong = Math.Round(tongThu, 0) },
+                new DongBaoCaoKyDto { Ma = "CHI", Ten = "Giá vốn & hao hụt", PhuDe = $"Hao hụt: {Math.Round(tongHaoHut, 0):N0} đ", SoLuong = 0, GiaTriTheoKy = RoundArr(chiTheoKy), TongCong = Math.Round(tongChi, 0) },
+                new DongBaoCaoKyDto { Ma = "LN", Ten = "Lợi nhuận gộp", PhuDe = $"Biên lãi: {Math.Round(tyLeLn, 1):0.0}%", SoLuong = 0, GiaTriTheoKy = RoundArr(lnTheoKy), TongCong = Math.Round(loiNhuan, 0) }
+            };
+
+            List<DongBaoCaoKyDto> ToSortedList(Dictionary<string, (string Ma, string Ten, string PhuDe, int Sl, double[] Val)> map) =>
+                map.Values
+                    .Select(x => new DongBaoCaoKyDto
+                    {
+                        Ma = x.Ma,
+                        Ten = x.Ten,
+                        PhuDe = x.PhuDe,
+                        SoLuong = x.Sl,
+                        GiaTriTheoKy = RoundArr(x.Val),
+                        TongCong = Math.Round(x.Val.Sum(), 0)
+                    })
+                    .OrderByDescending(x => x.TongCong)
+                    .ThenByDescending(x => x.SoLuong)
+                    .ToList();
+
+            var bangMonAn = ToSortedList(monMap);
+            var bangNhanVien = ToSortedList(nvMap);
+            var bangKhachHang = ToSortedList(khMap);
+
+            var nvTop = bangNhanVien.FirstOrDefault(x => x.TongCong > 0 && x.Ma != "KHAC");
+            var monTop = bangMonAn.FirstOrDefault(x => x.SoLuong > 0);
+
+            return new BaoCaoTongHopDto
+            {
+                Nam = nam,
+                Ky = kyNorm,
+                DanhSachNam = allYears,
+                NhanKy = nhanKy,
+                TongThu = Math.Round(tongThu, 0),
+                TongChi = Math.Round(tongChi, 0),
+                TongHaoHut = Math.Round(tongHaoHut, 0),
+                LoiNhuan = Math.Round(loiNhuan, 0),
+                TyLeLoiNhuan = Math.Round(tyLeLn, 1),
+                TongDon = hoaDons.Count,
+                NhanVienXuatSac = nvTop != null ? $"{nvTop.Ten} ({nvTop.TongCong:N0}đ)" : "Chưa có",
+                MonBanChayNhat = monTop != null ? $"{monTop.Ten} ({monTop.SoLuong} suất)" : "Chưa có",
+                BangTaiChinh = bangTaiChinh,
+                BangMonAn = bangMonAn,
+                BangNhanVien = bangNhanVien,
+                BangKhachHang = bangKhachHang
+            };
         }
     }
 }

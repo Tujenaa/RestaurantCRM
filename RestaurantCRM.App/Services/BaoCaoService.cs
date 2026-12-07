@@ -24,6 +24,17 @@ namespace RestaurantCRM.App.Services {
             }
         }
 
+        public async Task<BaoCaoTongHopDto> GetBaoCaoTongHopAsync(int nam, string ky) {
+            try {
+                string k = string.IsNullOrWhiteSpace(ky) ? "Quy" : ky;
+                var url = $"api/ThongKe/BaoCaoTongHop?nam={nam}&ky={Uri.EscapeDataString(k)}";
+                return await _httpClient.GetFromJsonAsync<BaoCaoTongHopDto>(url);
+            } catch (Exception ex) {
+                System.Diagnostics.Debug.WriteLine("Lỗi gọi API Báo cáo tổng hợp: " + ex.Message);
+                return null;
+            }
+        }
+
         // Các hàm dưới đây ném lỗi khi không gọi được API để màn hình tự quyết cách hiển thị (để trống / "Chưa kết nối API").
 
         /// <summary>Doanh thu từng tháng trong năm (api/ThongKe/DoanhThuTheoThang).</summary>

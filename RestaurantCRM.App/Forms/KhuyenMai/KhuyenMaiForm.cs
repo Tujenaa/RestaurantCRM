@@ -24,7 +24,10 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
         private Label _lblStatChuaDienRa;
         private Label _lblStatTongVoucher;
 
-        // Danh sách chương trình khuyến mãi
+        // Danh sách chương trình khuyến mãi (Main bên trái) & Sub bên phải
+        private SplitContainer _splitMain;
+        private KhuyenMaiSubPanel _subPanel;
+        private bool _splitInitialized;
         private DataGridView _dgvChuongTrinh;
         private TextBox _txtSearchCT;
         private ComboBox _cboStatusCT;
@@ -67,8 +70,8 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
         private Label _lblLsTomTat;
         private Label _lblLsCount;
 
-        private const string SubChuongTrinh = "Quản trị chương trình khuyến mãi. Nhấp đúp vào chương trình để quản lý 3 nhóm voucher thuộc chương trình đó.";
-        private const string SubVoucher = "Tra cứu mọi mã khuyến mãi của tất cả chương trình. Nhấp đúp vào mã để mở chương trình chứa mã đó.";
+        private const string SubChuongTrinh = "Trái: Danh sách chương trình khuyến mãi • Phải: Quản lý trực tiếp 3 loại khuyến mãi (Toàn đơn, Loại món, Món ăn).";
+        private const string SubVoucher = "Tra cứu mọi mã khuyến mãi của tất cả chương trình. Nhấp đúp vào mã để nhảy về chương trình và mã đó ở tab Main–Sub.";
         private const string SubLichSu ="Lịch sử sử dụng khuyến mãi: hóa đơn nào, khách nào, lúc nào và được giảm bao nhiêu. Nhấp đúp để xem hóa đơn.";
 
         private sealed class CtFilterItem
@@ -228,13 +231,10 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                 if (lichSu && !_lichSuLoaded) LoadLichSuAsync();
             };
 
-            var btnLichSuCT = KhuyenMaiUi.CreateToolButton("Lịch sử sử dụng", ButtonSkin.Kind.Soft);
+            var btnLichSuCT = KhuyenMaiUi.CreateToolButton("Lịch sử", ButtonSkin.Kind.Soft);
             btnLichSuCT.Click += (s, e) => OpenLichSuForSelected();
 
-            var btnOpenVoucher = KhuyenMaiUi.CreateToolButton("Xem Voucher", ButtonSkin.Kind.Soft);
-            btnOpenVoucher.Click += (s, e) => OpenSelectedChuongTrinhVouchers();
-
-            var btnEdit = KhuyenMaiUi.CreateToolButton("Chỉnh sửa", ButtonSkin.Kind.Secondary);
+            var btnEdit = KhuyenMaiUi.CreateToolButton("Sửa", ButtonSkin.Kind.Secondary);
             btnEdit.Click += (s, e) => EditSelectedChuongTrinh();
 
             var btnDelete = KhuyenMaiUi.CreateToolButton("Xóa / Dừng", ButtonSkin.Kind.Danger);
@@ -245,9 +245,9 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
             _txtSearchCT.TextChanged += (s, e) => Debounce.Run(_txtSearchCT, () => RenderChuongTrinhGrid());
             _cboStatusCT.SelectedIndexChanged += (s, e) => RenderChuongTrinhGrid();
 
-            var toolbar = KhuyenMaiUi.CreateToolbar(btnOpenVoucher, btnEdit, btnDelete, _txtSearchCT, _cboStatusCT, "Tìm mã, tên chương trình hoặc mã voucher...", btnLichSuCT);
+            var toolbar = BuildMainCompactToolbar(btnEdit, btnDelete, btnLichSuCT, _txtSearchCT, _cboStatusCT);
 
-            var footer = new Panel { Dock = DockStyle.Bottom, Height = 34, BackColor = Color.White };
+            var footer = new Panel { Dock = DockStyle.Bottom, Height = 30, BackColor = Color.White };
             footer.Paint += (s, e) =>
             {
                 using (var pen = new Pen(ThemeManager.Line))
@@ -258,53 +258,55 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                 Text = "Hiển thị 0 chương trình",
                 Dock = DockStyle.Left,
                 AutoSize = false,
-                Width = 240,
+                Width = 175,
                 TextAlign = ContentAlignment.MiddleLeft,
                 Font = new Font("Segoe UI", 8.5F),
                 ForeColor = ThemeManager.Muted,
-                Padding = new Padding(2, 4, 0, 0)
+                Padding = new Padding(2, 2, 0, 0)
             };
             var lblHint = new Label
             {
-                Text = "Nhấp đúp vào chương trình để mở form quản lý 3 tab voucher",
+                Text = "Nhấp đúp để sửa chương trình",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleRight,
                 AutoEllipsis = true,
                 Font = new Font("Segoe UI", 8.5F, FontStyle.Italic),
                 ForeColor = ThemeManager.Muted,
-                Padding = new Padding(8, 4, 2, 0)
+                Padding = new Padding(4, 2, 2, 0)
             };
             footer.Controls.Add(lblHint);
             footer.Controls.Add(_lblCount);
 
             _dgvChuongTrinh = KhuyenMaiUi.CreateStyledGrid();
             _dgvChuongTrinh.Columns.Add("MaChuongTrinh", "Mã CT");
-            _dgvChuongTrinh.Columns.Add("TenChuongTrinh", "Tên chương trình khuyến mãi");
-            _dgvChuongTrinh.Columns.Add("NgayBatDau", "Bắt đầu");
-            _dgvChuongTrinh.Columns.Add("NgayKetThuc", "Kết thúc");
+            _dgvChuongTrinh.Columns.Add("TenChuongTrinh", "Tên chương trình");
             _dgvChuongTrinh.Columns.Add("TrangThai", "Trạng thái");
-            _dgvChuongTrinh.Columns.Add("SoLuongVoucher", "Tổng số Voucher");
+            _dgvChuongTrinh.Columns.Add("SoLuongVoucher", "SL");
 
-            _dgvChuongTrinh.Columns["MaChuongTrinh"].Width = 125;
-            _dgvChuongTrinh.Columns["TenChuongTrinh"].AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill;
-            _dgvChuongTrinh.Columns["TenChuongTrinh"].FillWeight = 320;
-            _dgvChuongTrinh.Columns["TenChuongTrinh"].MinimumWidth = 220;
-            _dgvChuongTrinh.Columns["NgayBatDau"].Width = 120;
-            _dgvChuongTrinh.Columns["NgayKetThuc"].Width = 120;
-            _dgvChuongTrinh.Columns["TrangThai"].Width = 135;
-            _dgvChuongTrinh.Columns["SoLuongVoucher"].Width = 145;
+            _dgvChuongTrinh.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            _dgvChuongTrinh.Columns["MaChuongTrinh"].FillWeight = 22;
+            _dgvChuongTrinh.Columns["MaChuongTrinh"].MinimumWidth = 76;
+            _dgvChuongTrinh.Columns["TenChuongTrinh"].FillWeight = 44;
+            _dgvChuongTrinh.Columns["TenChuongTrinh"].MinimumWidth = 120;
+            _dgvChuongTrinh.Columns["TrangThai"].FillWeight = 22;
+            _dgvChuongTrinh.Columns["TrangThai"].MinimumWidth = 92;
+            _dgvChuongTrinh.Columns["SoLuongVoucher"].FillWeight = 12;
+            _dgvChuongTrinh.Columns["SoLuongVoucher"].MinimumWidth = 42;
+            _dgvChuongTrinh.Columns["SoLuongVoucher"].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+            _dgvChuongTrinh.Columns["SoLuongVoucher"].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
 
             _dgvChuongTrinh.CellFormatting += KhuyenMaiUi.FormatGridCell;
+            _dgvChuongTrinh.SelectionChanged += (s, e) => SyncSubPanel();
             _dgvChuongTrinh.CellDoubleClick += (s, e) =>
             {
-                if (e.RowIndex >= 0) OpenSelectedChuongTrinhVouchers();
+                if (e.RowIndex >= 0) EditSelectedChuongTrinh();
             };
             _dgvChuongTrinh.KeyDown += async (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter)
                 {
                     e.Handled = true;
-                    OpenSelectedChuongTrinhVouchers();
+                    EditSelectedChuongTrinh();
                 }
                 else if (e.KeyCode == Keys.Delete)
                 {
@@ -312,12 +314,36 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                     await DeleteSelectedChuongTrinhAsync();
                 }
             };
-            PageKit.FitColumns(_dgvChuongTrinh);
 
-            _tabChuongTrinh.Controls.Add(_dgvChuongTrinh);
-            _tabChuongTrinh.Controls.Add(footer);
-            _tabChuongTrinh.Controls.Add(toolbar);
+            // ── Bố cục chia đôi Main (trái ~42%) – Sub (phải ~58%) ──────
+            _splitMain = new SplitContainer
+            {
+                Dock = DockStyle.Fill,
+                Orientation = Orientation.Vertical,
+                SplitterWidth = 8,
+                BackColor = ThemeManager.Bg,
+                FixedPanel = FixedPanel.None
+            };
+            _splitMain.Panel1.BackColor = Color.White;
+            _splitMain.Panel1.Padding = new Padding(0, 0, 2, 0);
+            _splitMain.Panel2.BackColor = Color.White;
+            _splitMain.Panel1.Controls.Add(_dgvChuongTrinh);
+            _splitMain.Panel1.Controls.Add(footer);
+            _splitMain.Panel1.Controls.Add(toolbar);
             _dgvChuongTrinh.BringToFront();
+
+            _subPanel = new KhuyenMaiSubPanel(_service) { Dock = DockStyle.Fill };
+            _subPanel.DataChanged += maCT => LoadAllDataAsync(maCT);
+            _subPanel.ExpandRequested += ct => OpenChuongTrinhVoucherModal(ct);
+            _splitMain.Panel2.Controls.Add(_subPanel);
+
+            _splitMain.SizeChanged += (s, e) => EnsureSplitRatio();
+            _splitMain.SplitterMoved += (s, e) =>
+            {
+                if (_splitMain.Width > 0) _splitInitialized = true;
+            };
+
+            _tabChuongTrinh.Controls.Add(_splitMain);
 
             InitTabVoucher(_tabVoucher);
             InitTabLichSu(_tabLichSu);
@@ -407,8 +433,6 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                     int idx = _dgvChuongTrinh.Rows.Add(
                         ct.MaChuongTrinh,
                         ct.TenChuongTrinh,
-                        string.IsNullOrEmpty(ct.NgayBatDau) ? "-" : ct.NgayBatDau,
-                        string.IsNullOrEmpty(ct.NgayKetThuc) ? "Vô thời hạn" : ct.NgayKetThuc,
                         ct.TrangThai,
                         ct.SoLuongVoucher
                     );
@@ -419,11 +443,12 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                     }
                 }
 
-                if (restoreIdx >= 0 && restoreIdx < _dgvChuongTrinh.Rows.Count)
+                if (_dgvChuongTrinh.Rows.Count > 0)
                 {
+                    int targetIdx = (restoreIdx >= 0 && restoreIdx < _dgvChuongTrinh.Rows.Count) ? restoreIdx : 0;
                     _dgvChuongTrinh.ClearSelection();
-                    _dgvChuongTrinh.Rows[restoreIdx].Selected = true;
-                    _dgvChuongTrinh.CurrentCell = _dgvChuongTrinh.Rows[restoreIdx].Cells[0];
+                    _dgvChuongTrinh.Rows[targetIdx].Selected = true;
+                    _dgvChuongTrinh.CurrentCell = _dgvChuongTrinh.Rows[targetIdx].Cells[0];
                 }
             });
 
@@ -433,6 +458,112 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                     ? $"Hiển thị {filtered.Count} chương trình"
                     : $"Hiển thị {filtered.Count} / {_chuongTrinhList.Count} chương trình";
             }
+
+            SyncSubPanel();
+        }
+
+        private void EnsureSplitRatio()
+        {
+            if (_splitMain == null || _splitMain.IsDisposed || _splitMain.Width < 500 || _splitInitialized) return;
+            try
+            {
+                int w = _splitMain.Width;
+                int min1 = Math.Min(320, w / 3);
+                int min2 = Math.Min(420, w / 2);
+                if (w > min1 + min2 + _splitMain.SplitterWidth)
+                {
+                    _splitMain.Panel1MinSize = min1;
+                    _splitMain.Panel2MinSize = min2;
+                    int target = (int)Math.Round(w * 0.42);
+                    target = Math.Max(min1, Math.Min(w - min2 - _splitMain.SplitterWidth, target));
+                    _splitMain.SplitterDistance = target;
+                    _splitInitialized = true;
+                }
+            }
+            catch { /* bỏ qua khi form chưa hoàn tất đo kích thước */ }
+        }
+
+        private Panel BuildMainCompactToolbar(Button btnEdit, Button btnDelete, Button btnHistory, TextBox txtSearch, ComboBox cboStatus)
+        {
+            var host = new Panel { Dock = DockStyle.Top, Height = 88, BackColor = Color.White };
+            host.Paint += (s, e) =>
+            {
+                using (var pen = new Pen(ThemeManager.Line))
+                    e.Graphics.DrawLine(pen, 0, host.Height - 1, host.Width, host.Height - 1);
+            };
+
+            // Hàng 1: nút thao tác chương trình
+            var rowButtons = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 42,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                BackColor = Color.White,
+                Padding = new Padding(0, 4, 0, 2)
+            };
+            rowButtons.Controls.Add(btnEdit);
+            rowButtons.Controls.Add(btnDelete);
+            rowButtons.Controls.Add(btnHistory);
+
+            // Hàng 2: ô tìm kiếm + lọc trạng thái vừa khít chiều rộng 42%
+            var rowSearch = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                Padding = new Padding(0, 2, 0, 6)
+            };
+
+            cboStatus.DropDownStyle = ComboBoxStyle.DropDownList;
+            cboStatus.Items.Clear();
+            cboStatus.Items.AddRange(new object[] { "Tất cả trạng thái", "Đang áp dụng", "Chưa diễn ra", "Đã kết thúc" });
+            cboStatus.SelectedIndex = 0;
+            cboStatus.Visible = false;
+            host.Controls.Add(cboStatus);
+
+            var chipStatus = new ComboChip(cboStatus, "Trạng thái")
+            {
+                Dock = DockStyle.Right,
+                Margin = new Padding(6, 0, 0, 0)
+            };
+            var pillSearch = new PillSearch(txtSearch, "Tìm mã, tên CT hoặc mã voucher...")
+            {
+                Dock = DockStyle.Fill
+            };
+            var searchWrap = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.White,
+                Padding = new Padding(0, 0, 6, 0)
+            };
+            searchWrap.Controls.Add(pillSearch);
+
+            rowSearch.Controls.Add(searchWrap);
+            rowSearch.Controls.Add(chipStatus);
+            searchWrap.BringToFront();
+
+            host.Controls.Add(rowSearch);
+            host.Controls.Add(rowButtons);
+            rowSearch.BringToFront();
+            return host;
+        }
+
+        private void SyncSubPanel(string focusMaKmvoucher = null)
+        {
+            if (_subPanel == null) return;
+            var ct = GetSelectedChuongTrinh();
+            if (ct == null)
+            {
+                _subPanel.ClearSelection(_chuongTrinhList.Count == 0
+                    ? "Chưa có chương trình khuyến mãi nào.\nHãy bấm \"+ Thêm chương trình\" ở góc trên để tạo mới."
+                    : "Không có chương trình nào khớp bộ lọc hiện tại.");
+                return;
+            }
+
+            var vouchersOfCt = _voucherList
+                .Where(v => string.Equals(v.MaChuongTrinh, ct.MaChuongTrinh, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            _subPanel.SetProgram(ct, vouchersOfCt, focusMaKmvoucher);
         }
 
         private ChuongTrinhDto GetSelectedChuongTrinh()
@@ -687,7 +818,7 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
             return _dgvVoucher.SelectedRows[0].Tag as VoucherDto;
         }
 
-        /// <summary>Mở form voucher của chương trình chứa mã đang chọn, chọn sẵn đúng tab phạm vi và dòng mã.</summary>
+        /// <summary>Chuyển về tab Main–Sub, chọn đúng chương trình bên trái và focus đúng tab + dòng mã bên phải.</summary>
         private void OpenSelectedVoucherInChuongTrinh()
         {
             var v = GetSelectedVoucher();
@@ -704,11 +835,13 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                 return;
             }
 
-            using (var frm = new ChuongTrinhVoucherForm(_service, ct, v.MaKmvoucher))
-            {
-                frm.ShowDialog(this);
-                if (frm.HasChanges) LoadAllDataAsync(ct.MaChuongTrinh);
-            }
+            // Đảm bảo chương trình cần chọn không bị ẩn bởi bộ lọc bên trái
+            if (!string.IsNullOrWhiteSpace(_txtSearchCT.Text)) _txtSearchCT.Text = "";
+            if (_cboStatusCT.SelectedIndex != 0) _cboStatusCT.SelectedIndex = 0;
+
+            _tabMain.SelectedTab = _tabChuongTrinh;
+            RenderChuongTrinhGrid(ct.MaChuongTrinh);
+            SyncSubPanel(v.MaKmvoucher);
         }
 
         /// <summary>Từ tab Tất cả mã: chuyển sang tab Lịch sử, lọc theo chương trình và mã đang chọn.</summary>
@@ -1143,15 +1276,9 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
         }
 
         // ================= ACTIONS =================
-        private void OpenSelectedChuongTrinhVouchers()
+        private void OpenChuongTrinhVoucherModal(ChuongTrinhDto item)
         {
-            var item = GetSelectedChuongTrinh();
-            if (item == null)
-            {
-                MessageBox.Show(this, "Vui lòng chọn một chương trình khuyến mãi để xem danh sách voucher.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
+            if (item == null) return;
             using (var frm = new ChuongTrinhVoucherForm(_service, item))
             {
                 frm.ShowDialog(this);
