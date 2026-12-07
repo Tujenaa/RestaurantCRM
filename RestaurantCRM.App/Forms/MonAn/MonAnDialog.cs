@@ -72,9 +72,11 @@ namespace RestaurantCRM.App.Forms.MonAn {
             UiStyler.EnableAutoComplete(cboNguyenLieu);
 
             numGia.ValueChanged += (s, e) => RecalculateCogs();
-            numGia.KeyUp += (s, e) => RecalculateCogs();
+            numGia.TextChanged += (s, e) => RecalculateCogs();
             numSoLuongCan.ValueChanged += (s, e) => _priceInfoBar?.Invalidate();
-            numSoLuongCan.KeyUp += (s, e) => _priceInfoBar?.Invalidate();
+            numSoLuongCan.TextChanged += (s, e) => _priceInfoBar?.Invalidate();
+            EnableSelectAllOnFocus(numGia);
+            EnableSelectAllOnFocus(numSoLuongCan);
             numSoLuongCan.KeyDown += (s, e) => {
                 if (e.KeyCode == Keys.Enter) {
                     btnThemNL_Click(s, e);
@@ -458,6 +460,53 @@ namespace RestaurantCRM.App.Forms.MonAn {
             fit();
         }
 
+        /// <summary>
+        /// Đọc giá trị số đang hiển thị trên NumericUpDown từ Text thay vì .Value
+        /// để tránh WinForms gọi ValidateEditText() làm nhảy con trỏ khi người dùng đang gõ.
+        /// </summary>
+        private static decimal GetDisplayedDecimal(NumericUpDown num) {
+            if (num == null) return 0m;
+            string raw = num.Text?.Trim();
+            if (string.IsNullOrEmpty(raw)) return 0m;
+
+            decimal val;
+            bool parsed;
+            if (num.DecimalPlaces == 0) {
+                const NumberStyles intStyle = NumberStyles.AllowThousands | NumberStyles.AllowLeadingSign;
+                parsed = decimal.TryParse(raw, intStyle, CultureInfo.CurrentCulture, out val)
+                      || decimal.TryParse(raw, intStyle, CultureInfo.InvariantCulture, out val);
+            } else {
+                parsed = decimal.TryParse(raw, NumberStyles.Number, CultureInfo.CurrentCulture, out val)
+                      || decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out val);
+            }
+
+            if (!parsed) return 0m;
+            if (val < num.Minimum) return num.Minimum;
+            if (val > num.Maximum) return num.Maximum;
+            return val;
+        }
+
+        /// <summary>Tự động bôi đen toàn bộ giá trị khi focus (Tab hoặc click lần đầu) để gõ đè nhanh.</summary>
+        private static void EnableSelectAllOnFocus(NumericUpDown num) {
+            if (num == null) return;
+            bool selectAllOnMouseUp = false;
+            num.Enter += (s, e) => {
+                num.Select(0, num.Text.Length);
+                selectAllOnMouseUp = Control.MouseButtons == MouseButtons.Left;
+            };
+            num.Leave += (s, e) => selectAllOnMouseUp = false;
+            if (num.Controls.Count > 1) {
+                num.Controls[1].MouseUp += (s, e) => {
+                    if (selectAllOnMouseUp) {
+                        selectAllOnMouseUp = false;
+                        if (num.Controls[1] is TextBoxBase tb && tb.SelectionLength == 0) {
+                            num.Select(0, num.Text.Length);
+                        }
+                    }
+                };
+            }
+        }
+
         private static void AddSectionHeader(Control parent, string stepNumber, string title, int x, int y) {
             var p = new Panel {
                 Bounds = new Rectangle(x, y, parent.Width - x * 2, 26),
@@ -551,7 +600,7 @@ namespace RestaurantCRM.App.Forms.MonAn {
             var nl = cboNguyenLieu.SelectedItem as NguyenLieuDto;
             string dvt = nl?.DonViTinh ?? "kg";
             decimal giaNhap = nl?.GiaNhapGanNhat ?? 0m;
-            decimal thanhTien = Math.Round(numSoLuongCan.Value * giaNhap, 0);
+            decimal thanhTien = Math.Round(GetDisplayedDecimal(numSoLuongCan) * giaNhap, 0);
 
             string p1 = "Giá nhập hiện tại: ";
             string v1 = $"{giaNhap:N0} đ/{dvt}";
@@ -627,12 +676,20 @@ namespace RestaurantCRM.App.Forms.MonAn {
             };
             dgvDinhLuong.MouseLeave += (s, e) => dgvDinhLuong.Cursor = Cursors.Default;
 
+            dgvDinhLuong.CellValidating += (s, e) => {
+                if (e.RowIndex < 0 || !dgvDinhLuong.IsCurrentCellInEditMode) return;
+                if (dgvDinhLuong.Columns[e.ColumnIndex].Name != "colSoLuong") return;
+                string raw = Convert.ToString(e.FormattedValue)?.Trim();
+                if (!TryParseSoLuong(raw, out _)) {
+                    MessageBox.Show("Định lượng nguyên liệu phải là số lớn hơn 0.", "Lỗi nhập liệu", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    e.Cancel = true;
+                }
+            };
             dgvDinhLuong.CellParsing += (s, e) => {
                 if (e.RowIndex < 0 || dgvDinhLuong.Columns[e.ColumnIndex].Name != "colSoLuong") return;
                 string raw = Convert.ToString(e.Value)?.Trim();
-                if ((decimal.TryParse(raw, NumberStyles.Number, CultureInfo.CurrentCulture, out var val) ||
-                     decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out val)) && val > 0) {
-                    e.Value = Math.Round(val, 2);
+                if (TryParseSoLuong(raw, out var val)) {
+                    e.Value = val;
                     e.ParsingApplied = true;
                 }
             };
@@ -647,6 +704,12 @@ namespace RestaurantCRM.App.Forms.MonAn {
                     tb.BackColor = Color.White;
                     tb.ForeColor = ThemeManager.Ink;
                     tb.Font = new Font(ThemeManager.FontFamily, 9.5F, FontStyle.Bold);
+                    var cell = dgvDinhLuong.CurrentCell;
+                    if (cell != null && cell.RowIndex >= 0 && cell.RowIndex < _dinhLuongList.Count &&
+                        dgvDinhLuong.Columns[cell.ColumnIndex].Name == "colSoLuong") {
+                        tb.Text = _dinhLuongList[cell.RowIndex].SoLuongCan.ToString("0.##", CultureInfo.CurrentCulture);
+                        tb.SelectAll();
+                    }
                 }
             };
             dgvDinhLuong.CellEndEdit += (s, e) => {
@@ -908,9 +971,47 @@ namespace RestaurantCRM.App.Forms.MonAn {
             RecalculateCogs();
         }
 
+        private static bool TryParseSoLuong(string raw, out decimal result) {
+            result = 0m;
+            if (string.IsNullOrWhiteSpace(raw)) return false;
+
+            string s = raw.Trim().Replace(" ", "");
+            int lastDot = s.LastIndexOf('.');
+            int lastComma = s.LastIndexOf(',');
+
+            if (lastDot >= 0 && lastComma >= 0) {
+                char decSep = lastDot > lastComma ? '.' : ',';
+                char grpSep = decSep == '.' ? ',' : '.';
+                s = s.Replace(grpSep.ToString(), "");
+                if (decSep == ',') s = s.Replace(',', '.');
+            } else if (lastComma >= 0) {
+                s = s.IndexOf(',') == lastComma ? s.Replace(',', '.') : s.Replace(",", "");
+            } else if (lastDot >= 0) {
+                if (s.IndexOf('.') != lastDot) s = s.Replace(".", "");
+            }
+
+            if (!decimal.TryParse(s, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var val)) {
+                return false;
+            }
+
+            val = Math.Round(val, 2, MidpointRounding.AwayFromZero);
+            if (val <= 0m) return false;
+
+            result = val;
+            return true;
+        }
+
         private void dgvDinhLuong_CellClick(object sender, DataGridViewCellEventArgs e) {
             if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
-            if (dgvDinhLuong.Columns[e.ColumnIndex].Name == "colXoa") {
+            string colName = dgvDinhLuong.Columns[e.ColumnIndex].Name;
+            if (colName == "colSoLuong") {
+                if (!dgvDinhLuong.IsCurrentCellInEditMode) {
+                    dgvDinhLuong.CurrentCell = dgvDinhLuong.Rows[e.RowIndex].Cells[e.ColumnIndex];
+                    dgvDinhLuong.BeginEdit(true);
+                }
+                return;
+            }
+            if (colName == "colXoa") {
                 if (e.RowIndex < _dinhLuongList.Count) {
                     var item = _dinhLuongList[e.RowIndex];
                     if (MessageBox.Show($"Bạn có muốn xóa nguyên liệu '{item.TenNguyenLieu}' khỏi công thức định lượng?", "Xác nhận xóa", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) {
@@ -923,7 +1024,7 @@ namespace RestaurantCRM.App.Forms.MonAn {
 
         private void RecalculateCogs() {
             decimal tongGiaVon = _dinhLuongList.Sum(x => x.ThanhTienGiaVon);
-            decimal giaBan = numGia.Value;
+            decimal giaBan = GetDisplayedDecimal(numGia);
             decimal loiNhuanGop = giaBan - tongGiaVon;
             decimal tiLeLoiNhuan = giaBan > 0 ? (loiNhuanGop / giaBan) * 100m : 0m;
             decimal tiLeFoodCost = giaBan > 0 ? (tongGiaVon / giaBan) * 100m : 0m;

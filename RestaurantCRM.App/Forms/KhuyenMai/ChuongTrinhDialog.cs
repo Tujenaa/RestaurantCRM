@@ -123,7 +123,6 @@ namespace RestaurantCRM.App.Forms.KhuyenMai {
 
             Controls.Add(_btnSave);
             Controls.Add(btnCancel);
-            AcceptButton = _btnSave;
             CancelButton = btnCancel;
         }
 

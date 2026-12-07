@@ -88,7 +88,6 @@ namespace RestaurantCRM.App.Forms.KhachHang
                 c.TextChanged += (s, e) => _lblError.Text = "";
 
             PrimaryButton.Click += async (s, e) => await SaveAsync();
-            AcceptButton = PrimaryButton;
             Shown += (s, e) => _txtHoTen.Focus();
         }
 

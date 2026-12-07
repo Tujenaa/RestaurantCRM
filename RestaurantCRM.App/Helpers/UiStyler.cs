@@ -116,6 +116,7 @@ namespace RestaurantCRM.App.Helpers
         public const string NoStyleTag = "nostyle";
 
         private static readonly ConditionalWeakTable<Control, object> _styled = new ConditionalWeakTable<Control, object>();
+        private static readonly ConditionalWeakTable<Control, object> _enterWired = new ConditionalWeakTable<Control, object>();
         private static bool _enabled;
 
         // Màu "cũ" được code cứng ở nhiều Form -> ánh xạ sang bảng màu mới
@@ -182,7 +183,66 @@ namespace RestaurantCRM.App.Helpers
             {
                 object dummy;
                 if (!_styled.TryGetValue(f, out dummy)) Apply(f);
+                if (!_enterWired.TryGetValue(f, out dummy)) AttachEnterKeyNavigation(f);
             }
+        }
+
+        /// <summary>
+        /// Gắn quy tắc phím Enter thống nhất cho các ô nhập đơn (TextBox 1 dòng, NumericUpDown, ComboBox, DateTimePicker):
+        /// bấm Enter xác nhận giá trị và chuyển sang ô tiếp theo thay vì tự lưu form hay kêu bíp.
+        /// Tôn trọng các ô có handler Enter riêng (e.Handled / e.SuppressKeyPress) và form có AcceptButton (vd LoginForm).
+        /// </summary>
+        private static void AttachEnterKeyNavigation(Control root)
+        {
+            if (root == null || root.IsDisposed) return;
+
+            object dummy;
+            if (!_enterWired.TryGetValue(root, out dummy))
+            {
+                _enterWired.Add(root, null);
+
+                if (root is TextBox && !(root is DataGridViewTextBoxEditingControl) && !(root.Parent is UpDownBase))
+                {
+                    root.KeyDown += OnInputEnterKeyDown;
+                }
+                else if (root is NumericUpDown || root is ComboBox || root is DateTimePicker)
+                {
+                    root.KeyDown += OnInputEnterKeyDown;
+                }
+
+                if (!(root is DataGridView) && !(root is UpDownBase))
+                {
+                    root.ControlAdded += (s, e) => AttachEnterKeyNavigation(e.Control);
+                }
+            }
+
+            if (root is DataGridView || root is UpDownBase) return;
+            foreach (Control child in root.Controls) AttachEnterKeyNavigation(child);
+        }
+
+        private static void OnInputEnterKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter || e.Modifiers != Keys.None) return;
+            if (e.Handled || e.SuppressKeyPress) return;
+
+            var c = sender as Control;
+            if (c == null || c.IsDisposed) return;
+
+            var form = c.FindForm();
+            if (form == null || form.AcceptButton != null) return;
+
+            if (c is TextBox tb && tb.Multiline) return;
+            if (c is ComboBox cb && cb.DroppedDown) return;
+
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+
+            if (c is NumericUpDown num)
+            {
+                var _ = num.Value;
+            }
+
+            form.SelectNextControl(c, true, true, true, true);
         }
 
         /// <summary>Áp style cho control và toàn bộ control con (kể cả control thêm sau này).</summary>

@@ -598,7 +598,7 @@ namespace RestaurantCRM.App.Forms
                     dialog.DialogResult = DialogResult.OK;
                 };
                 var cancel = new Button { Text = "Hủy", DialogResult = DialogResult.Cancel, Size = new Size(85, 36), Location = new Point(270, dialog.ClientSize.Height - 52), FlatStyle = FlatStyle.Flat };
-                dialog.Controls.Add(save); dialog.Controls.Add(cancel); dialog.AcceptButton = save; dialog.CancelButton = cancel;
+                dialog.Controls.Add(save); dialog.Controls.Add(cancel); dialog.CancelButton = cancel;
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
                 object[] values = new object[_columns.Length];
                 for (int i = 0; i < values.Length; i++) values[i] = i < editors.Length ? editors[i].Text.Trim() : "";

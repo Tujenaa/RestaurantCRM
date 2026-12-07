@@ -177,7 +177,6 @@ namespace RestaurantCRM.App.Forms.KhaoSat
             if (PrimaryButton != null)
             {
                 PrimaryButton.Click += async (s, e) => await LuuAsync();
-                AcceptButton = PrimaryButton;
             }
 
             _rdTatCa.Checked = true;

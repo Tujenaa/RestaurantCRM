@@ -209,8 +209,6 @@ namespace RestaurantCRM.App.Forms.KhaoSat
             };
             _txtNoiDung.TextChanged += (s, e) => _lblError.Text = "";
             _txtTuyChonMoi.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; ThemTuyChon(); } };
-            _txtTuyChonMoi.Enter += (s, e) => AcceptButton = null;
-            _txtTuyChonMoi.Leave += (s, e) => AcceptButton = PrimaryButton;
             _btnThemTC.Click += (s, e) => ThemTuyChon();
             _btnSuaTC.Click += (s, e) => SuaTuyChon();
             _btnXoaTC.Click += (s, e) => XoaTuyChon();
@@ -220,7 +218,6 @@ namespace RestaurantCRM.App.Forms.KhaoSat
             _lst.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) { e.Handled = true; XoaTuyChon(); } };
 
             PrimaryButton.Click += async (s, e) => await LuuAsync(false);
-            AcceptButton = PrimaryButton;
             Shown += async (s, e) =>
             {
                 _txtNoiDung.Focus();

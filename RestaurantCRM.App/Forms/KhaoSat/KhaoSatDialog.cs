@@ -114,7 +114,6 @@ namespace RestaurantCRM.App.Forms.KhaoSat
             _grid.SelectionChanged += (s, e) => UpdateButtons();
             _grid.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Delete) { e.Handled = true; await XoaCauHoiAsync(); } };
             PrimaryButton.Click += async (s, e) => await LuuAsync();
-            AcceptButton = PrimaryButton;
 
             Shown += async (s, e) =>
             {

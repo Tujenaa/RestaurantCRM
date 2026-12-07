@@ -476,7 +476,6 @@ namespace RestaurantCRM.App.Forms.KhuyenMai {
 
             Controls.Add(footer);
             Controls.Add(header);
-            AcceptButton = _btnSave;
             CancelButton = btnCancel;
             RefreshSegments();
         }

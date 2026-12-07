@@ -34,7 +34,6 @@ namespace RestaurantCRM.App.Forms.KhaoSat
 
             _txt.TextChanged += (s, e) => _lblError.Text = "";
             PrimaryButton.Click += (s, e) => Luu();
-            AcceptButton = PrimaryButton;
             Shown += (s, e) => { _txt.Focus(); _txt.SelectAll(); };
         }
 
