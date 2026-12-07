@@ -43,6 +43,29 @@ public sealed class KhachHangRepository(RestaurantCrmContext db) : RepositoryBas
         return khachHangs;
     }
 
+    public async Task<List<KhachHangTraCuuItemDto>> TraCuuNhanhAsync(string? search, IReadOnlyCollection<string> trangThaiTinhChiTieu)
+    {
+        var dsTinh = trangThaiTinhChiTieu.ToList();
+        var query = Db.Set<KhachHang>()
+            .AsNoTracking()
+            .Where(k => k.TrangThai == "Active");
+
+        query = query.ApDungTimKiem(search, k => k.MaKhachHang, k => k.HoTen, k => k.SoDienThoai);
+
+        return await query
+            .OrderBy(k => k.HoTen)
+            .ThenBy(k => k.MaKhachHang)
+            .Select(k => new KhachHangTraCuuItemDto
+            {
+                MaKhachHang = k.MaKhachHang,
+                HoTen = k.HoTen,
+                SoDienThoai = k.SoDienThoai,
+                SoDonHang = k.HoaDon.Count(),
+                TongChiTieu = k.HoaDon.Where(d => dsTinh.Contains(d.TrangThai!)).Sum(d => d.TongThanhToan) ?? 0
+            })
+            .ToListAsync();
+    }
+
     public async Task<KhachHangChiTietDuLieu?> LayChiTietQuanTriAsync(string id, IReadOnlyCollection<string> trangThaiTinhChiTieu)
     {
         var dsTinh = trangThaiTinhChiTieu.ToList();

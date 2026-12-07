@@ -33,6 +33,15 @@ namespace RestaurantCRM.App.Services
             return GetAsync<KhachHangTraCuuDto>(Base + "/TraCuuSdt?sdt=" + Uri.EscapeDataString((sdt ?? "").Trim()));
         }
 
+        /// <summary>Danh sách nhẹ khách hàng Active cho popup nút "..." ở form tạo đơn (quyền ORDER_CREATE hoặc CRM_CUSTOMER).</summary>
+        public async Task<List<KhachHangTraCuuItemDto>> TraCuuNhanhAsync(string search = null)
+        {
+            string url = Base + "/TraCuu";
+            if (!string.IsNullOrWhiteSpace(search))
+                url += "?search=" + Uri.EscapeDataString(search.Trim());
+            return await GetAsync<List<KhachHangTraCuuItemDto>>(url) ?? new List<KhachHangTraCuuItemDto>();
+        }
+
         public Task<KhachHangChiTietDto> GetByIdAsync(string maKhachHang)
         {
             return GetAsync<KhachHangChiTietDto>(Base + "/" + Uri.EscapeDataString(maKhachHang));

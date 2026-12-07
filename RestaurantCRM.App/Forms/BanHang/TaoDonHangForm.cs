@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using RestaurantCRM.App.Controls.BanHang;
+using RestaurantCRM.App.Forms.Common;
 using RestaurantCRM.App.Forms.HoaDon;
 using RestaurantCRM.App.Helpers;
 using RestaurantCRM.App.Models;
@@ -183,6 +184,60 @@ namespace RestaurantCRM.App.Forms.BanHang
             _autoFilledName = null;
         }
 
+        /// <summary>Mở popup nút "..." tra cứu khách hàng đang hoạt động và tự điền tên + SĐT.</summary>
+        private async Task SelectCustomerAsync()
+        {
+            List<KhachHangTraCuuItemDto> list;
+            Cursor = Cursors.WaitCursor;
+            try
+            {
+                list = await _khachHangService.TraCuuNhanhAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Không tải được danh sách khách hàng: " + ex.Message, "Lỗi kết nối",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            finally
+            {
+                if (!IsDisposed) Cursor = Cursors.Default;
+            }
+
+            if (IsDisposed) return;
+
+            string currentPhone = _cartBuilder.CustomerPhone;
+            var columns = new[]
+            {
+                new LookupColumn<KhachHangTraCuuItemDto>("Mã KH", x => x.MaKhachHang, 85, bold: true, minWidth: 80),
+                new LookupColumn<KhachHangTraCuuItemDto>("Họ tên", x => x.HoTen, 180, minWidth: 140),
+                new LookupColumn<KhachHangTraCuuItemDto>("Số điện thoại", x => x.SoDienThoai, 120, minWidth: 105),
+                new LookupColumn<KhachHangTraCuuItemDto>("Số đơn", x => x.SoDonHang.ToString("N0"), 70, DataGridViewContentAlignment.MiddleRight, minWidth: 65),
+                new LookupColumn<KhachHangTraCuuItemDto>("Tổng chi tiêu", x => x.TongChiTieu.ToString("N0") + " đ", 115, DataGridViewContentAlignment.MiddleRight, bold: true, foreColor: ThemeManager.Primary, minWidth: 105)
+            };
+
+            using (var dlg = new LookupDialog<KhachHangTraCuuItemDto>(
+                "Chọn khách hàng",
+                "Tìm theo mã, họ tên hoặc số điện thoại để tự động điền thông tin đơn hàng.",
+                "Gõ tên, số điện thoại hoặc mã khách hàng...",
+                list,
+                columns,
+                x => new[] { x.MaKhachHang, x.HoTen, x.SoDienThoai },
+                x => !string.IsNullOrWhiteSpace(currentPhone) && string.Equals(x.SoDienThoai, currentPhone, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (dlg.ShowDialog(this) == DialogResult.OK && dlg.SelectedItem != null)
+                {
+                    _phoneLookupTimer.Stop();
+                    string pickedName = string.IsNullOrWhiteSpace(dlg.SelectedItem.HoTen)
+                        ? TenKhachMacDinh
+                        : dlg.SelectedItem.HoTen.Trim();
+                    string pickedPhone = dlg.SelectedItem.SoDienThoai?.Trim() ?? "";
+                    _cartBuilder.SetCustomerInfo(pickedName, pickedPhone);
+                    _autoFilledName = pickedName;
+                }
+            }
+        }
+
         private void WireEvents()
         {
             // Sự kiện từ Cột Thực đơn
@@ -198,6 +253,7 @@ namespace RestaurantCRM.App.Forms.BanHang
             _cartBuilder.PromoActionClicked += OnPromoActionClicked;
             _cartBuilder.CheckoutClicked += async () => await CheckoutAsync();
             _cartBuilder.CustomerPhoneChanged += OnCustomerPhoneChanged;
+            _cartBuilder.SelectCustomerClicked += async () => await SelectCustomerAsync();
             _phoneLookupTimer.Tick += async (s, e) => await LookupCustomerByPhoneAsync();
             _cartBuilder.RetryPricingClicked += RequestPreview;
             _previewTimer.Tick += async (s, e) =>

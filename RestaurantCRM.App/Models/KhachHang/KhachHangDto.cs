@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 
@@ -10,6 +10,16 @@ namespace RestaurantCRM.App.Models.KhachHang
         public bool TimThay { get; set; }
         public string MaKhachHang { get; set; }
         public string HoTen { get; set; }
+    }
+
+    /// <summary>Một dòng khách hàng Active trả về từ GET api/AdminKhachHang/TraCuu (popup nút "..." ở POS).</summary>
+    public class KhachHangTraCuuItemDto
+    {
+        public string MaKhachHang { get; set; }
+        public string HoTen { get; set; }
+        public string SoDienThoai { get; set; }
+        public int SoDonHang { get; set; }
+        public double TongChiTieu { get; set; }
     }
 
     /// <summary>Một dòng khách hàng trả về từ GET api/AdminKhachHang.</summary>

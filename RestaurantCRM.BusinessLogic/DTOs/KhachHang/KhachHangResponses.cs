@@ -60,6 +60,16 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public string? HoTen { get; init; }
     }
 
+    /// <summary>AdminKhachHang GET TraCuu — danh sách nhẹ khách hàng đang hoạt động cho popup nút "..." ở POS.</summary>
+    public sealed record KhachHangTraCuuItemDto
+    {
+        public string MaKhachHang { get; init; } = null!;
+        public string? HoTen { get; init; }
+        public string? SoDienThoai { get; init; }
+        public int SoDonHang { get; init; }
+        public double TongChiTieu { get; init; }
+    }
+
     /// <summary>AdminKhachHang GET {id} — 1 dòng LichSuDanhGia (Select của EF).</summary>
     public sealed record LichSuDanhGiaKhachDto
     {

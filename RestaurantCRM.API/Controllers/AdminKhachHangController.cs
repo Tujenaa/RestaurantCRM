@@ -37,6 +37,14 @@ namespace RestaurantCRM.API.Controllers
             return Ok(await _adminKhachHangService.TraCuuTheoSdtAsync(sdt));
         }
 
+        // GET: api/AdminKhachHang/TraCuu?search= - Danh sách nhẹ khách Active cho popup nút "..." ở POS.
+        [HttpGet("TraCuu")]
+        [YeuCauQuyen(MaQuyen.OrderCreate, MaQuyen.CrmCustomer)]
+        public async Task<IActionResult> TraCuu([FromQuery] string? search)
+        {
+            return Ok(await _adminKhachHangService.TraCuuNhanhAsync(search));
+        }
+
         // GET: api/AdminKhachHang/{id} - Chi tiết khách hàng kèm lịch sử tương tác và sở thích món.
         [HttpGet("{id}")]
         [YeuCauQuyen(MaQuyen.CrmCustomer, MaQuyen.CrmSurvey, MaQuyen.CrmAnalytics)]

@@ -12,6 +12,8 @@ public interface IKhachHangRepository
     /// (chỉ cộng đơn có trạng thái trong <paramref name="trangThaiTinhChiTieu"/>).
     /// </summary>
     Task<List<KhachHangQuanTriDto>> DanhSachQuanTriAsync(string? search, string? trangThai, IReadOnlyCollection<string> trangThaiTinhChiTieu);
+    /// <summary>Danh sách nhẹ khách hàng đang hoạt động (Active) cho popup tra cứu nhanh ở màn Tạo đơn.</summary>
+    Task<List<KhachHangTraCuuItemDto>> TraCuuNhanhAsync(string? search, IReadOnlyCollection<string> trangThaiTinhChiTieu);
     /// <summary>Thông tin + thống kê + lịch sử đánh giá/khảo sát/hóa đơn của khách (truy vấn tách).</summary>
     Task<KhachHangChiTietDuLieu?> LayChiTietQuanTriAsync(string id, IReadOnlyCollection<string> trangThaiTinhChiTieu);
     /// <summary>Các dòng món đã mua trong các đơn có trạng thái trong <paramref name="trangThaiDon"/> của khách.</summary>

@@ -17,6 +17,9 @@ namespace RestaurantCRM.BusinessLogic.Services
         /// <summary>AdminKhachHangController.TraCuuSdt</summary>
         Task<KhachHangTraCuuDto> TraCuuTheoSdtAsync(string? sdt);
 
+        /// <summary>AdminKhachHangController.TraCuu</summary>
+        Task<List<KhachHangTraCuuItemDto>> TraCuuNhanhAsync(string? search);
+
         /// <summary>AdminKhachHangController.GetKhachHang</summary>
         Task<KetQua<KhachHangChiTietDto>> ChiTietAsync(string id);
 
@@ -84,6 +87,12 @@ namespace RestaurantCRM.BusinessLogic.Services
                 MaKhachHang = kh.MaKhachHang,
                 HoTen = kh.HoTen
             };
+        }
+
+        // GET: api/AdminKhachHang/TraCuu?search= - Tra cứu danh sách nhẹ khách Active cho popup nút "..." ở POS.
+        public Task<List<KhachHangTraCuuItemDto>> TraCuuNhanhAsync(string? search)
+        {
+            return _khachHang.TraCuuNhanhAsync(search, TrangThaiHoaDon.TinhDoanhThu);
         }
 
         // GET: api/AdminKhachHang/{id} - Chi tiết khách hàng kèm lịch sử tương tác và sở thích món.

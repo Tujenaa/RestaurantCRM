@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using RestaurantCRM.App.Forms.Common;
 using RestaurantCRM.App.Helpers;
 using RestaurantCRM.App.Models;
 using RestaurantCRM.App.Services.BanHang;
@@ -66,6 +67,8 @@ namespace RestaurantCRM.App.Controls.BanHang
 
         private TextBox _txtTenKhach;
         private TextBox _txtSdt;
+        private Button _btnChonKhach;
+        private bool _suppressPhoneEvent;
         private ComboBox _cboPaymentMethod;
         private TextBox _txtGhiChu;
         private Button _btnPay;
@@ -83,11 +86,28 @@ namespace RestaurantCRM.App.Controls.BanHang
         public event Action CheckoutClicked;
         /// <summary>Ô số điện thoại khách thay đổi (dùng để tự điền tên khách).</summary>
         public event Action<string> CustomerPhoneChanged;
+        /// <summary>Người dùng bấm nút "..." chọn khách hàng từ danh sách.</summary>
+        public event Action SelectCustomerClicked;
 
         /// <summary>Đặt tên khách vào ô "Tên khách hàng" (tự điền theo SĐT).</summary>
         public void SetCustomerName(string name)
         {
             if (_txtTenKhach != null) _txtTenKhach.Text = name ?? "";
+        }
+
+        /// <summary>Điền đồng thời tên và số điện thoại khách (từ popup nút "..."), không kích hoạt tra cứu SĐT thừa.</summary>
+        public void SetCustomerInfo(string name, string phone)
+        {
+            _suppressPhoneEvent = true;
+            try
+            {
+                if (_txtTenKhach != null) _txtTenKhach.Text = name ?? "";
+                if (_txtSdt != null) _txtSdt.Text = phone ?? "";
+            }
+            finally
+            {
+                _suppressPhoneEvent = false;
+            }
         }
 
         public string CustomerName => _txtTenKhach?.Text?.Trim() ?? "";
@@ -175,8 +195,32 @@ namespace RestaurantCRM.App.Controls.BanHang
 
             _txtTenKhach = new TextBox { Text = "Khách mua mang đi", Font = _baseFont };
             _txtSdt = new TextBox { Font = _baseFont };
-            _txtSdt.TextChanged += (s, e) => CustomerPhoneChanged?.Invoke(CustomerPhone);
-            t.Controls.Add(new InputBox(_txtTenKhach) { Dock = DockStyle.Fill, Margin = left }, 0, 2);
+            _txtSdt.TextChanged += (s, e) =>
+            {
+                if (!_suppressPhoneEvent) CustomerPhoneChanged?.Invoke(CustomerPhone);
+            };
+
+            _btnChonKhach = LookupButton.Create("Tìm kiếm và chọn khách hàng (...)");
+            _btnChonKhach.Dock = DockStyle.Fill;
+            _btnChonKhach.Margin = new Padding(S(4), 0, 0, 0);
+            _btnChonKhach.Click += (s, e) => SelectCustomerClicked?.Invoke();
+
+            var customerRow = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                Margin = left,
+                Padding = Padding.Empty,
+                BackColor = Color.White
+            };
+            customerRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            customerRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(36)));
+            customerRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            customerRow.Controls.Add(new InputBox(_txtTenKhach) { Dock = DockStyle.Fill, Margin = Padding.Empty }, 0, 0);
+            customerRow.Controls.Add(_btnChonKhach, 1, 0);
+
+            t.Controls.Add(customerRow, 0, 2);
             t.Controls.Add(new InputBox(_txtSdt) { Dock = DockStyle.Fill, Margin = right }, 1, 2);
 
             t.Controls.Add(MakeCaption("Phương thức thanh toán", left), 0, 3);
