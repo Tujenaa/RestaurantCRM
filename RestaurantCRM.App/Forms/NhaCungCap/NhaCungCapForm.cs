@@ -26,6 +26,7 @@ namespace RestaurantCRM.App.Forms.NhaCungCap
             .Add("Địa chỉ", "Địa chỉ", "Tìm theo địa chỉ...", n => new[] { n.DiaChi });
         private readonly Button btnAnHien = new Button { Text = "Ẩn/Hiện NCC", AutoSize = true };
         private readonly ComboBox _cboTrangThai = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+        private readonly MultiFilterState _filters = new MultiFilterState();
         private readonly Label _lblCount = new Label { Text = "" };
 
         public NhaCungCapForm()
@@ -58,6 +59,8 @@ namespace RestaurantCRM.App.Forms.NhaCungCap
                 SearchPlaceholder = "Tìm mã, tên NCC, SĐT, email, địa chỉ...",
                 SearchScopes = _scopes,
                 Filters = new[] { new FilterSpec(_cboTrangThai, new Label { Text = "Trạng thái" }) },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) => { _filters.Update(sel, isOr); FilterData(); },
                 CountLabel = _lblCount,
                 Grid = dgvNhaCungCap,
                 SecondaryActions = new[] { btnSua, btnAnHien },
@@ -87,12 +90,12 @@ namespace RestaurantCRM.App.Forms.NhaCungCap
         private void FilterData()
         {
             var keyword = (txtTimKiem.Text ?? "").Trim();
-            int statusIdx = _cboTrangThai.SelectedIndex;
+            var statusIndices = _filters.Indices(_cboTrangThai);
 
             var filtered = _allNcc.Where(n =>
             {
-                if (statusIdx == 1 && !n.IsActive) return false;
-                if (statusIdx == 2 && n.IsActive) return false;
+                if (statusIndices.Length > 0 && !statusIndices.Any(idx => (idx == 1 && n.IsActive) || (idx == 2 && !n.IsActive)))
+                    return false;
                 return _scopes.Matches(keyword, n);
             }).OrderByDescending(n => n.MaNhaCungCap).ToList();
 

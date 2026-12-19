@@ -72,15 +72,30 @@ namespace RestaurantCRM.BusinessLogic.Services
                         : hoaDon.MaKMDonHangNavigation.MaChuongTrinhNavigation?.TenChuongTrinh)
                     : null,
                 ThanhToan = hoaDon.ThanhToan.Select(t => new ThanhToanHoaDonDto { PhuongThuc = t.PhuongThuc, NgayThanhToan = t.NgayThanhToan, SoTien = t.SoTien, TrangThai = t.TrangThai }),
-                ChiTiet = hoaDon.ChiTietHoaDon.Select(c => new ChiTietHoaDonQuanTriDto
+                ChiTiet = hoaDon.ChiTietHoaDon.Select(c =>
                 {
-                    MaMon = c.MaMon,
-                    TenMon = c.MaMonNavigation?.TenMon ?? c.TenMon,
-                    SoLuong = c.SoLuong,
-                    DonGiaGoc = c.DonGiaGoc ?? c.DonGiaSauGiam ?? 0,
-                    DonGiaSauGiam = c.DonGiaSauGiam,
-                    TienGiamMon = c.TienGiamMon ?? Math.Max(0, ((c.DonGiaGoc ?? c.DonGiaSauGiam ?? 0) - (c.DonGiaSauGiam ?? 0)) * (c.SoLuong ?? 1)),
-                    ThanhTien = c.ThanhTien ?? ((c.DonGiaSauGiam ?? c.DonGiaGoc ?? 0) * (c.SoLuong ?? 1))
+                    bool laKmMon = !string.IsNullOrEmpty(c.MaKmsp);
+                    bool laKmLoai = !laKmMon && !string.IsNullOrEmpty(c.MaKmLoai);
+                    return new ChiTietHoaDonQuanTriDto
+                    {
+                        MaMon = c.MaMon,
+                        TenMon = c.MaMonNavigation?.TenMon ?? c.TenMon,
+                        SoLuong = c.SoLuong,
+                        DonGiaGoc = c.DonGiaGoc ?? c.DonGiaSauGiam ?? 0,
+                        DonGiaSauGiam = c.DonGiaSauGiam,
+                        TienGiamMon = c.TienGiamMon ?? Math.Max(0, ((c.DonGiaGoc ?? c.DonGiaSauGiam ?? 0) - (c.DonGiaSauGiam ?? 0)) * (c.SoLuong ?? 1)),
+                        ThanhTien = c.ThanhTien ?? ((c.DonGiaSauGiam ?? c.DonGiaGoc ?? 0) * (c.SoLuong ?? 1)),
+                        LoaiChietKhau = laKmMon ? "MON" : (laKmLoai ? "LOAI" : null),
+                        MaKhuyenMai = laKmMon
+                            ? (!string.IsNullOrWhiteSpace(c.MaKmspNavigation?.MaVoucher) ? c.MaKmspNavigation!.MaVoucher : c.MaKmsp)
+                            : (laKmLoai
+                                ? (!string.IsNullOrWhiteSpace(c.MaKmLoaiNavigation?.MaVoucher) ? c.MaKmLoaiNavigation!.MaVoucher : c.MaKmLoai)
+                                : null),
+                        TenChuongTrinh = laKmMon
+                            ? c.MaKmspNavigation?.MaChuongTrinhNavigation?.TenChuongTrinh
+                            : (laKmLoai ? c.MaKmLoaiNavigation?.MaChuongTrinhNavigation?.TenChuongTrinh : null),
+                        TenLoaiMonKm = laKmLoai ? c.MaKmLoaiNavigation?.MaLoaiMonNavigation?.TenLoaiMon : null
+                    };
                 })
             };
 

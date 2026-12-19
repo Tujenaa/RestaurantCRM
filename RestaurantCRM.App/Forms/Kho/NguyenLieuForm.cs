@@ -26,6 +26,7 @@ namespace RestaurantCRM.App.Forms.Kho
             .Add("Mã nguyên liệu", "Mã", "Tìm theo mã nguyên liệu...", x => new[] { x.MaNguyenLieu })
             .Add("Đơn vị tính", "ĐVT", "Tìm theo đơn vị tính...", x => new[] { x.DonViTinh });
         private bool _isLoading = false;
+        private readonly MultiFilterState _filters = new MultiFilterState();
         private readonly Button _btnXoa;
         private readonly ComboBox _cboDonVi = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly ComboBox _cboMucGia = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -100,6 +101,8 @@ namespace RestaurantCRM.App.Forms.Kho
                     new FilterSpec(_cboDonVi, new Label { Text = "Đơn vị" }),
                     new FilterSpec(_cboMucGia, new Label { Text = "Giá nhập" })
                 },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) => { _filters.Update(sel, isOr); FilterData(); },
                 CountLabel = _lblCount,
                 Grid = dgvNguyenLieu,
                 SecondaryActions = new[] { btnSua },
@@ -185,28 +188,25 @@ namespace RestaurantCRM.App.Forms.Kho
         private void FilterData(bool preserveSelection = true)
         {
             string keyword = (txtTimKiem.Text ?? "").Trim();
-            int filterIndex = cboBoLoc.SelectedIndex;
-            string selectedUnit = _cboDonVi.SelectedIndex > 0 ? (_cboDonVi.SelectedItem as string) : null;
-            int priceIndex = _cboMucGia.SelectedIndex;
+            var locIndices = _filters.Indices(cboBoLoc);
+            var units = _filters.Texts(_cboDonVi);
+            var priceIndices = _filters.Indices(_cboMucGia);
 
             var filtered = _allNguyenLieu.Where(nl => {
-                // 1. Lọc theo trạng thái
-                if (filterIndex == 1 && !nl.IsActive) return false; // Chỉ Đang nhập (Active)
-                if (filterIndex == 2 && nl.IsActive) return false;  // Chỉ Ngừng nhập (Inactive)
+                if (!_scopes.Matches(keyword, nl)) return false;
 
-                if (!string.IsNullOrEmpty(selectedUnit) && !string.Equals(nl.DonViTinh, selectedUnit, StringComparison.OrdinalIgnoreCase))
-                    return false;
+                bool matchStatus = locIndices.Length == 0 || locIndices.Any(idx => (idx == 1 && nl.IsActive) || (idx == 2 && !nl.IsActive));
+                bool matchUnit = units.Count == 0 || (!string.IsNullOrEmpty(nl.DonViTinh) && units.Contains(nl.DonViTinh));
+                decimal gia = nl.GiaNhapGanNhat;
+                bool matchPrice = priceIndices.Length == 0 || priceIndices.Any(idx =>
+                    (idx == 1 && gia < 50000m) ||
+                    (idx == 2 && gia >= 50000m && gia <= 200000m) ||
+                    (idx == 3 && gia > 200000m));
 
-                if (priceIndex > 0)
-                {
-                    decimal gia = nl.GiaNhapGanNhat;
-                    if (priceIndex == 1 && gia >= 50000m) return false;
-                    if (priceIndex == 2 && (gia < 50000m || gia > 200000m)) return false;
-                    if (priceIndex == 3 && gia <= 200000m) return false;
-                }
-
-                // 2. Lọc theo từ khóa (hỗ trợ không dấu)
-                return _scopes.Matches(keyword, nl);
+                return _filters.MatchesGroups(
+                    (locIndices.Length > 0, matchStatus),
+                    (units.Count > 0, matchUnit),
+                    (priceIndices.Length > 0, matchPrice));
             }).ToList();
 
             _lblCount.Text = filtered.Count == _allNguyenLieu.Count

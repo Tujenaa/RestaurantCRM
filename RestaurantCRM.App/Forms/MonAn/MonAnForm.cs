@@ -26,6 +26,8 @@ namespace RestaurantCRM.App.Forms.MonAn
         private readonly Button _btnXoaMon;
         private readonly ComboBox _cboMucGia = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly SearchScopes<MonAnDto> _scopes;
+        private IReadOnlyDictionary<ComboBox, int[]> _multiFilters;
+        private bool _filterOrMode;
 
         private string TenLoai(MonAnDto m)
         {
@@ -88,6 +90,13 @@ namespace RestaurantCRM.App.Forms.MonAn
                     new FilterSpec(cboLoaiMon, lblLoaiMon),
                     new FilterSpec(cboTrangThai, lblTrangThai),
                     new FilterSpec(_cboMucGia, new Label { Text = "Mức giá" })
+                },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) =>
+                {
+                    _multiFilters = sel;
+                    _filterOrMode = isOr;
+                    FilterData();
                 },
                 CountLabel = lblDemSoLuong,
                 Grid = dgvMonAn,
@@ -280,33 +289,63 @@ namespace RestaurantCRM.App.Forms.MonAn
         private void FilterData(string selectId = null, bool preserveScroll = false)
         {
             var keyword = (txtTimKiem.Text ?? "").Trim();
-            var maLoaiMon = cboLoaiMon.SelectedValue?.ToString() ?? "";
-            var selectedTrangThai = cboTrangThai.SelectedItem?.ToString() ?? "Tất cả trạng thái";
-            int mucGiaIndex = _cboMucGia.SelectedIndex;
+            int[] loaiIndices = null, trangThaiIndices = null, mucGiaIndices = null;
+            if (_multiFilters != null)
+            {
+                _multiFilters.TryGetValue(cboLoaiMon, out loaiIndices);
+                _multiFilters.TryGetValue(cboTrangThai, out trangThaiIndices);
+                _multiFilters.TryGetValue(_cboMucGia, out mucGiaIndices);
+            }
+
+            var selectedMaLoais = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (loaiIndices != null)
+            {
+                foreach (int idx in loaiIndices)
+                {
+                    if (idx > 0 && idx < cboLoaiMon.Items.Count && cboLoaiMon.Items[idx] is LoaiMonDto lm && !string.IsNullOrEmpty(lm.MaLoaiMon))
+                        selectedMaLoais.Add(lm.MaLoaiMon);
+                }
+            }
+            var selectedTrangThais = new HashSet<string>();
+            if (trangThaiIndices != null)
+            {
+                foreach (int idx in trangThaiIndices)
+                {
+                    if (idx > 0 && idx < cboTrangThai.Items.Count)
+                        selectedTrangThais.Add(cboTrangThai.GetItemText(cboTrangThai.Items[idx]));
+                }
+            }
+            var selectedMucGias = mucGiaIndices != null ? mucGiaIndices.Where(i => i > 0).ToArray() : new int[0];
+
+            bool hasLoai = selectedMaLoais.Count > 0;
+            bool hasTrangThai = selectedTrangThais.Count > 0;
+            bool hasMucGia = selectedMucGias.Length > 0;
+            bool anyGroupFilter = hasLoai || hasTrangThai || hasMucGia;
 
             var filtered = _allMonAn.Where(m => {
-                // Tìm theo lựa chọn "Tìm theo" (mặc định: tên món)
-                bool matchKeyword = _scopes.Matches(keyword, m);
-                if (!matchKeyword) return false;
+                if (!_scopes.Matches(keyword, m)) return false;
 
-                bool matchLoai = string.IsNullOrEmpty(maLoaiMon) || m.MaLoaiMon == maLoaiMon;
-                if (!matchLoai) return false;
+                if (!anyGroupFilter) return true;
 
                 bool isNgungKd = m.TrangThaiRaw == "Discontinued" || m.TrangThaiRaw == "Inactive";
                 bool isHetHang = !isNgungKd && (m.SoLuongTon <= 0 || m.TrangThaiRaw == "OutOfStock");
                 bool isSapHet = !isNgungKd && !isHetHang && m.SoLuongTon <= 5;
                 bool isDangKd = !isNgungKd && !isHetHang;
 
-                bool matchStatus = true;
-                if (selectedTrangThai == "Đang kinh doanh") matchStatus = isDangKd;
-                else if (selectedTrangThai == "Sắp hết hàng (≤ 5 suất)") matchStatus = isSapHet;
-                else if (selectedTrangThai == "Hết hàng") matchStatus = isHetHang;
-                else if (selectedTrangThai == "Ngừng kinh doanh") matchStatus = isNgungKd;
-                if (!matchStatus) return false;
+                bool matchLoai = !hasLoai || (!string.IsNullOrEmpty(m.MaLoaiMon) && selectedMaLoais.Contains(m.MaLoaiMon));
+                bool matchStatus = !hasTrangThai || (
+                    (selectedTrangThais.Contains("Đang kinh doanh") && isDangKd) ||
+                    (selectedTrangThais.Contains("Sắp hết hàng (≤ 5 suất)") && isSapHet) ||
+                    (selectedTrangThais.Contains("Hết hàng") && isHetHang) ||
+                    (selectedTrangThais.Contains("Ngừng kinh doanh") && isNgungKd)
+                );
+                bool matchPrice = !hasMucGia || selectedMucGias.Any(idx => LocDuLieu.TrongKhungGia(idx, m.Gia));
 
-                if (!LocDuLieu.TrongKhungGia(mucGiaIndex, m.Gia)) return false;
-
-                return true;
+                if (_filterOrMode)
+                {
+                    return (hasLoai && matchLoai) || (hasTrangThai && matchStatus) || (hasMucGia && matchPrice);
+                }
+                return matchLoai && matchStatus && matchPrice;
             }).OrderByDescending(m => LocDuLieu.SoTrongMa(m.MaMonAn)).ThenByDescending(m => m.MaMonAn).ToList();
 
             // Lưu lại vị trí cuộn ngang (X), vị trí cuộn dọc (Y), và dòng đang chọn

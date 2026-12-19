@@ -35,6 +35,7 @@ namespace RestaurantCRM.App.Forms.HoaDon
 
         // "Tìm theo" (mặc định: tất cả – giống cách tìm trước đây)
         private readonly SearchScopes<HoaDonDto> _scopes;
+        private readonly MultiFilterState _filters = new MultiFilterState();
 
         private string TenMonTrongDon(HoaDonDto item)
         {
@@ -123,6 +124,8 @@ namespace RestaurantCRM.App.Forms.HoaDon
                     new FilterSpec(_cboPhuongThuc, new Label { Text = "Thanh toán" }),
                     new FilterSpec(_cboMucTien, new Label { Text = "Mức tiền" })
                 },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) => { _filters.Update(sel, isOr); FilterData(); },
                 CountLabel = _lblCount,
                 Grid = dgvHoaDon,
                 SidePanel = _side,
@@ -291,61 +294,48 @@ namespace RestaurantCRM.App.Forms.HoaDon
             if (selectMa == null) selectMa = SelectedHoaDon()?.MaHoaDon;
 
             var keyword = (txtTimKiem.Text ?? "").Trim();
-            int filterIndex = cboTrangThai.SelectedIndex;
-            int timeIndex = _cboThoiGian.SelectedIndex;
-            int payIndex = _cboPhuongThuc.SelectedIndex;
-            int amountIndex = _cboMucTien.SelectedIndex;
+            var statusIndices = _filters.Indices(cboTrangThai);
+            var timeIndices = _filters.Indices(_cboThoiGian);
+            var payIndices = _filters.Indices(_cboPhuongThuc);
+            var amountIndices = _filters.Indices(_cboMucTien);
             DateTime today = DateTime.Today;
 
             var filtered = _allHoaDon.Where(item => {
-                if (!string.IsNullOrEmpty(keyword) && !_scopes.Matches(keyword, item)) return false;
+                if (!_scopes.Matches(keyword, item)) return false;
 
-                // Lọc theo thời gian
-                if (timeIndex > 0)
+                bool matchTime = timeIndices.Length == 0 || (item.NgayDat.HasValue && timeIndices.Any(ti =>
                 {
-                    if (!item.NgayDat.HasValue) return false;
                     DateTime d = item.NgayDat.Value.Date;
-                    if (timeIndex == 1 && d != today) return false; // Hôm nay
-                    if (timeIndex == 2 && d != today.AddDays(-1)) return false; // Hôm qua
-                    if (timeIndex == 3 && d < today.AddDays(-6)) return false; // 7 ngày qua
-                    if (timeIndex == 4 && d < today.AddDays(-29)) return false; // 30 ngày qua
-                    if (timeIndex == 5 && (d.Month != today.Month || d.Year != today.Year)) return false; // Tháng này
-                    if (timeIndex == 6 && d.Year != today.Year) return false; // Năm nay
-                }
+                    if (ti == 1) return d == today;
+                    if (ti == 2) return d == today.AddDays(-1);
+                    if (ti == 3) return d >= today.AddDays(-6);
+                    if (ti == 4) return d >= today.AddDays(-29);
+                    if (ti == 5) return d.Month == today.Month && d.Year == today.Year;
+                    if (ti == 6) return d.Year == today.Year;
+                    return false;
+                }));
 
-                // Lọc theo phương thức thanh toán
-                if (payIndex > 0)
-                {
-                    // Chỉ số combo khớp nhóm: 1 Tiền mặt, 2 Chuyển khoản, 3 Thẻ / Ví điện tử
-                    if (LocDuLieu.NhomPhuongThuc(item.PhuongThucThanhToan) != payIndex) return false;
-                }
+                bool matchPay = payIndices.Length == 0 || payIndices.Contains(LocDuLieu.NhomPhuongThuc(item.PhuongThucThanhToan));
 
-                // Lọc theo mức tiền
-                if (amountIndex > 0)
-                {
-                    double total = item.TongThanhToan ?? 0;
-                    if (amountIndex == 1 && total >= 200000) return false;
-                    if (amountIndex == 2 && (total < 200000 || total > 500000)) return false;
-                    if (amountIndex == 3 && total <= 500000) return false;
-                }
+                double total = item.TongThanhToan ?? 0;
+                bool matchAmount = amountIndices.Length == 0 || amountIndices.Any(ai =>
+                    (ai == 1 && total < 200000) ||
+                    (ai == 2 && total >= 200000 && total <= 500000) ||
+                    (ai == 3 && total > 500000));
 
-                switch (filterIndex)
-                {
-                    case 1: // Chờ xử lý (Pending)
-                        return IsPending(item.TrangThai);
-                    case 2: // Đã xác nhận (Confirmed)
-                        return TrangThaiHoaDon.LaTrangThai(item.TrangThai, TrangThaiHoaDon.Confirmed);
-                    case 3: // Đang chuẩn bị (Preparing)
-                        return TrangThaiHoaDon.LaTrangThai(item.TrangThai, TrangThaiHoaDon.Preparing);
-                    case 4: // Đang giao (Delivering)
-                        return IsDelivering(item.TrangThai);
-                    case 5: // Hoàn thành (Completed)
-                        return IsCompleted(item.TrangThai);
-                    case 6: // Đã hủy (Cancelled)
-                        return IsCancelled(item.TrangThai);
-                    default:
-                        return true;
-                }
+                bool matchStatus = statusIndices.Length == 0 || statusIndices.Any(si =>
+                    (si == 1 && IsPending(item.TrangThai)) ||
+                    (si == 2 && TrangThaiHoaDon.LaTrangThai(item.TrangThai, TrangThaiHoaDon.Confirmed)) ||
+                    (si == 3 && TrangThaiHoaDon.LaTrangThai(item.TrangThai, TrangThaiHoaDon.Preparing)) ||
+                    (si == 4 && IsDelivering(item.TrangThai)) ||
+                    (si == 5 && IsCompleted(item.TrangThai)) ||
+                    (si == 6 && IsCancelled(item.TrangThai)));
+
+                return _filters.MatchesGroups(
+                    (statusIndices.Length > 0, matchStatus),
+                    (timeIndices.Length > 0, matchTime),
+                    (payIndices.Length > 0, matchPay),
+                    (amountIndices.Length > 0, matchAmount));
             })
             // Sắp xếp đơn hàng mới nhất lên đầu (từ mới đến cũ)
             .OrderByDescending(x => x.NgayDat ?? DateTime.MinValue)
@@ -562,7 +552,7 @@ namespace RestaurantCRM.App.Forms.HoaDon
                 ? chiTiet.Sum(c => ((c.DonGiaGoc.HasValue && c.DonGiaGoc.Value > 0) ? c.DonGiaGoc.Value : (c.DonGiaSauGiam ?? 0)) * c.SoLuong)
                 : (d.TongTienHang ?? 0);
             var lines = new List<KeyValuePair<string, string>> { DetailSidePanel.Field("Tiền món", DetailSidePanel.Money(goc)) };
-            if (ck > 0) lines.Add(DetailSidePanel.Field("Chiết khấu món", "-" + DetailSidePanel.Money(ck)));
+            if (ck > 0) lines.Add(DetailSidePanel.Field(HoaDonDiscountLabel.TongNhan(chiTiet), "-" + DetailSidePanel.Money(ck)));
             if ((d.TienGiamVoucher ?? 0) > 0) lines.Add(DetailSidePanel.Field("Giảm voucher", "-" + DetailSidePanel.Money(d.TienGiamVoucher.Value)));
             _side.SetTotals(lines, "Tổng thanh toán", DetailSidePanel.Money(d.TongThanhToan ?? item.TongThanhToan ?? 0));
         }

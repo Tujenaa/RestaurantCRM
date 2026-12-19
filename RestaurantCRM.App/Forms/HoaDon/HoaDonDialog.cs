@@ -218,10 +218,10 @@ namespace RestaurantCRM.App.Forms.HoaDon {
             dgvChiTiet.Columns.Clear();
             dgvChiTiet.Columns.Add(Col("STT", "#", 6, DataGridViewContentAlignment.MiddleCenter));
             dgvChiTiet.Columns.Add(Col("MaMon", "Mã món", 14, DataGridViewContentAlignment.MiddleLeft));
-            dgvChiTiet.Columns.Add(Col("TenMon", "Tên món ăn", 34, DataGridViewContentAlignment.MiddleLeft));
-            dgvChiTiet.Columns.Add(Col("SoLuong", "Số lượng", 12, DataGridViewContentAlignment.MiddleCenter));
-            dgvChiTiet.Columns.Add(Col("DonGia", "Đơn giá (gốc)", 16, DataGridViewContentAlignment.MiddleRight));
-            dgvChiTiet.Columns.Add(Col("ChietKhau", "Chiết khấu", 14, DataGridViewContentAlignment.MiddleRight));
+            dgvChiTiet.Columns.Add(Col("TenMon", "Tên món ăn", 27, DataGridViewContentAlignment.MiddleLeft));
+            dgvChiTiet.Columns.Add(Col("SoLuong", "Số lượng", 11, DataGridViewContentAlignment.MiddleCenter));
+            dgvChiTiet.Columns.Add(Col("DonGia", "Đơn giá (gốc)", 15, DataGridViewContentAlignment.MiddleRight));
+            dgvChiTiet.Columns.Add(Col("ChietKhau", "Chiết khấu", 22, DataGridViewContentAlignment.MiddleRight));
             dgvChiTiet.Columns.Add(Col("ThanhTien", "Thành tiền", 16, DataGridViewContentAlignment.MiddleRight));
             dgvChiTiet.Columns["STT"].DefaultCellStyle.ForeColor = ThemeManager.Muted;
             dgvChiTiet.Columns["TenMon"].DefaultCellStyle.ForeColor = ThemeManager.Ink;
@@ -260,6 +260,7 @@ namespace RestaurantCRM.App.Forms.HoaDon {
             g.ScrollBars = ScrollBars.Vertical;
             g.BorderStyle = BorderStyle.None;
             g.RowTemplate.Height = 40;
+            g.ShowCellToolTips = true;
 
             // Gắn trước bộ style chung để vẽ header nền xám nhạt + các ô đặc biệt
             g.CellPainting += (s, e) => {
@@ -400,7 +401,7 @@ namespace RestaurantCRM.App.Forms.HoaDon {
                 double giamVoucher = _detail.TienGiamVoucher ?? 0;
                 _cardThanhToan.SetRows(new[] {
                     new InfoCard.Row("Tiền món", Money(tongTienGoc)),
-                    new InfoCard.Row("Chiết khấu món", "−" + Money(tongChietKhauMon), ThemeManager.Red),
+                    new InfoCard.Row(HoaDonDiscountLabel.TongNhan(items), "−" + Money(tongChietKhauMon), ThemeManager.Red),
                     new InfoCard.Row("Giảm voucher", "−" + Money(giamVoucher), ThemeManager.Red)
                 }, "Tổng thanh toán", Money(_detail.TongThanhToan ?? 0));
 
@@ -431,7 +432,10 @@ namespace RestaurantCRM.App.Forms.HoaDon {
             _totalRowIndex = -1;
             int stt = 1;
             foreach (var c in items) {
-                dgvChiTiet.Rows.Add(stt++, c.MaMon, c.TenMon, c.SoLuong, c.DonGiaHienThi, c.ChietKhauHienThi, c.ThanhTienHienThi);
+                int rIdx = dgvChiTiet.Rows.Add(stt++, c.MaMon, c.TenMon, c.SoLuong, c.DonGiaHienThi, c.ChietKhauHienThi, c.ThanhTienHienThi);
+                if (!string.IsNullOrEmpty(c.ChietKhauTooltip)) {
+                    dgvChiTiet.Rows[rIdx].Cells["ChietKhau"].ToolTipText = c.ChietKhauTooltip;
+                }
             }
             if (items.Count > 0) {
                 double tongCk = items.Sum(c => c.ChietKhauTinhToan);

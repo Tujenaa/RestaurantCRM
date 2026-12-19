@@ -80,6 +80,14 @@ namespace RestaurantCRM.BusinessLogic.DTOs
         public double? DonGiaSauGiam { get; init; }
         public double TienGiamMon { get; init; }
         public double ThanhTien { get; init; }
+        /// <summary>Nguồn chiết khấu dòng món: "MON" (KM theo món), "LOAI" (KM theo loại món), hoặc null.</summary>
+        public string? LoaiChietKhau { get; init; }
+        /// <summary>Mã voucher/ưu đãi áp dụng cho dòng món (nếu có).</summary>
+        public string? MaKhuyenMai { get; init; }
+        /// <summary>Tên chương trình khuyến mãi (nếu có).</summary>
+        public string? TenChuongTrinh { get; init; }
+        /// <summary>Tên loại món áp dụng khuyến mãi (khi LoaiChietKhau == "LOAI").</summary>
+        public string? TenLoaiMonKm { get; init; }
     }
 
     /// <summary>AdminHoaDon GET {id}.</summary>

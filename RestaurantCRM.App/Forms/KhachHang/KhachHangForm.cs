@@ -30,6 +30,7 @@ namespace RestaurantCRM.App.Forms.KhachHang
             .Add("Mã khách hàng", "Mã", "Tìm theo mã khách hàng...", k => new[] { k.MaKhachHang })
             .Add("Địa chỉ", "Địa chỉ", "Tìm theo địa chỉ...", k => new[] { k.DiaChi });
 
+        private readonly MultiFilterState _filters = new MultiFilterState();
         private readonly DataGridView _grid = new DataGridView();
         private readonly TextBox _txtSearch = new TextBox();
         private readonly ComboBox _cboTrangThai = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -101,6 +102,8 @@ namespace RestaurantCRM.App.Forms.KhachHang
                     new FilterSpec(_cboGioiTinh, new Label { Text = "Giới tính" }),
                     new FilterSpec(_cboSinhNhat, new Label { Text = "Sinh nhật" })
                 },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) => { _filters.Update(sel, isOr); ApplyFilter(); },
                 CountLabel = _lblCount,
                 Grid = _grid,
                 SecondaryActions = new[] { _btnChiTiet, _btnSua, _btnKhoa, _btnDoiMatKhau },
@@ -206,32 +209,39 @@ namespace RestaurantCRM.App.Forms.KhachHang
         {
             if (chonMa == null) chonMa = SelectedDto()?.MaKhachHang;
             string q = (_txtSearch.Text ?? "").Trim();
-            string tt = _cboTrangThai.SelectedItem as string;
-            string gt = _cboGioiTinh.SelectedItem as string;
-            int phanKhucIdx = _cboPhanKhuc.SelectedIndex;
-            int sinhNhatIdx = _cboSinhNhat.SelectedIndex;
+            var tts = _filters.Texts(_cboTrangThai);
+            var gts = _filters.Texts(_cboGioiTinh);
+            var phanKhucs = _filters.Indices(_cboPhanKhuc);
+            var sinhNhats = _filters.Indices(_cboSinhNhat);
             int currentMonth = DateTime.Today.Month;
 
             var list = _all.Where(k =>
             {
-                if (tt == "Hoạt động" && k.BiKhoa) return false;
-                if (tt == "Đã khóa" && !k.BiKhoa) return false;
-                if (gt != null && gt != "Tất cả" && !string.Equals(k.GioiTinh, gt, StringComparison.OrdinalIgnoreCase)) return false;
+                if (!_scopes.Matches(q, k)) return false;
 
-                if (phanKhucIdx == 1 && k.TongChiTieu < 2000000) return false;
-                if (phanKhucIdx == 2 && k.SoDonHang < 3) return false;
-                if (phanKhucIdx == 3 && k.SoDonHang < 1) return false;
-                if (phanKhucIdx == 4 && k.SoDonHang > 0) return false;
+                bool matchTt = tts.Count == 0 ||
+                    (tts.Contains("Hoạt động") && !k.BiKhoa) ||
+                    (tts.Contains("Đã khóa") && k.BiKhoa);
 
-                if (sinhNhatIdx > 0)
+                bool matchGt = gts.Count == 0 || (!string.IsNullOrEmpty(k.GioiTinh) && gts.Contains(k.GioiTinh));
+
+                bool matchPk = phanKhucs.Length == 0 || phanKhucs.Any(idx =>
+                    (idx == 1 && k.TongChiTieu >= 2000000) ||
+                    (idx == 2 && k.SoDonHang >= 3) ||
+                    (idx == 3 && k.SoDonHang >= 1) ||
+                    (idx == 4 && k.SoDonHang <= 0));
+
+                bool matchSn = sinhNhats.Length == 0 || (k.NgaySinhDate.HasValue && sinhNhats.Any(idx =>
                 {
-                    var dob = k.NgaySinhDate;
-                    if (!dob.HasValue) return false;
-                    int targetMonth = sinhNhatIdx == 1 ? currentMonth : (sinhNhatIdx - 1);
-                    if (dob.Value.Month != targetMonth) return false;
-                }
+                    int targetMonth = idx == 1 ? currentMonth : (idx - 1);
+                    return k.NgaySinhDate.Value.Month == targetMonth;
+                }));
 
-                return _scopes.Matches(q, k);
+                return _filters.MatchesGroups(
+                    (tts.Count > 0, matchTt),
+                    (gts.Count > 0, matchGt),
+                    (phanKhucs.Length > 0, matchPk),
+                    (sinhNhats.Length > 0, matchSn));
             }).OrderByDescending(k => LocDuLieu.SoTrongMa(k.MaKhachHang)).ThenByDescending(k => k.MaKhachHang).ToList();
 
             _grid.SuspendLayout();

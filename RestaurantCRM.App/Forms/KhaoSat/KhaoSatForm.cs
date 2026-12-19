@@ -27,6 +27,7 @@ namespace RestaurantCRM.App.Forms.KhaoSat
             .Add("Mã khảo sát", "Mã", "Tìm theo mã khảo sát...", k => new[] { k.MaKhaoSat })
             .Add("Người tạo", "Người tạo", "Tìm theo người tạo...", k => new[] { k.NguoiTao, k.MaNhanVien });
         private bool _loading;
+        private readonly MultiFilterState _filters = new MultiFilterState();
 
         private readonly DataGridView _grid = new DataGridView();
         private readonly TextBox _txtSearch = new TextBox();
@@ -78,6 +79,8 @@ namespace RestaurantCRM.App.Forms.KhaoSat
                     new FilterSpec(_cboTrangThai, new Label { Text = "Trạng thái" }),
                     new FilterSpec(_cboDoiTuong, new Label { Text = "Đối tượng" })
                 },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) => { _filters.Update(sel, isOr); ApplyFilter(); },
                 CountLabel = _lblCount,
                 Grid = _grid,
                 SecondaryActions = new[] { _btnSua, _btnDoiTuong, _btnXemTruoc, _btnMoDong, _btnThongKe },
@@ -171,15 +174,15 @@ namespace RestaurantCRM.App.Forms.KhaoSat
         {
             if (chonMa == null) chonMa = SelectedDto()?.MaKhaoSat;
             string q = (_txtSearch.Text ?? "").Trim();
-            string tt = _cboTrangThai.SelectedItem as string ?? "Tất cả";
-            int dtIdx = _cboDoiTuong.SelectedIndex;
+            var tts = _filters.Texts(_cboTrangThai);
+            var dts = _filters.Indices(_cboDoiTuong);
 
             var list = _all.Where(k =>
             {
-                if (tt != "Tất cả" && k.TrangThaiHienThi != tt) return false;
-                if (dtIdx == 1 && k.SoDoiTuong > 0) return false;
-                if (dtIdx == 2 && k.SoDoiTuong <= 0) return false;
-                return _scopes.Matches(q, k);
+                if (!_scopes.Matches(q, k)) return false;
+                bool matchTt = tts.Count == 0 || (!string.IsNullOrEmpty(k.TrangThaiHienThi) && tts.Contains(k.TrangThaiHienThi));
+                bool matchDt = dts.Length == 0 || dts.Any(idx => (idx == 1 && k.SoDoiTuong <= 0) || (idx == 2 && k.SoDoiTuong > 0));
+                return _filters.MatchesGroups((tts.Count > 0, matchTt), (dts.Length > 0, matchDt));
             }).ToList();
 
             _grid.SuspendLayout();

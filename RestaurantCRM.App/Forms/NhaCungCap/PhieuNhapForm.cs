@@ -18,6 +18,7 @@ namespace RestaurantCRM.App.Forms.NhaCungCap
         private readonly ComboBox _cboNhaCungCap = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly ComboBox _cboThoiGian = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly ComboBox _cboMucTien = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+        private readonly MultiFilterState _filters = new MultiFilterState();
         private readonly Label _lblCount = new Label { Text = "" };
         private bool _updatingFilterList;
 
@@ -97,6 +98,8 @@ namespace RestaurantCRM.App.Forms.NhaCungCap
                     new FilterSpec(_cboThoiGian, new Label { Text = "Thời gian" }),
                     new FilterSpec(_cboMucTien, new Label { Text = "Tổng tiền" })
                 },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) => { _filters.Update(sel, isOr); FilterData(); },
                 CountLabel = _lblCount,
                 Grid = dgvPhieuNhap,
                 SidePanel = _side,
@@ -211,9 +214,9 @@ namespace RestaurantCRM.App.Forms.NhaCungCap
             // Giữ phiếu đang xem nếu nó vẫn còn sau khi lọc
             if (selectMa == null) selectMa = GetSelected()?.MaPhieuNhap;
             var keyword = (txtTimKiem.Text ?? "").Trim();
-            string selectedNcc = _cboNhaCungCap.SelectedIndex > 0 ? (_cboNhaCungCap.SelectedItem as string) : null;
-            int timeIndex = _cboThoiGian.SelectedIndex;
-            int amountIndex = _cboMucTien.SelectedIndex;
+            var nccs = _filters.Texts(_cboNhaCungCap);
+            var timeIndices = _filters.Indices(_cboThoiGian);
+            var amountIndices = _filters.Indices(_cboMucTien);
             DateTime today = DateTime.Today;
 
             var filtered = _allPhieuNhap.Where(p =>
@@ -221,29 +224,29 @@ namespace RestaurantCRM.App.Forms.NhaCungCap
                 if (!_scopes.Matches(keyword, p))
                     return false;
 
-                if (!string.IsNullOrEmpty(selectedNcc) && !string.Equals(p.TenNhaCungCap, selectedNcc, StringComparison.OrdinalIgnoreCase))
-                    return false;
+                bool matchNcc = nccs.Count == 0 || (!string.IsNullOrEmpty(p.TenNhaCungCap) && nccs.Contains(p.TenNhaCungCap));
 
-                if (timeIndex > 0)
+                bool matchTime = timeIndices.Length == 0 || (p.NgayNhap.HasValue && timeIndices.Any(ti =>
                 {
-                    if (!p.NgayNhap.HasValue) return false;
                     DateTime d = p.NgayNhap.Value.Date;
-                    if (timeIndex == 1 && d != today) return false;
-                    if (timeIndex == 2 && d < today.AddDays(-6)) return false;
-                    if (timeIndex == 3 && d < today.AddDays(-29)) return false;
-                    if (timeIndex == 4 && (d.Month != today.Month || d.Year != today.Year)) return false;
-                    if (timeIndex == 5 && d.Year != today.Year) return false;
-                }
+                    if (ti == 1) return d == today;
+                    if (ti == 2) return d >= today.AddDays(-6);
+                    if (ti == 3) return d >= today.AddDays(-29);
+                    if (ti == 4) return d.Month == today.Month && d.Year == today.Year;
+                    if (ti == 5) return d.Year == today.Year;
+                    return false;
+                }));
 
-                if (amountIndex > 0)
-                {
-                    decimal total = p.TongTien ?? 0m;
-                    if (amountIndex == 1 && total >= 1000000m) return false;
-                    if (amountIndex == 2 && (total < 1000000m || total > 5000000m)) return false;
-                    if (amountIndex == 3 && total <= 5000000m) return false;
-                }
+                decimal total = p.TongTien ?? 0m;
+                bool matchAmount = amountIndices.Length == 0 || amountIndices.Any(ai =>
+                    (ai == 1 && total < 1000000m) ||
+                    (ai == 2 && total >= 1000000m && total <= 5000000m) ||
+                    (ai == 3 && total > 5000000m));
 
-                return true;
+                return _filters.MatchesGroups(
+                    (nccs.Count > 0, matchNcc),
+                    (timeIndices.Length > 0, matchTime),
+                    (amountIndices.Length > 0, matchAmount));
             }).OrderByDescending(p => p.NgayNhap ?? DateTime.MinValue).ToList();
 
             _pendingSelect = selectMa ?? "";

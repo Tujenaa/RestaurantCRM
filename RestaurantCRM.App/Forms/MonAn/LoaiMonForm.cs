@@ -24,6 +24,7 @@ namespace RestaurantCRM.App.Forms.MonAn
             .Add("Tên loại món", "Tên", "Tìm theo tên loại món...", x => new[] { x.TenLoaiMon })
             .Add("Mã loại món", "Mã", "Tìm theo mã loại món...", x => new[] { x.MaLoaiMon });
         private LoaiMonDto _selectedLoaiMon;
+        private readonly MultiFilterState _filters = new MultiFilterState();
         private readonly ComboBox _cboTinhTrang = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         private readonly Label _lblCount = new Label { Text = "" };
 
@@ -54,6 +55,8 @@ namespace RestaurantCRM.App.Forms.MonAn
                 SearchPlaceholder = "Tìm theo mã hoặc tên loại món...",
                 SearchScopes = _scopes,
                 Filters = new[] { new FilterSpec(_cboTinhTrang, new Label { Text = "Món ăn" }) },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) => { _filters.Update(sel, isOr); FilterData(); },
                 CountLabel = _lblCount,
                 Grid = dgvLoaiMon,
                 SidePanel = grpChiTiet,
@@ -112,14 +115,14 @@ namespace RestaurantCRM.App.Forms.MonAn
         private void FilterData()
         {
             var keyword = (txtTimKiem.Text ?? "").Trim();
-            int tinhTrangIdx = _cboTinhTrang.SelectedIndex;
+            var ttIndices = _filters.Indices(_cboTinhTrang);
 
             var filtered = _allLoaiMon.Where(lm =>
             {
                 if (!_scopes.Matches(keyword, lm))
                     return false;
-                if (tinhTrangIdx == 1 && lm.SoLuongMon <= 0) return false;
-                if (tinhTrangIdx == 2 && lm.SoLuongMon > 0) return false;
+                if (ttIndices.Length > 0 && !ttIndices.Any(idx => (idx == 1 && lm.SoLuongMon > 0) || (idx == 2 && lm.SoLuongMon <= 0)))
+                    return false;
                 return true;
             }).OrderByDescending(lm => lm.MaLoaiMon).ToList();
 

@@ -39,6 +39,8 @@ namespace RestaurantCRM.App.Controls
         public bool KpiCompact;              // true: KPI thành 1 dòng chip nhỏ (KpiChip/KpiStrip) thay vì thẻ 96px
         public bool NoExport;                // true: không tự thêm nút "Xuất / In" cho bảng
         public string ExportTitle;           // tiêu đề file xuất / bản in (mặc định = Title)
+        public bool MultiSelectFilters;      // true: menu "Bộ lọc ▾" cho tick nhiều mục (OR trong nhóm) + nút chuyển VÀ/HOẶC giữa các nhóm
+        public Action<IReadOnlyDictionary<ComboBox, int[]>, bool> OnFilterChanged; // callback khi MultiSelectFilters đổi (map Combo -> indices, isOrMode)
     }
 
     /// <summary>
@@ -334,14 +336,19 @@ namespace RestaurantCRM.App.Controls
             // ≥ 2 bộ lọc: gom vào nút "Bộ lọc" (menu gọn) + chip nhỏ chỉ hiện cho bộ lọc đang bật.
             // 1 bộ lọc: giữ chip đầy đủ như cũ (một chip không tốn chỗ hơn nút).
             bool filterMenuMode = filterCount >= 2;
+            bool multiFilters = spec.MultiSelectFilters;
+            bool filterOrMode = false;
             if (filterMenuMode) flow.WrapContents = false;   // luôn 1 hàng (FitFilterRowSingleLine co giãn cho vừa)
             Button btnFilter = null;
+            Action notifyMultiFilters = null;
             if (filterMenuMode)
             {
                 btnFilter = new Button { Text = "Bộ lọc ▾", Margin = new Padding(0, 2, 8, 4) };
                 ButtonSkin.SetKind(btnFilter, ButtonSkin.Kind.Secondary);
                 FitButton(btnFilter, 84);
-                btnFilter.Click += (s, e) => ShowFilterMenu(btnFilter, filterChips);
+                btnFilter.Click += (s, e) => ShowFilterMenu(btnFilter, filterChips, multiFilters,
+                    () => filterOrMode,
+                    v => { filterOrMode = v; notifyMultiFilters?.Invoke(); });
                 flow.Controls.Add(btnFilter);
             }
             if (spec.Filters != null)
@@ -349,6 +356,7 @@ namespace RestaurantCRM.App.Controls
                 {
                     if (f.Combo == null) continue;
                     var chip = new ComboChip(f.Combo, f.Caption != null ? f.Caption.Text : null) { Margin = new Padding(0, 0, 8, 4) };
+                    if (multiFilters) chip.MultiSelect = true;
                     if (filterMenuMode)
                     {
                         chip.Compact = true;
@@ -434,12 +442,16 @@ namespace RestaurantCRM.App.Controls
                     if (btnFilter != null)
                     {
                         int active = 0;
-                        foreach (var cb in filterCombos) if (cb.SelectedIndex > 0) active++;
-                        string text = active > 0 ? "Bộ lọc (" + active + ") ▾" : "Bộ lọc ▾";
+                        foreach (var chip in filterChips) if (chip.IsActive()) active++;
+                        string text = active > 0
+                            ? (multiFilters && filterOrMode && active >= 2
+                                ? "Bộ lọc · HOẶC (" + active + ") ▾"
+                                : "Bộ lọc (" + active + ") ▾")
+                            : (multiFilters && filterOrMode ? "Bộ lọc · HOẶC ▾" : "Bộ lọc ▾");
                         if (btnFilter.Text != text)
                         {
                             btnFilter.Text = text;
-                            ButtonSkin.SetKind(btnFilter, active > 0 ? ButtonSkin.Kind.Soft : ButtonSkin.Kind.Secondary);
+                            ButtonSkin.SetKind(btnFilter, (active > 0 || (multiFilters && filterOrMode)) ? ButtonSkin.Kind.Soft : ButtonSkin.Kind.Secondary);
                         }
                     }
 
@@ -489,10 +501,23 @@ namespace RestaurantCRM.App.Controls
                 }
             };
 
+            notifyMultiFilters = () =>
+            {
+                if (spec.OnFilterChanged != null)
+                {
+                    var map = new Dictionary<ComboBox, int[]>();
+                    foreach (var chip in filterChips) map[chip.Combo] = chip.GetSelectedIndices();
+                    spec.OnFilterChanged(map, filterOrMode);
+                }
+                syncFilterLayout();
+            };
+
             flow.Layout += (s, e) => syncFilterLayout();
             flow.Resize += (s, e) => syncFilterLayout();
             if (spec.Search != null) spec.Search.TextChanged += (s, e) => syncFilterLayout();
             foreach (var cb in filterCombos) cb.SelectedIndexChanged += (s, e) => syncFilterLayout();
+            if (multiFilters)
+                foreach (var chip in filterChips) chip.SelectionChanged += (s, e) => notifyMultiFilters();
 
             return filterRow;
         }
@@ -548,7 +573,7 @@ namespace RestaurantCRM.App.Controls
             if (search != null) room -= search.Margin.Horizontal;
 
             var active = new List<ComboChip>();
-            foreach (var chip in chips) if (chip.Combo.SelectedIndex > 0) active.Add(chip);
+            foreach (var chip in chips) if (chip.IsActive()) active.Add(chip);
             int natural = 0;
             foreach (var chip in active) natural += chip.NaturalWidth + chip.Margin.Horizontal;
 
@@ -611,7 +636,12 @@ namespace RestaurantCRM.App.Controls
         /// Menu "Bộ lọc" gọn: mỗi dòng "Nhãn ......... giá trị ▸", submenu là các lựa chọn,
         /// "↺ Đặt lại" chỉ hiện khi có bộ lọc đang bật.
         /// </summary>
-        private static void ShowFilterMenu(Button owner, List<ComboChip> chips)
+        private static void ShowFilterMenu(
+            Button owner,
+            List<ComboChip> chips,
+            bool multiSelect = false,
+            Func<bool> getOrMode = null,
+            Action<bool> setOrMode = null)
         {
             var font = new Font(ThemeManager.FontFamily, 8.5F);
             var itemPad = new Padding(4, 1, 4, 1);
@@ -628,12 +658,22 @@ namespace RestaurantCRM.App.Controls
             var menu = new ContextMenuStrip();
             compact(menu);
             bool anyActive = false;
+            bool keepMenuOpen = false;
+            menu.Closing += (s, ev) =>
+            {
+                if (keepMenuOpen && ev.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                {
+                    ev.Cancel = true;
+                    keepMenuOpen = false;
+                }
+            };
+
             foreach (var chip in chips)
             {
                 var cb = chip.Combo;
-                bool active = cb.SelectedIndex > 0;
+                bool active = chip.IsActive();
                 anyActive |= active;
-                string value = active ? cb.GetItemText(cb.SelectedItem) : "Tất cả";
+                string value = active ? chip.Current() : "Tất cả";
                 var parent = new ToolStripMenuItem(chip.Caption.Length > 0 ? chip.Caption : "Lọc")
                 {
                     ShortcutKeyDisplayString = value,   // giá trị hiện tại căn phải
@@ -641,28 +681,99 @@ namespace RestaurantCRM.App.Controls
                     ForeColor = active ? ThemeManager.Primary : ThemeManager.Ink2
                 };
                 if (active) parent.Font = new Font(font, FontStyle.Bold);
-                compact((ToolStripDropDownMenu)parent.DropDown);
+                var sub = (ToolStripDropDownMenu)parent.DropDown;
+                compact(sub);
+                bool keepSubOpen = false;
+                sub.Closing += (s, ev) =>
+                {
+                    if (keepSubOpen && ev.CloseReason == ToolStripDropDownCloseReason.ItemClicked)
+                    {
+                        ev.Cancel = true;
+                        keepSubOpen = false;
+                    }
+                };
+
+                var selSet = multiSelect ? new HashSet<int>(chip.GetSelectedIndices()) : null;
+                var subItems = new List<ToolStripMenuItem>();
                 for (int i = 0; i < cb.Items.Count; i++)
                 {
                     int idx = i;
-                    bool sel = idx == cb.SelectedIndex;
-                    var it = new ToolStripMenuItem((sel ? "✓  " : "     ") + cb.GetItemText(cb.Items[i]))
+                    bool sel = multiSelect
+                        ? (idx == 0 ? selSet.Count == 0 : selSet.Contains(idx))
+                        : (idx == cb.SelectedIndex);
+                    string prefix = multiSelect && idx > 0 ? (sel ? "☑  " : "☐  ") : (sel ? "✓  " : "     ");
+                    var it = new ToolStripMenuItem(prefix + cb.GetItemText(cb.Items[i]))
                     {
                         Padding = itemPad,
                         ForeColor = sel ? ThemeManager.Primary : ThemeManager.Ink2
                     };
-                    it.Click += (s, e) => { cb.SelectedIndex = idx; };
+                    subItems.Add(it);
+                    it.Click += (s, e) =>
+                    {
+                        if (multiSelect && idx > 0)
+                        {
+                            keepSubOpen = true;
+                            keepMenuOpen = true;
+                            chip.ToggleIndex(idx);
+                            if (!selSet.Add(idx)) selSet.Remove(idx);
+                            bool nowSel = selSet.Contains(idx);
+                            it.Text = (nowSel ? "☑  " : "☐  ") + cb.GetItemText(cb.Items[idx]);
+                            it.ForeColor = nowSel ? ThemeManager.Primary : ThemeManager.Ink2;
+                            if (subItems.Count > 0)
+                            {
+                                bool none = selSet.Count == 0;
+                                subItems[0].Text = (none ? "✓  " : "     ") + cb.GetItemText(cb.Items[0]);
+                                subItems[0].ForeColor = none ? ThemeManager.Primary : ThemeManager.Ink2;
+                            }
+                            bool pActive = chip.IsActive();
+                            parent.ShortcutKeyDisplayString = pActive ? chip.Current() : "Tất cả";
+                            parent.ForeColor = pActive ? ThemeManager.Primary : ThemeManager.Ink2;
+                            parent.Font = pActive ? new Font(font, FontStyle.Bold) : font;
+                        }
+                        else if (multiSelect)
+                        {
+                            chip.ClearSelection();
+                        }
+                        else
+                        {
+                            cb.SelectedIndex = idx;
+                        }
+                    };
                     parent.DropDownItems.Add(it);
                 }
                 menu.Items.Add(parent);
             }
-            if (anyActive)
+
+            if (multiSelect && getOrMode != null && setOrMode != null)
+            {
+                menu.Items.Add(new ToolStripSeparator());
+                bool isOr = getOrMode();
+                var modeItem = new ToolStripMenuItem(isOr ? "Kết hợp nhóm: HOẶC (bất kỳ)" : "Kết hợp nhóm: VÀ (tất cả)")
+                {
+                    Padding = itemPad,
+                    ForeColor = isOr ? ThemeManager.Primary : ThemeManager.Ink2,
+                    ToolTipText = "Bấm để chuyển giữa khớp TẤT CẢ các nhóm (VÀ) và khớp BẤT KỲ nhóm nào (HOẶC)"
+                };
+                if (isOr) modeItem.Font = new Font(font, FontStyle.Bold);
+                modeItem.Click += (s, e) =>
+                {
+                    keepMenuOpen = true;
+                    bool next = !getOrMode();
+                    setOrMode(next);
+                    modeItem.Text = next ? "Kết hợp nhóm: HOẶC (bất kỳ)" : "Kết hợp nhóm: VÀ (tất cả)";
+                    modeItem.ForeColor = next ? ThemeManager.Primary : ThemeManager.Ink2;
+                    modeItem.Font = next ? new Font(font, FontStyle.Bold) : font;
+                };
+                menu.Items.Add(modeItem);
+            }
+
+            if (anyActive || (multiSelect && getOrMode != null && getOrMode()))
             {
                 var reset = new ToolStripMenuItem("↺  Đặt lại") { Padding = itemPad, ForeColor = ThemeManager.Muted };
                 reset.Click += (s, e) =>
                 {
-                    foreach (var chip in chips)
-                        if (chip.Combo.Items.Count > 0 && chip.Combo.SelectedIndex != 0) chip.Combo.SelectedIndex = 0;
+                    foreach (var chip in chips) chip.ClearSelection();
+                    if (multiSelect && setOrMode != null) setOrMode(false);
                 };
                 menu.Items.Add(reset);
             }

@@ -29,7 +29,7 @@ namespace RestaurantCRM.App.Services {
                 return null;
             }
         }
-
+    
         public async Task<List<LichSuTrangThaiDto>> GetLichSuTrangThaiAsync(string id) {
             try {
                 return await _httpClient.GetFromJsonAsync<List<LichSuTrangThaiDto>>($"api/AdminHoaDon/{id}/LichSuTrangThai") ?? new List<LichSuTrangThaiDto>();
@@ -37,7 +37,7 @@ namespace RestaurantCRM.App.Services {
                 return new List<LichSuTrangThaiDto>();
             }
         }
-
+/// SỬA ĐƠN HÀNG 3
         public async Task<(bool Success, string Message)> UpdateTrangThaiAsync(string id, string trangThaiMoi, string ghiChu = null, string maNhanVien = null, bool? hoanKho = null) {
             try {
                 var payload = new UpdateOrderStatusRequestDto {
@@ -94,7 +94,7 @@ namespace RestaurantCRM.App.Services {
                 return (null, "Không thể tính tiền đơn hàng lúc này: " + ex.Message);
             }
         }
-
+/// THÊM ĐƠN HÀNG 2
         public async Task<(bool Success, string Message, CreateOrderResponseDto Data)> CreateOrderAsync(CreateOrderRequestDto request) {
             try {
                 var response = await _httpClient.PostAsJsonAsync("api/HoaDon", request);

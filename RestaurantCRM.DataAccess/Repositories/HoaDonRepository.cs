@@ -10,6 +10,7 @@ namespace RestaurantCRM.DataAccess.Repositories;
 
 public sealed class HoaDonRepository(RestaurantCrmContext db) : RepositoryBase(db), IHoaDonRepository
 {
+    
     public async Task<List<MonAn>> LayMonDeLapDonAsync(List<string> maMons)
     {
         return await Db.Set<MonAn>()
@@ -122,6 +123,16 @@ public sealed class HoaDonRepository(RestaurantCrmContext db) : RepositoryBase(d
             .Include(d => d.ThanhToan)
             .Include(d => d.ChiTietHoaDon)
                 .ThenInclude(c => c.MaMonNavigation)
+            .Include(d => d.ChiTietHoaDon)
+                .ThenInclude(c => c.MaKmspNavigation)
+                    .ThenInclude(k => k!.MaChuongTrinhNavigation)
+            .Include(d => d.ChiTietHoaDon)
+                .ThenInclude(c => c.MaKmLoaiNavigation)
+                    .ThenInclude(k => k!.MaChuongTrinhNavigation)
+            .Include(d => d.ChiTietHoaDon)
+                .ThenInclude(c => c.MaKmLoaiNavigation)
+                    .ThenInclude(k => k!.MaLoaiMonNavigation)
+            .AsSplitQuery()
             .AsNoTracking()
             .FirstOrDefaultAsync(d => d.MaHoaDon == id);
     }
@@ -140,7 +151,7 @@ public sealed class HoaDonRepository(RestaurantCrmContext db) : RepositoryBase(d
             })
             .ToListAsync();
     }
-
+/// SỬA ĐƠN HÀNG 8
     public async Task<HoaDon?> LayKemThanhToanAsync(string id)
     {
         return await Db.Set<HoaDon>()
@@ -150,7 +161,7 @@ public sealed class HoaDonRepository(RestaurantCrmContext db) : RepositoryBase(d
 
     public Task NapNhanVienAsync(HoaDon hoaDon) =>
         Db.Entry(hoaDon).Reference(h => h.MaNhanVienNavigation).LoadAsync();
-
+/// THÊM ĐƠN HÀNG 8
     public void Them(HoaDon hoaDon) => Db.Set<HoaDon>().Add(hoaDon);
     public void ThemChiTiet(ChiTietHoaDon chiTiet) => Db.Set<ChiTietHoaDon>().Add(chiTiet);
     public void ThemThanhToan(ThanhToan thanhToan) => Db.Set<ThanhToan>().Add(thanhToan);

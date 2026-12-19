@@ -53,6 +53,7 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
         private ComboBox _cboLsTtChuongTrinh;
         private ComboBox _cboLsTtMa;
         private SearchScopes<LuotDungKhuyenMaiDto> _lsScopes;
+        private readonly MultiFilterState _lsFilters = new MultiFilterState();
         private TextBox _txtLsSearch;
         private const int ThoiGianTatCa = 0;
         private const int ThoiGianMacDinh = 4; // "30 ngày qua"
@@ -623,6 +624,8 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                     new FilterSpec(_cboLsTtChuongTrinh, new Label { Text = "TT chương trình" }),
                     new FilterSpec(_cboLsTtMa, new Label { Text = "TT mã" })
                 },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) => { _lsFilters.Update(sel, isOr); RenderLichSuGrid(); },
                 CountLabel = _lblLsCount
             });
 
@@ -751,21 +754,14 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
                 return;
             }
 
-            DateTime? tu, den;
-            KhoangThoiGian(_cboLsThoiGian.SelectedIndex, out tu, out den);
-
-            string maCT = (_cboLsChuongTrinh.SelectedItem as CtFilterItem)?.Ma;
-            string phamVi = (_cboLsPhamVi.SelectedItem as PhamViItem)?.Ma;
-            string ttChuongTrinh = _cboLsTtChuongTrinh.SelectedIndex > 0 ? _cboLsTtChuongTrinh.SelectedItem as string : null;
-            string ttMa = _cboLsTtMa.SelectedIndex > 0 ? _cboLsTtMa.SelectedItem as string : null;
-
             try
             {
                 _lichSuLoading = true;
                 Cursor = Cursors.WaitCursor;
                 _lblLsTomTat.Text = "Đang tải lịch sử sử dụng...";
 
-                var (data, error) = await _service.GetLichSuSuDungAsync(maCT, phamVi, tu, den, ttChuongTrinh, ttMa);
+                // Tải đầy đủ danh sách để lọc chọn nhiều mục & chế độ VÀ/HOẶC tức thì trên giao diện
+                var (data, error) = await _service.GetLichSuSuDungAsync(null, null, null, null, null, null);
                 if (IsDisposed || Disposing) return;
 
                 if (data == null)
@@ -836,7 +832,45 @@ namespace RestaurantCRM.App.Forms.KhuyenMai
             string keyword = _txtLsSearch?.Text?.Trim() ?? "";
             var all = _lichSu.DanhSach ?? new List<LuotDungKhuyenMaiDto>();
 
-            var filtered = all.Where(x => _lsScopes.Matches(keyword, x)).ToList();
+            var ctIndices = _lsFilters.Indices(_cboLsChuongTrinh);
+            var maCts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (int idx in ctIndices)
+                if (idx > 0 && idx < _cboLsChuongTrinh.Items.Count && _cboLsChuongTrinh.Items[idx] is CtFilterItem cfi && !string.IsNullOrEmpty(cfi.Ma))
+                    maCts.Add(cfi.Ma);
+
+            var pvIndices = _lsFilters.Indices(_cboLsPhamVi);
+            var phamVis = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (int idx in pvIndices)
+                if (idx > 0 && idx < _cboLsPhamVi.Items.Count && _cboLsPhamVi.Items[idx] is PhamViItem pvi && !string.IsNullOrEmpty(pvi.Ma))
+                    phamVis.Add(pvi.Ma);
+
+            var timeIndices = _lsFilters.Indices(_cboLsThoiGian);
+            var ttCts = _lsFilters.Texts(_cboLsTtChuongTrinh);
+            var ttMas = _lsFilters.Texts(_cboLsTtMa);
+
+            var filtered = all.Where(x =>
+            {
+                if (!_lsScopes.Matches(keyword, x)) return false;
+
+                bool matchCt = maCts.Count == 0 || (!string.IsNullOrEmpty(x.MaChuongTrinh) && maCts.Contains(x.MaChuongTrinh));
+                bool matchPv = phamVis.Count == 0 || (!string.IsNullOrEmpty(x.PhamViApDung) && phamVis.Contains(x.PhamViApDung));
+                bool matchTime = timeIndices.Length == 0 || (x.ThoiGian.HasValue && timeIndices.Any(ti =>
+                {
+                    DateTime? tu, den;
+                    KhoangThoiGian(ti, out tu, out den);
+                    DateTime d = x.ThoiGian.Value.Date;
+                    return (!tu.HasValue || d >= tu.Value.Date) && (!den.HasValue || d <= den.Value.Date);
+                }));
+                bool matchTtCt = ttCts.Count == 0 || (!string.IsNullOrEmpty(x.TrangThaiChuongTrinh) && ttCts.Contains(x.TrangThaiChuongTrinh));
+                bool matchTtMa = ttMas.Count == 0 || (!string.IsNullOrEmpty(x.TrangThaiMa) && ttMas.Contains(x.TrangThaiMa));
+
+                return _lsFilters.MatchesGroups(
+                    (maCts.Count > 0, matchCt),
+                    (phamVis.Count > 0, matchPv),
+                    (timeIndices.Length > 0, matchTime),
+                    (ttCts.Count > 0, matchTtCt),
+                    (ttMas.Count > 0, matchTtMa));
+            }).ToList();
 
             UiStyler.WithRedrawSuspended(_dgvLichSu, () =>
             {

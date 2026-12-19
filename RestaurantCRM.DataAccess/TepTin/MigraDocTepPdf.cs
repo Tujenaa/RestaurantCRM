@@ -189,8 +189,8 @@ public sealed class MigraDocTepPdf : ITepPdf
         t.Borders.Color = MauVien;
         t.TopPadding = Unit.FromPoint(3);
         t.BottomPadding = Unit.FromPoint(3);
-        double[] w = { 1.0, 7.2, 1.5, 2.8, 2.5, 3.2 };
-        string[] h = { "STT", "Món", "SL", "Đơn giá", "Giảm", "Thành tiền" };
+        double[] w = { 1.0, 6.1, 1.5, 2.8, 3.6, 3.2 };
+        string[] h = { "STT", "Món", "SL", "Đơn giá", "Chiết khấu", "Thành tiền" };
         for (int i = 0; i < w.Length; i++)
             t.AddColumn(Unit.FromCentimeter(w[i])).Format.Alignment = i == 1 ? ParagraphAlignment.Left
                 : i is 0 or 2 ? ParagraphAlignment.Center : ParagraphAlignment.Right;
@@ -214,7 +214,25 @@ public sealed class MigraDocTepPdf : ITepPdf
             r.Cells[1].AddParagraph(c.TenMon ?? c.MaMon ?? "");
             r.Cells[2].AddParagraph((c.SoLuong ?? 0).ToString());
             r.Cells[3].AddParagraph(Tien(c.DonGiaGoc));
-            r.Cells[4].AddParagraph(c.TienGiamMon > 0 ? "-" + Tien(c.TienGiamMon) : "");
+            if (c.TienGiamMon > 0)
+            {
+                var pGiam = r.Cells[4].AddParagraph("-" + Tien(c.TienGiamMon));
+                string? nguon = c.LoaiChietKhau == "MON" ? "KM món"
+                    : (c.LoaiChietKhau == "LOAI" ? "KM loại" : null);
+                if (nguon != null || !string.IsNullOrWhiteSpace(c.MaKhuyenMai))
+                {
+                    var pSub = r.Cells[4].AddParagraph(
+                        !string.IsNullOrWhiteSpace(c.MaKhuyenMai)
+                            ? $"{nguon ?? "KM"} [{c.MaKhuyenMai}]"
+                            : nguon!);
+                    pSub.Format.Font.Size = 7.5;
+                    pSub.Format.Font.Color = Colors.DimGray;
+                }
+            }
+            else
+            {
+                r.Cells[4].AddParagraph("");
+            }
             r.Cells[5].AddParagraph(Tien(c.ThanhTien));
         }
         if (chiTiet.Count == 0)
@@ -239,8 +257,22 @@ public sealed class MigraDocTepPdf : ITepPdf
             r.Cells[1].AddParagraph(giaTri);
             if (dam) { r.Format.Font.Bold = true; r.Format.Font.Size = 12; }
         }
+        double tongGoc = chiTiet.Sum(c => c.DonGiaGoc * (c.SoLuong ?? 1));
+        double tongCk = chiTiet.Sum(c => c.TienGiamMon);
         double tongHang = hd.TongTienHang ?? chiTiet.Sum(c => c.ThanhTien);
-        DongTong("Tổng tiền hàng:", Tien(tongHang));
+        if (tongCk > 0)
+        {
+            DongTong("Tiền món:", Tien(tongGoc));
+            bool coMon = chiTiet.Any(c => c.TienGiamMon > 0 && c.LoaiChietKhau == "MON");
+            bool coLoai = chiTiet.Any(c => c.TienGiamMon > 0 && c.LoaiChietKhau == "LOAI");
+            string nhanCk = coMon && !coLoai ? "Chiết khấu món:"
+                : (coLoai && !coMon ? "Chiết khấu loại:" : "Chiết khấu món/loại:");
+            DongTong(nhanCk, "-" + Tien(tongCk));
+        }
+        else
+        {
+            DongTong("Tổng tiền hàng:", Tien(tongHang));
+        }
         if ((hd.TienGiamVoucher ?? 0) > 0) DongTong("Giảm voucher:", "-" + Tien(hd.TienGiamVoucher ?? 0));
         DongTong("TỔNG THANH TOÁN:", Tien(hd.TongThanhToan ?? tongHang), true);
         var tt = (hd.ThanhToan ?? Enumerable.Empty<ThanhToanHoaDonDto>()).FirstOrDefault();

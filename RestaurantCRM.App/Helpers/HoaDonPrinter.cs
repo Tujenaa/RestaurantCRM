@@ -106,7 +106,12 @@ namespace RestaurantCRM.App.Helpers
                     string ten = string.IsNullOrWhiteSpace(c.TenMon) ? c.MaMon : c.TenMon;
                     r.Left(ten, fBold);
                     r.Row("   " + c.SoLuong + " x " + c.DonGiaHienThi, c.ThanhTienHienThi, fNormal, fNormal);
-                    if (c.ChietKhauTinhToan > 0) r.Row("   Chiết khấu", c.ChietKhauHienThi, fSmall, fSmall);
+                    if (c.ChietKhauTinhToan > 0)
+                    {
+                        string nhanCk = c.NhanLoaiChietKhau ?? "Chiết khấu";
+                        if (!string.IsNullOrWhiteSpace(c.MaKhuyenMai)) nhanCk += " [" + c.MaKhuyenMai + "]";
+                        r.Row("   " + nhanCk, "-" + Money(c.ChietKhauTinhToan), fSmall, fSmall);
+                    }
                     r.Gap(2);
                 }
                 if (chiTiet.Count == 0) r.Center("(Đơn hàng không có món)", fSmall);
@@ -121,7 +126,7 @@ namespace RestaurantCRM.App.Helpers
                 double tong = d.TongThanhToan ?? item.TongThanhToan ?? 0;
 
                 r.Row("Tiền món (" + chiTiet.Sum(c => c.SoLuong) + " phần)", Money(goc), fNormal, fNormal);
-                if (ck > 0) r.Row("Chiết khấu món", "-" + Money(ck), fNormal, fNormal);
+                if (ck > 0) r.Row(HoaDonDiscountLabel.TongNhan(chiTiet), "-" + Money(ck), fNormal, fNormal);
                 if (voucher > 0)
                 {
                     string lbl = string.IsNullOrWhiteSpace(d.KhuyenMai) ? "Giảm voucher" : "Voucher " + d.KhuyenMai;

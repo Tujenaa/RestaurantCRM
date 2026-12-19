@@ -40,6 +40,7 @@ namespace RestaurantCRM.App.Forms.PhanHoi
             .Add("Mã đánh giá / mã đơn", "Mã", "Tìm mã đánh giá hoặc mã đơn...", d => new[] { d.MaDanhGia, d.MaHoaDon });
         private PhanHoiDto _current;
         private bool _loading;
+        private readonly MultiFilterState _filters = new MultiFilterState();
 
         // Danh sách
         private readonly DataGridView _grid = new DataGridView();
@@ -133,6 +134,8 @@ namespace RestaurantCRM.App.Forms.PhanHoi
                     new FilterSpec(_cboThoiGian, new Label { Text = "Thời gian" }),
                     new FilterSpec(_cboNoiDung, new Label { Text = "Loại" })
                 },
+                MultiSelectFilters = true,
+                OnFilterChanged = (sel, isOr) => { _filters.Update(sel, isOr); ApplyFilter(); },
                 CountLabel = _lblCount,
                 Grid = _grid,
                 SecondaryActions = new[] { _btnDaXem, _btnAnHien },
@@ -435,38 +438,43 @@ namespace RestaurantCRM.App.Forms.PhanHoi
             _hoverCard.HideCard();
             if (chonMa == null) chonMa = SelectedDto()?.MaDanhGia;
             string q = (_txtSearch.Text ?? "").Trim();
-            string tt = _cboTrangThai.SelectedItem as string ?? "Tất cả";
-            string locSao = _cboSoSao.SelectedItem as string ?? SaoTatCa;
-            int timeIdx = _cboThoiGian.SelectedIndex;
-            int ndIdx = _cboNoiDung.SelectedIndex;
+            var tts = _filters.Texts(_cboTrangThai);
+            var saos = _filters.Texts(_cboSoSao);
+            var timeIndices = _filters.Indices(_cboThoiGian);
+            var ndIndices = _filters.Indices(_cboNoiDung);
             DateTime today = DateTime.Today;
-            int saoChinhXac = 0;
-            if (locSao != SaoTatCa && locSao != SaoTieuCuc) int.TryParse(locSao.Substring(0, 1), out saoChinhXac);
 
             var list = _all.Where(d =>
             {
-                if (tt == "Đã ẩn") { if (d.HienThi) return false; }
-                else if (tt == "Cần chú ý") { if (!d.CanChuY) return false; }
-                // Hàng chờ: mọi đánh giá DaXuLy = 0 (khách sửa đánh giá cũng đưa DaXuLy về 0)
-                else if (tt == LocCanXuLy) { if (d.LaDaXuLy) return false; }
-                // Theo dữ liệu: khách sửa sau lần trả lời gần nhất, kể cả khi nhân viên đã giữ câu trả lời cũ
-                else if (tt == LocSuaSauPhanHoi) { if (!d.SuaSauPhanHoi) return false; }
-                else if (tt == "Đã xử lý") { if (!d.LaDaXuLy) return false; }
+                if (q.Length > 0 && !_scopes.Matches(q, d)) return false;
 
-                if (locSao == SaoTieuCuc) { if (!d.SoSao.HasValue || d.SoSao.Value > 3) return false; }
-                else if (saoChinhXac > 0 && (d.SoSao ?? 0) != saoChinhXac) return false;
+                bool matchTt = tts.Count == 0 || tts.Any(tt =>
+                    (tt == "Đã ẩn" && !d.HienThi) ||
+                    (tt == "Cần chú ý" && d.CanChuY) ||
+                    (tt == LocCanXuLy && !d.LaDaXuLy) ||
+                    (tt == LocSuaSauPhanHoi && d.SuaSauPhanHoi) ||
+                    (tt == "Đã xử lý" && d.LaDaXuLy));
 
-                // Khớp nếu ngày gửi HOẶC ngày khách sửa gần nhất nằm trong khoảng thời gian đã chọn
-                if (timeIdx > 0 && !TrongKhoang(d.NgayDanhGia, timeIdx, today) && !TrongKhoang(d.NgayCapNhat, timeIdx, today))
-                    return false;
+                bool matchSao = saos.Count == 0 || saos.Any(locSao =>
+                {
+                    if (locSao == SaoTieuCuc) return d.SoSao.HasValue && d.SoSao.Value <= 3;
+                    int saoExact;
+                    return locSao.Length > 0 && int.TryParse(locSao.Substring(0, 1), out saoExact) && (d.SoSao ?? 0) == saoExact;
+                });
 
-                if (ndIdx == 1 && string.IsNullOrWhiteSpace(d.NoiDung) && (d.ChiTietMon == null || !d.ChiTietMon.Any(m => !string.IsNullOrWhiteSpace(m.NoiDung))))
-                    return false;
-                if (ndIdx == 2 && !d.DaTraLoi) return false;
-                if (ndIdx == 3 && d.DaTraLoi) return false;
+                bool matchTime = timeIndices.Length == 0 || timeIndices.Any(ti =>
+                    TrongKhoang(d.NgayDanhGia, ti, today) || TrongKhoang(d.NgayCapNhat, ti, today));
 
-                if (q.Length == 0) return true;
-                return _scopes.Matches(q, d);
+                bool matchNd = ndIndices.Length == 0 || ndIndices.Any(ni =>
+                    (ni == 1 && (!string.IsNullOrWhiteSpace(d.NoiDung) || (d.ChiTietMon != null && d.ChiTietMon.Any(m => !string.IsNullOrWhiteSpace(m.NoiDung))))) ||
+                    (ni == 2 && d.DaTraLoi) ||
+                    (ni == 3 && !d.DaTraLoi));
+
+                return _filters.MatchesGroups(
+                    (tts.Count > 0, matchTt),
+                    (saos.Count > 0, matchSao),
+                    (timeIndices.Length > 0, matchTime),
+                    (ndIndices.Length > 0, matchNd));
             })
             // Ưu tiên: chưa xử lý + cần chú ý → chưa xử lý → đã xử lý; trong mỗi nhóm hoạt động mới nhất
             // của khách (lần sửa, nếu chưa sửa thì lần gửi) lên trước
